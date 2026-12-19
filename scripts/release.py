@@ -71,6 +71,7 @@ if args.source:
     subprocess.run(["node","scripts/visitor.mjs"],check=True)
     s=Bundle('灵语桥-比赛交付包.zip')
     s.common()
+    s.put('cover.jpg')
     for folder in ['src','tests','scripts','public','art','cloud','evidence']:s.tree(folder)
     for f in ['index.html','package-lock.json','tsconfig.json','vite.config.ts','.gitignore']:s.put(f)
     for f in media:
