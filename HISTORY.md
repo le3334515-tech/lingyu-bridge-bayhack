@@ -2,6 +2,10 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.11 · 2026-12-20
+
+[房间客户端](./src/publicRoom.ts)限制建房和入房的等待时间。[访客连接](./src/peerLink.ts)支持原席位恢复，[HTTPS 中继](./src/duoRelay.mjs)支持网络切换。见[双向邀请和断网恢复记录](./evidence/v1.5.11/README.md)。
+
 ## v1.5.10 · 2026-12-20
 
 [首页题字](./src/main.tsx)与[字形子集](./art/home-fonts.py)同步更新。[深读请求](./src/portraitRequest.ts)和[核对界面](./src/PortraitAI.tsx)处理长时间无响应、超时后重试和迟到回复。参见[实测记录](./evidence/v1.5.10/README.md)。
