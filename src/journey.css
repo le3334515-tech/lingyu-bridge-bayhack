@@ -95,7 +95,8 @@
  .j-head{padding:12px 13px 8px 22px}
  .j-inside{padding:4px 22px 20px}
  .j-inset{height:min(24vh,48vw)}
- .rolling.is-film .j-screen{width:100vw;margin-top:-25vh;mask-image:linear-gradient(transparent,#000 6%,#000 86%,transparent)}
+ .rolling.is-film .j-screen{width:100vw;mask-image:linear-gradient(transparent,#000 6%,#000 86%,transparent)}
+ .rolling.is-film:not(.chapter-action) .j-screen{margin-top:-25vh}
  .rolling.is-film .painting-wrap:before{background:linear-gradient(#932e1c,#e2b080 30%,#f3cf9f 55%,#f7e0b7);opacity:1}
  .film-deck{padding-inline:5vw;min-height:44%;justify-content:center;align-content:center;gap:4vh}
  .j-captions{flex-direction:column;gap:2vh;min-height:23vh;text-align:center;margin:auto}

@@ -88,6 +88,31 @@ async function deck(t,route,reduce=''){
  return {d,q,card,read,close,until}
 }
 
+test('单卡动作结束的同一帧展开正文，没有连播字幕与切幕按钮',async t=>{
+ const {d,q,card,close,until}=await deck(t,'scroll/cards')
+ const raf=new Map(),w=d.defaultView
+ let now=1000,id=0
+ w.requestAnimationFrame=fn=>{raf.set(++id,fn);return id}
+ w.cancelAnimationFrame=key=>raf.delete(key)
+ function tick(ms){
+  now+=ms
+  for(const [key,fn] of [...raf])if(raf.delete(key))fn(now)
+ }
+ for(const [i,duration] of [4850,3500,7200,3150].entries()){
+  fireEvent.click(card(i))
+  await until(()=>q('.chapter-action'),'单卡开场')
+  tick(0)
+  tick(duration-10)
+  assert.ok(q('.chapter-action'))
+  assert.equal(q('.j-focus,.film-deck,.j-track,.j-captions'),null)
+  tick(20)
+  assert.equal(q('.chapter-action'),null)
+  assert.equal(q('.j-focus')?.getAttribute('aria-label'),titles[i])
+  assert.ok(q('.j-inside')?.textContent.trim())
+  await close(i)
+ }
+})
+
 for(const route of ['scroll/cards','story/cards']){
  test(route+' 每张牌播放连看四幕的对应场景，跳过与再次播放均保留草稿',async t=>{
   const {d,q,card,read,close,until}=await deck(t,route)
@@ -111,7 +136,10 @@ for(const route of ['scroll/cards','story/cards']){
    assert.equal(d.activeElement,skip)
    assert.equal(skip.getAttribute('aria-label'),'跳过'+title+'动画')
    assert.equal(q('.j-focus'),null)
-   assert.equal(tab(i).getAttribute('aria-pressed'),'true')
+   assert.equal(q('.chapter-action').getAttribute('aria-label'),'桃花共读 · '+title)
+   assert.equal(q('.film-deck,.j-track,.j-captions'),null)
+   fireEvent.keyDown(d.activeElement,{key:'ArrowRight'})
+   assert.equal(q('.chapter-action').getAttribute('aria-label'),'桃花共读 · '+title)
    assert.equal(scene().getAttribute('viewBox'),'0 0 1672 941')
    assert.equal(scene().getAttribute('preserveAspectRatio'),'xMidYMid meet')
    assert.ok(scene().innerHTML===first[i],title+' 单卡首帧应与连看完全一致')

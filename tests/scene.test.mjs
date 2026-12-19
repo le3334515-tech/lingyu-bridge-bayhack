@@ -2,8 +2,25 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {motion,pebble,waterPoint,finale,impact,definitions} from '../src/scene.ts'
 import {Resvg} from '@resvg/resvg-js'
+import {landingTime,letterPetal,peachDrift} from '../src/peachDrift.ts'
+import {rootWater} from '../src/rootWater.ts'
 import {tableFrame,tableDefs,tableScope,restingTime} from '../src/tableScene.ts'
 const norm=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
+test('寻根展笺后落瓣，触水才起涟漪，浮花和浅水根系只在本幕出现',()=>{
+ const paper=t=>Number(motion(2,t).match(/M-19 2L22 1L23 -([.\d]+)/)[1])
+ assert.ok(paper(0)<paper(.73)&&paper(.73)<paper(1.62)&&paper(1.62)<paper(2))
+ assert.equal(paper(2),paper(7.9))
+ const rings=t=>(letterPetal(t).match(/<ellipse[^>]*fill="none"/g)||[]).length
+ assert.equal(rings(landingTime-.01),0)
+ assert.equal(rings(landingTime+.52),3)
+ assert.equal(rings(7.9),0)
+ for(const sample of [rootWater,peachDrift,letterPetal])assert.notEqual(sample(4.9),sample(7.5))
+ for(const i of [0,1,2,3]){
+  const frame=motion(i,2.35)
+  for(const marker of ['data-water-petal','data-peach-drift','data-root-water'])assert.equal(frame.includes(marker),i===2)
+ }
+ for(let i=0;i<=474;i++)assert.doesNotMatch(motion(2,i/60),/NaN|undefined|Infinity/)
+})
 test('投石在释放点连续，触水位置与落点一致，近岸、远岸与画外按水域收束',()=>{
  for(const [x,y] of [[26,713],[330,458],[400,582],[675,552],[890,419],[1490,505],[1635,745]]){
   const q=waterPoint(x,y)

@@ -301,11 +301,11 @@ export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release
  const walk:XY=[54+10*q+12*pace,sy+81+9*pace]
  const end:XY=hold??(stone?stoneWrist(t):lighting?(girl?[174,-251]:[174,-344]):letter?[120,-137]:[78,sy+57])
  const wrist:XY=[mix(walk[0],end[0],reach),mix(walk[1],end[1],reach)]
- const backHand:XY=letter?[88,-134]:[sx+49-pace*3,sy+73]
+ const backHand:XY=letter?[88,wrist[1]+3]:[sx+49-pace*3,sy+73]
  const farSleeve=girl?group(at(sx,sy),path('M6 9Q23 2 28 18Q32 50 52 71L38 94L17 89L5 36Z','url(#sl-petal)',edge))+palm(...backHand,letter?-5:6,.55):
   group(at(sx,sy),!lighting?path('M23 2Q40 9 50 55Q70 64 73 76Q80 102 69 146Q67 160 17 134L20 92Z','url(#sl-pearl)',edge)+line('M66 74Q61 84 69 138M50 66L47 101','#8e714c',1,.63):path('M27 12Q66 20 56 83L48 128L27 133L21 85Z','url(#sl-silk)',edge)+
    line('M45 37Q53 66 46 84','#ac8250',1.1,.6))
- const front=girl||lighting||mode==='sit'?sleeve([sx-(girl?8:30),sy+6],wrist,stone?stoneAngle(t):lighting?-8:letter?-62*release:-13,
+ const front=girl||lighting||mode==='sit'?sleeve([sx-(girl?8:30),sy+6],wrist,stone?stoneAngle(t):lighting?-8:letter?-47-15*release:-13,
   stone?1-release:letter?.35:.52,girl,q,wind,lighting||letter):group(at(sx,sy),foldedSleeve(pace,wind))
  const drape=girl?train(hip,q,pace,wind):robe(pace,wind,q)
  const legs=steps?stride(steps,girl):shoes(-18-29*pace,max(0,-pace*8),girl)+shoes(22+28*pace,max(0,pace*8),girl)
@@ -313,8 +313,13 @@ export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release
  const details=girl?group(at(sx,sy,1,lean),path('M-8 -9C-56 -2 -19 69 -48 100C-19 95 -50 26 4 6Z','url(#sl-pearl)',edge)+line('M-22 5Q-26 19 -30 44','#dc8755',.94,.7)):stamp('jade',sx+29,sy+93,1,4+wind*4+pace*5)
  let note=''
  if(letter){
-  const h=47*release
-  note=group(at(100,-132,1,10),path('M-19 2L22 1L23 -'+h+'L-17 -'+(h+3)+'Z','#f5dcac',edge)+line('M-15 -4L-14 -'+max(4,h-3),gold,1))
+  const h=n(19+28*release)
+  note=group(at(100,wrist[1]+5,1,10),
+   path('M-19 2L22 1L23 -'+h+'L-17 -'+n(h+3)+'Z','#f5dcac',edge)+
+   line('M-15 -4L-14 -'+n(h-3),gold,1)+
+   line('M-14 -16L21 -14','#fff5d6',1.2,.87)+
+   wash('M-13 -13L21 -14L20 -10Z','#b77036',.17)+
+   stamp('flower',-7,-h+6,.49,0))
  }
  const upper=group(at(...face),profile.back)+farSleeve+neck+lapel(girl,shoulder,lean)+details+note+front+group(at(...face),profile.face)
  const layers=scarf+legs+drape+group('translate(0 '+n(dy)+')'+(leanIn?' rotate('+n(leanIn)+' 0 '+hip+')':''),upper)

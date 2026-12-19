@@ -3,6 +3,8 @@
 const {sin,cos,PI,min,max}=Math
 import {clamp,ease,mix,n,p,path,line,group,at,oval,repeat,gradient} from './ink.ts'
 import {actorInk,listener,person,stoneWrist,stoneAngle,type Pose} from './figures.ts'
+import {rootWater} from './rootWater.ts'
+import {letterPetal,peachDrift} from './peachDrift.ts'
 import {listenTime,tide} from './tide.ts'
 import {lantern,lanternInk,dusk} from './lantern.ts'
 const hair='#211c1d',abs=Math.abs
@@ -24,20 +26,6 @@ function ripple(x:number,y:number,radius:number,t:number,color:string,fade=1){
    line('M'+p(x-rx*.96,y-3)+' A'+p(rx*.97,ry*.92)+' 0 0 1 '+p(x+rx*.5,y-.813*ry),'#673729',1.65,a*.7)
  })+'</g>'
 }
-function under(t:number){
- const k=ease((t-.31)/.65)
- return oval(1136,494,270,117,'url(#sl-glow)',.32*ease(t/.38))+
-  group('',[
-   'M1186 421C1188 488 1106 456 1077 500S975 498 918 583',
-   'M1176 445Q1139 483 1119 506Q1115 544 1025 560Q982 577 974 597',
-   'M1128 487Q1138 546 1096 602',
-   'M1078 501Q1054 537 1012 541Q989 535 953 565',
-   'M1117 509L1101 536L1075 580',
-   'M1158 459Q1074 455 1034 499',
-   'M1000 524L979 526L932 552'
-  ].map((d,i)=>line(d,'#765138',i<2?5-i*1.4:1.8,i===0?.8:.59,'stroke-dasharray="342" stroke-dashoffset="'+n(342*(1-k))+'"')+line(d,'#dfb477',1.05,.68)).join(''),k)+
-   repeat(14,i=>line('M'+p(967+(i*67)%154,496+i*7)+'h'+(12+i*7%31),'#f2d093',1.5,k*.68))
-}
 export function petals(t:number,amount=13){
  return repeat(amount,i=>{
   const age=((t*.118+i*.163)%1+1)%1,left=i%2===0
@@ -47,7 +35,7 @@ export function petals(t:number,amount=13){
  })
 }
 export const approachTime=4.05
-export const times=[1.3,listenTime,1.15,2.15]
+export const times=[1.3,listenTime,5.65,2.15]
 export type Point={x:number;y:number}
 export function waterPoint(x:number,y:number):Point{
  const left=min(1652,max(20,x))
@@ -81,12 +69,14 @@ export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},tra
  const wind=sin(clock*2.7)*.6+.34*sin(clock*4)
  const falling=t<0?1-ease((t+1)/.27):ease((t-.17)/.14)
  const reach=intro?ease((t+1.64)/.86):act===2?1:.8
- const bow=intro?ease((t+1.6)/.95)*.96-ease((t+.61)/.48)*.48+ease(t/.28)*.25:act===2?ease((t-.28)/.64):act===1?.54-.33*ease(t/.37):.31
- const lift=ease((t-.24)/.52)
+ // She raises the folded paper, reads, follows the petal, then looks back at the letter.
+ const lift=ease((t-.28)/1.45),lower=ease((t-3.26)/1.64)-ease((t-5.51)/1.58)
+ const read=.24+.65*ease((t-.55)/1.55)-.42*ease((t-2.42)/1.28)+.54*ease((t-3.71)/1.44)-.32*ease((t-5.62)/1.48)
+ const bow=intro?ease((t+1.6)/.95)*.96-ease((t+.61)/.48)*.48+ease(t/.28)*.25:act===2?read:act===1?.54-.33*ease(t/.37):.31
  const heroine:Pose={t,x:-83+238*arrive,y:540,scale:1,girl:true,pace:beat,bend,reach,wind,bow,
   steps:intro?{progress:arrive,distance:238,count:4}:undefined,
   mode:['stone','listen','root'][act] as Pose['mode'],release:act===2?lift:falling,
-  hold:act===2?[120+34*Math.sin(Math.PI*lift),-38-99*lift]:undefined}
+  hold:act===2?[120+6*sin(PI*lift),-69-68*lift+12*lower]:undefined}
  const hero:Pose={...heroine,girl:false,x:1748-268*arrive,y:375,scale:.77,bend:0,bow:act===1?.63*ease(t/.28):.28+.27*ease(t/.76)+wind*.085,wind:-wind*.64,
   steps:intro?{progress:arrive,distance:268/.77,count:6}:undefined,pace:-sin(6*PI*arrive),
   mode:'walk',reach:.48,alpha:act===2?.71:act===0?.96:1}
@@ -113,13 +103,11 @@ export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},tra
   surface+=ripple(586,566,300,t,'#ffdc96',.3)+ripple(995,514,274,t-.12,'#f5b6a4')
   return surface+tide(t)+petals(clock,14)+listener(t)+oval(hero.x,377,64,6,'#542d14',.3)+person(hero)
  }else if(act===2){
-  surface+=ripple(586,566,300,1,'#ffda94',1-ease(t/.43))+under(t)
-  surface+=repeat(6,i=>group(at(302+i*11+(i+1)*14*lift,509+sin(i*12)*14-16*lift,.58+i*.045,50*i+95*lift),
-   path('M-9 2Q-6 -9 10 -3Q7 6 -9 2Z',i%2?'#c94c32':'#f9ab96')))
+  surface+=ripple(586,566,300,1,'#ffda94',1-ease(t/.43))+rootWater(t)+peachDrift(t)
  }
  const shadow=oval(heroine.x,543,123,11,'#6b291f',.2)+oval(hero.x,377,64,6,'#542d14',.3)
  const appear=transition?1-ease((t-impact(point)-.18)/.5):1
- return surface+group('',shadow+person(heroine)+person(hero),appear)+petals(clock,14)
+ return surface+group('',shadow+person(heroine)+person(hero),appear)+(act===2?letterPetal(t):'')+petals(clock,14)
 }
 
 

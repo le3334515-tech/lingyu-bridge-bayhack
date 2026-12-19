@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {fireEvent} from '@testing-library/dom'
 import {runServer} from './http-client.mjs'
 import {screen,wait} from './screen.mjs'
-import {approachTime,impact} from '../src/scene.ts'
+import {impact} from '../src/scene.ts'
+import {stoneApproach} from '../src/stoneTime.ts'
 import {tideCue} from '../src/tide.ts'
 
 // Observe the graph constructed by the actual release client without requesting a device.
@@ -68,7 +69,7 @@ test('听潮只起一阵浪，寻根有纸声与琴音，结灯只响一次，�
  await s.tap(s.q('.j-tool[aria-pressed]'))
  assert.equal(s.q('.j-tool[aria-pressed]').getAttribute('aria-pressed'),'true')
  const advance=frameClock(s.w)
- for(const [i,at] of [[1,tideCue],[2,.31],[3,1.09+.79]]){
+ for(const [i,at] of [[1,tideCue],[2,.42],[3,1.09+.79]]){
   p.reset()
   const card=s.q('.j-card.j-'+i)
   fireEvent.mouseEnter(card)
@@ -89,6 +90,13 @@ test('听潮只起一阵浪，寻根有纸声与琴音，结灯只响一次，�
    assert.equal(p.notes.length,0)
   }else{
    assert.equal(p.samples.length,i===2?2:0)
+   if(i===2){
+    assert.equal(p.notes.length,0,'先有展笺声')
+    advance(970)
+    assert.equal(p.notes.length,0,'树根显现时才响琴音')
+    advance(110)
+    assert.equal(p.samples.length,2)
+   }
    assert.equal(p.notes.length,i===2?4:25)
    assert.ok(p.notes[0][0]>290&&p.notes[0][0]<304)
   }
@@ -113,7 +121,7 @@ test('落子随全景入水响一次，暂停不抢拍，重播提前跳过不�
  assert.ok(s.q('.chapter-action'))
  advance(0)
  p.reset()
- const hit=Math.round(1000*(approachTime+impact({x:526,y:549})))
+ const hit=Math.round(1000*(stoneApproach+impact({x:526,y:549})))
  advance(hit-60)
  assert.equal(p.notes.length,8,'两步脚步声')
  assert.equal(p.drops.length,0)

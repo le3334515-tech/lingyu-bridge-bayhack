@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState,useLayoutEffect,type ReactNode} from 'react'
 import {ChevronLeft,ChevronRight,Pause,Play,SkipForward,VolumeX,Volume2,X} from 'lucide-react'
-import {approachTime,definitions,motion,times,impact,finale} from './scene'
+import {definitions,motion,times,impact,finale} from './scene'
+import {stoneTime} from './stoneTime'
 import {note,enabled,music,feedback} from './sound'
 import {sceneArt} from './media'
 import {LeafPainting} from './LeafPainting'
-import {createPortal} from 'react-dom'
+import {createPortal,flushSync} from 'react-dom'
 import {tideCue} from './tide'
 import {Print} from './Keepsake'
 import type {Props} from './shared'
@@ -18,7 +19,7 @@ export const chapters=[
  {name:'结灯',sub:'留一句话',title:'留给下一次',words:['下次改约时，顺手说一下原因，再一起定个新时间。']}
 ] as const
 export const quiet=()=>document.documentElement.dataset.motion==='quiet'||!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches
-const opening=[.8,.78,.7,.95]
+const opening=[.8,.78,1.6,.95]
 function Words({index}:{index:number}){
  const chapter=chapters[index]
  return <div className={'j-words wad-'+index}>
@@ -39,7 +40,10 @@ function SoundButton(){
 // Opening a card and watching the whole film use the same scene, camera and clock.
 // A single selection returns to the reader at the end of its chosen chapter.
 const target={x:526,y:549}
-const ends=[4.6,6.3,6.1,5.1]
+// Scene time at the last ripple, the end of the bow, the lifted letter and the lit reflection.
+// Only the continuous film holds these poses for reading the subtitles.
+const actionEnds=[1.5,3.5,7.2,2.36]
+const filmEnds=[4.1,6.3,7.9,5.1]
 function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(index:number)=>void}){
  const single=first!==undefined
  const still=quiet()
@@ -61,7 +65,7 @@ function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(in
   if(single&&(still||!canvas.getBoundingClientRect().width||!window.requestAnimationFrame)){done.current(act);return}
   canvas.innerHTML=definitions+'<g data-ink-frame=""></g>'
   const layer=canvas.lastElementChild!
-  let position=still?times[act]:act===0?-approachTime:0
+  let position=still?times[act]:act===0?stoneTime(0):0
   let clock=0,token=0,last=0,painted=0,spoke=still
   const draw=()=>{layer.innerHTML=motion(act,position,clock,target,false)}
   halt(false);reveal(still);draw()
@@ -80,7 +84,7 @@ function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(in
    if(stopped.current||document.hidden||!ready){token=requestAnimationFrame(tick);return}
    const previous=position
    clock+=dt
-   position=act===0?clock-approachTime:act===3?Math.max(clock*.5,clock-.79):clock
+   position=act===0?stoneTime(clock):act===3?Math.max(clock*.5,clock-.79):clock
    const crossed=(t:number)=>previous<t&&position>=t
    if(act===0){
     if(crossed(-3.23)||crossed(-2.27))feedback('step')
@@ -89,11 +93,16 @@ function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(in
     }
    }else if(act===1){
     if(crossed(tideCue))feedback('tide')
-   }else if(act===2&&crossed(.31)){feedback('paper');feedback('root')}
+   }else if(act===2){
+    if(crossed(.42))feedback('paper')
+    if(crossed(1.75))feedback('root')
+   }
    else if(act===3&&crossed(1.09))feedback('lit')
-   if(!spoke&&position>=opening[act]){spoke=true;reveal(true)}
-   if(position>ends[act]){
-    if(!single&&act<3)choose(act+1)
+   if(!single&&!spoke&&position>=opening[act]){spoke=true;reveal(true)}
+   if(position>=(single?actionEnds:filmEnds)[act]){
+    // Replace the overlay with the open card in this paint, including on replay.
+    if(single)flushSync(()=>done.current(act))
+    else if(act<3)choose(act+1)
     else done.current(act)
     return
    }
@@ -110,8 +119,8 @@ function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(in
   const key=(e:KeyboardEvent)=>{
    if(e.key==='Escape'){e.preventDefault();complete(act)}
    if(e.code==='Space'&&!still&&e.target===document.body){e.preventDefault();halt(!paused)}
-   if(e.key==='ArrowRight'){if(act===3)complete(act);else move(act+1)}
-   if(e.key==='ArrowLeft')move(Math.max(0,act-1))
+   if(!single&&e.key==='ArrowRight'){if(act===3)complete(act);else move(act+1)}
+   if(!single&&e.key==='ArrowLeft')move(Math.max(0,act-1))
    if(single&&e.key==='Tab'){
     const buttons=skip.current?.closest('.chapter-action')?.querySelectorAll('button')
     if(!buttons?.length)return
@@ -134,11 +143,11 @@ function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(in
     <button ref={skip} className="j-tool skip" aria-label={single?'跳过'+chapters[act].name+'动画':undefined} onClick={()=>complete(act)}>{single?'跳过':'看牌'}<SkipForward size={16}/></button>
    </div>
   </div>
-  <div className={'film-deck '+(visible?'is-readable':'')}>
+  {!single&&<div className={'film-deck '+(visible?'is-readable':'')}>
     <div className="j-captions" key={act}><b>{chapters[act].name}</b><Words index={act}/></div>
     <div className="j-track">{chapters.map((c,i)=><button key={c.name} aria-pressed={i===act} onClick={()=>move(i)}>{c.name}</button>)}
-     <button aria-label={single?'打开画牌':'回到牌组'} onClick={()=>complete(act)}><ChevronRight size={18}/></button></div>
-  </div>
+     <button aria-label="回到牌组" onClick={()=>complete(act)}><ChevronRight size={18}/></button></div>
+  </div>}
  </div>
 }
 
@@ -158,7 +167,7 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
  const entering=player==='card'
  const replayed=useRef(false)
  function finishScene(i:number){
-  if(player==='card'&&i!==current){select?.(i);pick(i);director.current=i}
+  if(player==='card'&&i!==current){select?.(i);pick(i)}
   replayed.current=player==='replay'
   play(null)
  }
@@ -168,14 +177,12 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
    panel.current?.querySelector<HTMLButtonElement>('.leaf-replay')?.focus({preventScroll:true})
   }
  },[player])
- const director=useRef<number|null>(null)
  const card=chapters[current]
  const aim=practice?.aim??index
  const guidance=practice?'点这里':'从这里继续'
  function choose(i:number){
   if(closing||player)return
   if(!open&&location.protocol!=='file:')history.pushState({lyqLeaf:true},'',location.href)
-  director.current=open?null:i
   select?.(i);pick(i);display(true)
   if(quiet())note(i)
   else if(!open)play('card')
@@ -186,16 +193,15 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   if(!start||!end||!end.width||!end.height)return ''
   return 'translate('+(start.left-end.left+(start.width-end.width)/2)+'px,'+(start.top-end.top+(start.height-end.height)/2)+'px) scale('+(start.width/end.width)+','+(start.height/end.height)+')'
  }
- const enterOptions:KeyframeAnimationOptions={duration:260,easing:'cubic-bezier(.2,.78,.22,1)'}
  const exitOptions:KeyframeAnimationOptions={duration:230,easing:'cubic-bezier(.42,0,.62,1)',fill:'forwards'}
- function unfold(reverse:boolean){
+ function foldCover(){
   const el=panel.current,art=el?.querySelector<HTMLElement>('.j-front')
   if(!el||!art?.animate)return
   const fraction=art.offsetWidth/el.clientWidth
   if(fraction>=.95||!fraction)return
-  // Compensate for the growing writing area so the illustration fills the leaf at lift-off.
+  // Compensate for the shrinking writing area as the illustration returns to its slot.
   const frames=Array.from({length:13},(_,i)=>({transform:'scaleX('+(1/(fraction+(1-fraction)*i/12))+')'}))
-  cover.current=art.animate(reverse?frames.reverse():frames,reverse?exitOptions:enterOptions)
+  cover.current=art.animate(frames.reverse(),exitOptions)
  }
  function close(pop=false){
   if(closing||!open)return
@@ -203,14 +209,9 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   const returnFocus=()=>{restore.current=current;play(null);display(false);hide(false)}
   const el=panel.current
   if(player||!el?.animate||quiet()){returnFocus();return}
-  if(anim.current?.playState==='running'&&anim.current.id==='open-leaf'){
-   hide(true);anim.current.onfinish=returnFocus;anim.current.reverse()
-   if(cover.current?.playState==='running')cover.current.reverse()
-   return
-  }
   hide(true);anim.current?.cancel();cover.current?.cancel()
   const dest=transform()
-  unfold(true)
+  foldCover()
   anim.current=el.animate([{transform:'none',opacity:1},{transform:dest,opacity:.68}],exitOptions)
   anim.current.onfinish=returnFocus
  }
@@ -223,12 +224,7 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   if(!el)return
   el.scrollTop=0;el.focus({preventScroll:true})
   if(quiet()||!el.animate)return
-  const expanding=director.current===current
-  const from=expanding?transform():'translateY(9px)'
-  director.current=null
-  if(expanding)unfold(false)
-  anim.current=el.animate([{transform:from,opacity:1},{transform:'none',opacity:1}],expanding?enterOptions:{duration:220,easing:'ease-out'})
-  if(expanding)anim.current.id='open-leaf'
+  anim.current=el.animate([{transform:'scale(.965)'},{transform:'none'}],{duration:145,easing:'cubic-bezier(.18,.8,.3,1)'})
   return ()=>{if(anim.current){anim.current.onfinish=null;anim.current.cancel()}cover.current?.cancel();cover.current=undefined}
  },[current,open,entering])
  useEffect(()=>{
