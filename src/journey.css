@@ -177,3 +177,30 @@
 }
 
 
+
+/* Keep tools away from the far bank as both figures approach the water. */
+@media(orientation:landscape){
+ .journey.rolling:not(.j-finale) .j-tools{justify-content:flex-start;gap:9px}
+ .rolling:not(.j-finale) .j-tools>div{
+  gap:0;background:#fff5e0e8;border-radius:28px;box-shadow:0 3px 12px #52280f1c,inset 0 0 0 1px #86512e33;
+  backdrop-filter:blur(6px)
+ }
+ .rolling:not(.j-finale) .j-tools>div .j-tool{
+  background:transparent;backdrop-filter:none;box-shadow:none;border-color:transparent
+ }
+ .rolling:not(.j-finale) .j-tools>div .j-tool:hover{color:#922d1e;background:#f9dfb9ab}
+ .rolling:not(.j-finale) .j-tools .skip{position:relative;padding-inline:11px 13px}
+ .rolling:not(.j-finale) .j-tools .skip:before{content:"";position:absolute;left:0;height:16px;border-left:1px solid #8c522c52}
+ .journey.rolling.is-film:has(.shot-3) .j-tools{justify-content:space-between}
+}
+/* The ink and paper fade to the margins. The figures keep their original aspect ratio. */
+@media(min-aspect-ratio:9/5){
+ .painting-wrap .j-screen{background:none}
+ .painting-wrap .j-screen:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url(/art/lake.webp) center/100% 100%;
+  mask-image:linear-gradient(90deg,transparent,#000 5.4%,#000 94.6%,transparent)
+ }
+ .painting-wrap .j-screen:after{inset:0 -50%;background-size:23%}
+ .painting-wrap:before{filter:blur(16px) saturate(.82);opacity:.79}
+}

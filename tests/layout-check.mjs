@@ -267,7 +267,31 @@ async function review(engine,kind){
   await page.setViewportSize({width:844,height:390})
   await page.emulateMedia({reducedMotion:'no-preference'})
   await route('scroll')
+  const analyzeHeads=()=> {
+   const faces=[...document.querySelectorAll('.j-screen [data-scene-face]')]
+   const settings=[...document.querySelectorAll('.rolling .j-tools button:not([hidden])')]
+   const issues=[]
+   for(const face of faces){
+    const f=face.getBoundingClientRect()
+    for(const control of settings){
+     const r=control.getBoundingClientRect()
+     if(Math.min(r.right,f.right)>Math.max(r.left,f.left)&&Math.min(r.bottom,f.bottom)>Math.max(r.top,f.top))issues.push('covered face '+face.dataset.sceneFace)
+    }
+    if(innerWidth>innerHeight&&(f.left<0||f.right>innerWidth||f.bottom>innerHeight||f.top<0))issues.push('face off screen '+face.dataset.sceneFace)
+   }
+   if(faces.length!==2)issues.push('expected two figures')
+   return {issues,screen:[innerWidth,innerHeight],lines:0}
+  }
   await find('.drop-action').waitFor({timeout:22000})
+  for(const [w,h] of dims){
+   await page.setViewportSize({width:w,height:h})
+   await settle()
+   const a=await page.evaluate(analyzeHeads)
+   outcomes.push({id:[kind,'riverside',w,h,1].join('-'),...a})
+   if(a.issues.length)console.log(kind,w,h,'scene',a.issues)
+   if([390,568,844,1366].includes(w))await shot('water-'+w,false)
+  }
+  await page.setViewportSize({width:844,height:390})
   await shot('throw',false)
   await find('.drop-action').tap()
   await find('.j-card').waitFor({timeout:11000})

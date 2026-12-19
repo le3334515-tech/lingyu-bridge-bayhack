@@ -56,7 +56,7 @@ function head(girl:boolean,angle:number,breeze:number,bow:number){
  const flow=-132+18*breeze+bow*32
  let back=path('M-19 -21 C-39 16 -26 77 '+p(flow,fall+12)+' Q'+p(-11,fall*.73)+' -4 20L7 -16Z',hair)
  back+=repeat(7,i=>line('M-19 -10C'+p(-24-i*4,29)+' '+p(-36+i*3,fall*.79)+' '+p(flow+i*9-20,fall+10*sin(i)+breeze*8),i%3?'#241a17':'#8c5e37',i%3?.95:.72,.81))
- let fore=path('M-14 -18Q10 -35 21 -12Q23 -4 21 2L24 8L21 10Q19 24 15 25Q9 26 -6 16Q-24 3 -14 -18Z',skin)
+ let fore=path('M-14 -18Q10 -35 21 -12Q23 -4 21 2L24 8L21 10Q19 24 15 25Q9 26 -6 16Q-24 3 -14 -18Z',skin,'data-scene-face="'+(girl?'near':'far')+'"')
  fore+=path('M-20 21Q-29 5 -27 -14C-24 -39 11 -40 20 -21Q25 -14 22 -7Q8 -13 1 -20Q-3 -7 -12 -1L-15 21Z',hair)
  fore+=path('M-19 -10Q-9 -4 -10 25Q-7 52 -19 93Q-12 39 -19 30Z',hair)
  fore+=line('M-6 -20Q-7 -12 9 -6M10 -16Q23 -7 24 2M-18 -6Q-7 19 -11 51Q-13 70 -11 78','#3f2920',.85,.8)

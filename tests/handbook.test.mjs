@@ -51,6 +51,9 @@ test('写到一半打开指南，保留原输入并回到原页。中断新手�
  const note='我还在想那件很小的事情。'
  await s.set(note)
  const original=s.q('textarea')
+ const reading=s.q('.page-flow')
+ assert.equal(s.q('.dock').parentElement,reading.parentElement)
+ reading.scrollTop=84
  const entry=byText(s,'.nav-menu button','新手指南')
  await s.tap(entry)
  assert.equal(s.w.location.hash,'#guide/solo')
@@ -66,6 +69,9 @@ test('写到一半打开指南，保留原输入并回到原页。中断新手�
  assert.equal(s.w.location.hash,'#solo')
  assert.equal(s.q('textarea'),original)
  assert.equal(s.q('textarea').value,note)
+ await s.until(()=>reading.scrollTop===84,'从指南返回原阅读位置')
+ await s.go('echoes')
+ assert.equal(reading.scrollTop,0)
  assert.doesNotMatch(JSON.stringify(s.w.localStorage),/只是一段临时练习/)
  assert.doesNotMatch(s.w.localStorage.getItem('lingyu.guide.v1')||'',/practice/)
 })
