@@ -1,5 +1,7 @@
 import {useMemo,useState} from 'react'
 import {useDuoHistory} from './duoHistory'
+import {publicVisit} from './connected'
+import {PortraitAI} from './PortraitAI'
 import {historyItems,lenses,portrait,type HistoryItem,type Lens} from './portrait'
 import type {Entry} from './self-book'
 import type {Props} from './shared'
@@ -62,7 +64,8 @@ function Results({rows,lens}:{rows:HistoryItem[];lens:Lens}){
 function Methods(){
   return <details className="portrait-method">
     <summary>怎么看这些线索？</summary>
-    <p>这一栏在本机匹配你写下的中文短语，不调用模型。只读已保存的手记、主动存下的共读和旧共读里本人仍在分享的回答。示例、草稿和对方写的内容不参与。</p>
+    <p>本机分析按中文短语查找线索。只读已保存的手记、主动存下的共读和旧共读里本人仍在分享的回答。示例、草稿和对方写的内容不参与。</p>
+    {publicVisit&&<p>AI 深读需另行勾选原话，每次确认后才会发送。结果只供回看，不自动写入自卷。</p>}
     <p>同一条里的一类表达只算一次。转述、否定或反话仍可能误读。下方的资料提供回看角度，短语规则没有经过心理测验验证。</p>
     <ul>
       <li>参考 <a href="https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/thought-record/" target="_blank" rel="noreferrer">NHS 思维记录</a>，区分事实、感受和想法，寻找不同解释。</li>
@@ -94,11 +97,12 @@ export function HistoryPortrait({role,stories,pages,toast,go,inspect}:PortraitPr
     <div className="hp-filter" role="group" aria-label="选择记录">
       {filters.map(([value,label])=><button key={value} aria-pressed={value===scope} onClick={()=>{select(value);ask('')}}>{label}</button>)}
     </div>
-    <small className="hp-count">单人 {solo} 页 · 双人 {items.length-solo} 条　仅在本机分析</small>
+    <small className="hp-count">单人 {solo} 页 · 双人 {items.length-solo} 条　{publicVisit?'默认在本机分析':'仅在本机分析'}</small>
     {rows.length>0?<div key={scope}>
       <div className="hp-tabs" role="group" aria-label="回看视角">
         {lenses.map(name=><button className="lens-tab" key={name} onClick={()=>change(name)} aria-pressed={lens===name}>{name}</button>)}
       </div>
+      {publicVisit&&<PortraitAI key={role} rows={rows} lens={lens}/>}
       <Results key={lens} rows={rows} lens={lens}/>
       <details className="portrait-sources">
         <summary>查看原话依据 · {rows.length} 条</summary>

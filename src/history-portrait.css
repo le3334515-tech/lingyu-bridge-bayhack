@@ -69,7 +69,46 @@
 .portrait-method a {color:var(--red);text-decoration:underline;text-underline-offset:.2em}
 .hp-empty {padding:6px 0 14px;font-size:14px}
 .hp-empty p:first-child {font-size:16px;color:#724334;margin-bottom:4px}
+.hp-ai {
+  display:flex;align-items:center;gap:0 12px;flex-wrap:wrap;
+  padding-block:5px;border-bottom:1px solid var(--hp-rule);
+}
+.hp-ai .hp-ai-toggle {
+  display:inline-flex;align-items:center;gap:6px;min-height:42px;
+  font-weight:600;color:var(--jade);
+}
+.hp-ai-toggle[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.hp-ai .hp-ai-form {flex-basis:100%;min-width:0;padding:0 0 10px}
+.hp-ai .hp-ai-form>header {justify-content:space-between}
+.hp-ai .hp-ai-form>header small,.hp-ai-page header small:last-child {margin-right:0}
+.hp-ai-list {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;
+  max-height:210px;overflow:auto;margin:4px 0 10px;
+}
+.hp-ai label {display:flex;align-items:flex-start;gap:9px;padding-block:8px;font-size:14px;line-height:1.55;cursor:pointer}
+.hp-ai input {margin:1px 0;width:19px;height:19px;flex:none;accent-color:var(--jade)}
+.hp-ai input:disabled+span {color:#7a6458;cursor:default}
+.hp-ai .hp-ai-record {align-items:center;border-top:1px solid var(--hp-rule)}
+.hp-ai-record>span {display:grid;min-width:0}
+.hp-ai-record span span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-ai-record input:checked+span,.hp-ai-preview strong,.hp-ai-result p:last-child {color:#2b5a51}
+.hp-ai-preview,.hp-ai-result {padding:10px 14px;background:#fff8e886;border-left:2px solid #49806f}
+.hp-ai-preview>small,.hp-ai [role=alert] {display:block}
+.hp-ai-page {margin-top:8px;border-top:1px dashed var(--hp-rule)}
+.hp-ai .hp-ai-line {min-height:40px;white-space:pre-wrap}
+.hp-ai-line input:not(:checked)+span {color:#806c5d;text-decoration:line-through}
+.hp-ai-actions {display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding-block:6px}
+.hp-ai-consent {flex:1 1 240px;min-width:0}
+.hp-ai .hp-ai-submit,.sy .hp-ai .sy-link {min-height:40px}
+.hp-ai [role=alert] {color:var(--red);padding-block:4px}
+.hp-ai-result blockquote {margin-bottom:5px;color:#74594b;font-size:14px}
+.hp-ai-result p+p {margin-top:5px}
 @container (max-width:425px){
+  .hp-ai-list {grid-template-columns:minmax(0,1fr);max-height:172px}
+  .hp-ai .hp-ai-toggle {min-height:40px}
+  .hp-ai-consent {flex-basis:100%}
+  .hp-ai .hp-ai-submit {width:100%}
+  .hp-ai-preview,.hp-ai-result {padding:8px 10px}
   .history-portrait .hp-filter,.history-portrait .hp-tabs {font-size:14px}
   .hp-observation p {font-size:16px}
   .hp-lines {grid-template-columns:minmax(0,1fr)}
