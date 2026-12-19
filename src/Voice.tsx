@@ -1,4 +1,4 @@
-import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
+import {useEffect,useId,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {Check,Mic,FileAudio2,Square,X} from 'lucide-react'
 import {api,publicVisit,useLive} from './connected'
 import {duck} from './sound'
@@ -19,6 +19,27 @@ const browser=window as typeof window&{SpeechRecognition?:Speech;webkitSpeechRec
 const Engine=browser.SpeechRecognition||browser.webkitSpeechRecognition
 const here=!!(Engine&&'processLocally' in Engine.prototype&&Engine.available&&window.isSecureContext)
 
+// Share only the failing engine across fields for the lifetime of this page.
+// A working local pack remains usable if the network recognizer goes down.
+let unavailable:'browser'|'local'|undefined
+const listeners=new Set<()=>void>()
+function subscribe(update:()=>void){
+ listeners.add(update)
+ return ()=>{listeners.delete(update)}
+}
+function remember(value:typeof unavailable){
+ if(value===unavailable)return
+ unavailable=value
+ listeners.forEach(update=>update())
+}
+function focusEnd(field:HTMLTextAreaElement|null|undefined){
+ if(!field)return
+ // Keep focus inside the tap gesture so the phone can open its keyboard.
+ field.focus()
+ field.setSelectionRange(field.value.length,field.value.length)
+ field.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'})
+}
+
 export default function Voice({text,write,max=260,label}:Input){
  const live=useLive()
  const [phase,set]=useState<Phase>('closed')
@@ -38,14 +59,18 @@ export default function Voice({text,write,max=260,label}:Input){
  const epoch=useRef(0),timer=useRef(0),pending=useRef(0)
  const finishDictation=useRef<(()=>void)|undefined>(undefined)
  const transcript=useRef<HTMLSpanElement>(null)
+ const correction=useRef<HTMLTextAreaElement>(null)
  const muted=useRef(false)
  const picking=useRef(false)
  const canRun=!!live.service?.voice&&(!live.service.external||!!live.member)
  const supported=!!(window.isSecureContext&&typeof navigator.mediaDevices?.getUserMedia==='function'&&typeof window.MediaRecorder==='function')
  // A private session never silently switches to a browser's network recognizer.
  const canHear=!!(Engine&&window.isSecureContext&&(local||publicVisit||location.protocol==='file:'))
+ const failed=useSyncExternalStore(subscribe,()=>unavailable)
+ const engine=local?'local':'browser'
+ const keyboardFirst=!canRun&&canHear&&failed===engine
  const hint=canRun?(live.service?.external?'录音经隧道传到园子主机转写':'录音交给园子主机转写')
-  :local?'本机听写':canHear?'浏览器听写可能联网':'可用键盘听写'
+  :keyboardFirst?'优先用键盘听写':local?'本机听写':canHear?'浏览器听写可能联网':'可用键盘听写'
  const closer=useRef(close)
  function release(){
   clearInterval(timer.current)
@@ -122,7 +147,7 @@ export default function Voice({text,write,max=260,label}:Input){
  }
  function keyboard(){
   abort();edit('');warn('');set('keyboard')
-  tray.current?.closest('.voice-field')?.querySelector('textarea')?.focus()
+  focusEnd(tray.current?.closest('.voice-field')?.querySelector('textarea'))
  }
  function stop(){
   clearInterval(timer.current)
@@ -136,11 +161,15 @@ export default function Voice({text,write,max=260,label}:Input){
   const Recognition=Engine
   if(!Recognition)return
   const token=++epoch.current
-  let heard='',stopping=false,started=false
-  const interrupted=(message:string)=>{
-   if(!heard.trim()){failure(message);return}
-   // On a device or permission error keep the text available for correction.
-   review(heard);warn(message)
+  let heard='',stopping=false,started=false,empty=0
+  const interrupted=(message:string,preferKeyboard=false)=>{
+   if(token!==epoch.current)return
+   if(preferKeyboard)remember(engine)
+   // Invalidate queued callbacks before abort(), which may fire onend inline.
+   abort()
+   warn(message)
+   edit(heard.trim())
+   set(heard.trim()?'review':'options')
   }
   // A browser may close a recognition session after a pause. Carry over the
   // text once, then treat the next result list as a replacement for its own segment.
@@ -158,34 +187,55 @@ export default function Voice({text,write,max=260,label}:Input){
     }
     speech.continuous=true
     speech.interimResults=true
-    speech.onstart=()=>{
-     if(!current()||started||stopping)return
+    function ready(){
+     if(stopping)return
+     clearTimeout(pending.current)
+     if(started)return
      started=true
      set('record')
      const when=performance.now()
      timer.current=window.setInterval(()=>tick(Math.floor((performance.now()-when)/1000)),1000)
     }
+    speech.onstart=()=>{if(current())ready()}
     speech.onresult=e=>{
      if(!current())return
-     heard=prefix+Array.from(e.results).map(a=>a[0]?.transcript||'').join('').trim()
+     ready()
+     const segment=Array.from(e.results).map(a=>a[0]?.transcript||'').join('').trim()
+     if(segment){
+      empty=0
+      if(unavailable===engine)remember(undefined)
+     }
+     heard=prefix+segment
      edit(heard)
     }
     speech.onend=()=>{
      if(!current())return
+     clearTimeout(pending.current)
      recognizer.current=undefined
      if(stopping){review(heard);return}
+     if(heard===prefix&&++empty>=3){
+      interrupted('没有听到声音。可以用键盘上的麦克风继续。',true)
+      return
+     }
      pending.current=window.setTimeout(listen,120)
     }
     speech.onerror=e=>{
      if(!current())return
      const code=e?.error
+     if(code==='network'||code==='service-not-allowed'||code==='language-not-supported'){
+      interrupted((local?'本机':'浏览器')+'听写暂时不可用。点键盘上的麦克风继续。',true)
+      return
+     }
      if(stopping||code==='no-speech'){speech.onend();return}
-     interrupted(code==='not-allowed'||code==='service-not-allowed'
+     interrupted(code==='not-allowed'
       ?'无法使用麦克风，请检查权限。'
-      :code==='network'?'浏览器听写连接中断，请检查网络。'
       :code==='audio-capture'?'没有找到可用的麦克风，请检查设备。'
       :'听写暂时不可用，可以改用键盘听写。')
     }
+    // Only time out a segment that never starts. Do not cap dictation length.
+    pending.current=window.setTimeout(()=>{
+     if(current())interrupted('听写启动超时。可以用键盘上的麦克风继续。',true)
+    },12000)
     speech.start()
    }catch{if(token===epoch.current)interrupted('无法开启听写，请检查权限。')}
   }
@@ -269,32 +319,36 @@ export default function Voice({text,write,max=260,label}:Input){
    },90)
   }catch{if(token===epoch.current)failure('无法使用麦克风，请检查权限，或选择一段录音。')}
  }
- function begin(){
+ function begin(retry=false){
   active?.();active=closer.current
   tick(0)
   if(canRun){
    if(supported)void start()
    else selectFile(true)
-  }else if(canHear)hear()
+  }else if(canHear&&(retry||!keyboardFirst))hear()
   else keyboard()
  }
  const remain=max-text.length
- const head=phase==='record'?'正在听 · '+time+' 秒':phase==='review'?'听写好了，先校对':phase==='loading'?'正在转成文字…':phase==='starting'?'请允许使用麦克风':phase==='keyboard'?'点键盘上的麦克风听写，也可以直接打字。':'语音输入'
+ const retry=<button type="button" className="btn small" onClick={()=>begin(true)}>{local?'重试本机听写':'重试浏览器听写'}</button>
+ const head=phase==='record'?'正在听 · '+time+' 秒':phase==='review'?(error?'已保留听到的文字':'听写好了，先校对'):phase==='loading'?'正在转成文字…':phase==='starting'?'请允许使用麦克风':phase==='keyboard'?'点键盘上的麦克风听写，也可以直接打字。':'语音输入'
  return <div ref={tray} className={'speech '+(phase==='closed'?'idle':'expanded')+' speech-'+phase} onClick={e=>e.stopPropagation()}>
   {phase==='closed'?<>
    <small id={hintId} className="mic-note">{hint}</small>
-   <button type="button" className="mic-key" title={'语音输入 · '+label} aria-label={'语音输入 · '+label} aria-describedby={hintId} onClick={begin}><Mic size={16}/>语音</button>
+   <button type="button" className="mic-key" title={'语音输入 · '+label} aria-label={'语音输入 · '+label} aria-describedby={hintId} onClick={()=>begin()}><Mic size={16}/>语音</button>
   </>:<>
    <div className="speech-head"><b role="status">{phase!=='keyboard'&&<Mic size={16}/>}{head}</b>
     <button type="button" aria-label="取消语音输入" onClick={close}><X size={18}/></button></div>
    {error&&<small role="alert">{error}</small>}
+   {phase==='keyboard'&&keyboardFirst&&<div className="actions">{retry}</div>}
+   {phase==='starting'&&!canRun&&<div className="actions"><button type="button" className="btn small" onClick={keyboard}>键盘听写</button></div>}
    {phase==='options'&&<>
     {canRun&&<small>{hint}，主机不保存原音。</small>}
     <div className="actions">
-     {error&&(canRun?supported:canHear)&&<button type="button" className="btn small primary" onClick={begin}><Mic size={16}/>再试一次</button>}
+     {error&&!keyboardFirst&&(canRun?supported:canHear)&&<button type="button" className="btn small primary" onClick={()=>begin(true)}><Mic size={16}/>再试一次</button>}
      {canRun&&!supported&&<button type="button" className="btn small primary" onClick={()=>selectFile(true)}><Mic size={16}/>用手机录音</button>}
      {canRun&&<button type="button" className="btn small" onClick={()=>selectFile(false)}><FileAudio2 size={16}/>选取录音</button>}
-     <button type="button" className="btn small" onClick={keyboard}>键盘听写</button>
+     <button type="button" className={'btn small'+(keyboardFirst?' primary':'')} onClick={keyboard}>键盘听写</button>
+     {keyboardFirst&&retry}
     </div>
    </>}
    {phase==='record'&&<>
@@ -305,9 +359,10 @@ export default function Voice({text,write,max=260,label}:Input){
     {canRun&&<div className="speech-file"><small>说完点「说好了」，主机不保存原音</small><button type="button" onClick={()=>selectFile(false)}>选取录音</button></div>}
    </>}
    {phase==='review'&&<>
-    <textarea className="field" aria-label="校对语音文字" rows={3} value={draft} onChange={e=>edit(e.target.value)}/>
+    <textarea ref={correction} className="field" aria-label="校对语音文字" rows={3} value={draft} onChange={e=>edit(e.target.value)}/>
     <div className="actions"><button type="button" className="btn primary small" disabled={!draft.trim()||draft.trim().length>remain} onClick={()=>{write(text+draft.trim());close()}}><Check size={15}/>{text?'追加到末尾':'放入输入框'}</button>
-     <button type="button" className="btn small" onClick={begin}>重新录</button>
+     {error?<button type="button" className="btn small" onClick={()=>focusEnd(correction.current)}>继续听写</button>
+      :<button type="button" className="btn small" onClick={()=>begin(true)}>重新录</button>}
      <small>{remain<draft.trim().length?'请删减 '+(draft.trim().length-remain)+' 字':'还可写 '+(remain-draft.trim().length)+' 字'}</small>
     </div>
    </>}
