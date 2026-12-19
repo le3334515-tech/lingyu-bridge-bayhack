@@ -2,13 +2,15 @@
 
 [逐步更新记录](./CHANGELOG.md)
 
-BayHack 参赛开源版　·　[v1.5.12 自卷四视角](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.5.13 角色切换](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **情侣别猜，翻牌对一下**
 
 [首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=1511b#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
 
 [手机横屏体验](https://le3334515-tech.github.io/lingyu-bridge/?v=1511b)　手机横过来就能左右对照两张牌。转屏后继续写，原来的房间和草稿都会保留。竖屏锁定时，页面也会横向排版。 [查看横屏截图和测试](./evidence/v1.5.6/README.md)
+
+[打开灵语桥](https://le3334515-tech.github.io/lingyu-bridge/?v=1513)　点右上角头像，选「切换角色」。列表会标出「使用中」的角色，点另一个头像就能切换。改名时只编辑当前角色。
 
 MBTI 的四组偏好与荣格八维都可点开。没有匹配的原话，也能选「这次像我」试一句表达。可多选、取消或清空。切换视角后清空，不计入记录，也不发给 AI。
 

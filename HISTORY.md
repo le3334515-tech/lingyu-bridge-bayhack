@@ -2,6 +2,10 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.13 · 2026-12-20
+
+从[头像菜单](./src/GardenMap.tsx)直接选择本机角色，保留[共用设备时的交接页](./src/Handoff.tsx)。[房间客户端](./src/publicRoom.ts)按本机角色恢复各自的共读席位。[自卷](./src/HistoryPortrait.tsx)移除说明区和外链，保留原话依据。见[字体与切换实测](./evidence/v1.5.13/README.md)。
+
 ## v1.5.12 · 2026-12-20
 
 [本机回看](./src/portrait.ts)为短问句和长记录提供不同的观察和追问。[逐项对照](./src/lensPractice.ts)独立于原话证据。[模型服务](./api/perspective.mjs)对两个候选都使用所选视角并核对分析角度。见[原话对照与线上实测](./evidence/v1.5.12/README.md)。
