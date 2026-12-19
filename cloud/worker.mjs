@@ -6,6 +6,8 @@ const encoder=new TextEncoder()
 // Leave space in the row for future reading rounds, presence and D1 metadata.
 const maxPlayBytes=225000,maxRoomBytes=1750000
 const web='https://le3334515-tech.github.io/lingyu-bridge/'
+const webOrigin=new URL(web).origin
+const claimPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const letters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>letters[n%32]).join('')
 const digest=async value=>{
@@ -82,6 +84,7 @@ function update(game,role,input,now){
 async function run(db,input){
  const now=Date.now(),action=input?.action
  const sql=(s,...args)=>db.prepare(s).bind(...args)
+ check(input?.claim===undefined||action==='join'&&typeof input.claim==='string'&&claimPattern.test(input.claim),'加入凭据无效，请重新加入。',400)
  if(action==='create'){
   const room=crypto.randomUUID(),token=crypto.randomUUID(),key=await digest(token),pin=code(),expires=now+invite
   await db.batch([
@@ -91,11 +94,15 @@ async function run(db,input){
   return {room,code:pin,token,expires,role:'a'}
  }
  if(action==='join'){
-  const pin=input.code,token=crypto.randomUUID()
+  const pin=input.code,token=input.claim??crypto.randomUUID()
   check(typeof pin==='string'&&/^[A-Z0-9]{10}$/.test(pin),'请输入十位同行码。',400)
-  const row=await sql('UPDATE reading_rooms SET second_key=?,expires=?,revision=revision+1 WHERE code=? AND expires>? AND second_key IS NULL RETURNING room',await digest(token),now+idle,pin,now).first()
+  const key=await digest(token)
+  let row=await sql('UPDATE reading_rooms SET second_key=?,expires=?,revision=revision+1 WHERE code=? AND expires>? AND second_key IS NULL AND first_key<>? RETURNING room,expires',key,now+idle,pin,now,key).first()
+  // A lost reply can be recovered only with the original seat secret. A retry
+  // never replaces the other reader or extends the lifetime of an idle room.
+  if(!row&&input.claim)row=await sql('SELECT room,expires FROM reading_rooms WHERE code=? AND second_key=? AND expires>?',pin,key,now).first()
   check(row,'同行码已使用或已过期，请对方重新邀请。',410)
-  return {room:row.room,code:pin,token,expires:now+idle,role:'b'}
+  return {room:row.room,code:pin,token,expires:row.expires,role:'b'}
  }
  const inbox=action==='inbox'
  const inGarden=inbox||action==='garden'||action==='play'
@@ -153,20 +160,25 @@ export default {
   const url=new URL(request.url)
   if(url.pathname==='/')return Response.redirect(web+'#duo',302)
   const origin=request.headers.get('Origin')
-  const headers={'Cache-Control':'no-store','Access-Control-Allow-Origin':new URL(web).origin,'Vary':'Origin',
-   'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'3600'}
+  const headers={'Cache-Control':'no-store','Access-Control-Allow-Origin':webOrigin,'Vary':'Origin',
+   'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'3600'}
   const json=(data,status=200)=>Response.json(data,{status,headers})
   if(url.pathname!=='/api/duo')return json({error:'页面不存在。'},404)
-  if(origin&&origin!==new URL(web).origin)return json({error:'请从灵语桥网页进入。'},403)
+  if(origin!==null&&origin!==webOrigin)return json({error:'请从灵语桥网页进入。'},403)
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers})
-  if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'请通过共读页面进入。'},400)
+  if(url.searchParams.has('health')){
+   if(request.method==='GET'&&url.searchParams.get('health')==='1')return json({ok:true,service:'lingyu-duo',version:2})
+   return json({error:'请求无效。'},400)
+  }
+  const type=request.headers.get('Content-Type')?.split(';',1)[0].trim().toLowerCase()
+  if(type==='text/plain'&&origin!==webOrigin)return json({error:'请从灵语桥网页进入。'},403)
+  if(request.method!=='POST'||type!=='application/json'&&type!=='text/plain')return json({error:'请通过共读页面进入。'},400)
   try{
    check(+request.headers.get('Content-Length')<=maxPlayBytes,'内容过大，请压缩照片后重试。',413)
    const bytes=await request.arrayBuffer()
    check(bytes.byteLength<=maxPlayBytes,'内容过大，请压缩照片后重试。',413)
-   const body=new TextDecoder().decode(bytes)
-   let input
-   try{input=JSON.parse(body)}catch{return json({error:'输入无效。'},400)}
+   let body,input
+   try{body=new TextDecoder('utf-8',{fatal:true}).decode(bytes);input=JSON.parse(body)}catch{return json({error:'输入无效。'},400)}
    check(input?.action==='play'||bytes.byteLength<=8192&&body.length<=4096,'输入过长。',413)
    return json(await run(env.DB,input))
   }catch(e){
