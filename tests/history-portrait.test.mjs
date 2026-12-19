@@ -57,6 +57,17 @@ async function press(s,title,scope='.history-portrait'){
  await s.tap(button)
 }
 
+test('四个自卷视角保留原话和多页回看，移除说明折叠区及其外链',async t=>{
+ const s=await profile(t,{solo:true})
+ for(const lens of ['心理学','社会学','MBTI','荣格八维']){
+  await press(s,lens,'.hp-tabs')
+  assert.ok(!s.q('.portrait-method,.history-portrait a[href^="https:"]'))
+  assert.doesNotMatch(panel(s).textContent,/怎么看这些线索|本机分析按中文短语/)
+  assert.match(await expand(s,'.portrait-sources'),/青石巷/)
+  assert.ok(s.btn('从几页手记看自己'))
+ }
+})
+
 test('自卷空历史不分析示例、手记草稿或另一角色的双人记录',async t=>{
  const s=await profile(t)
  assert.doesNotMatch(panel(s).textContent,privateOrDemo)

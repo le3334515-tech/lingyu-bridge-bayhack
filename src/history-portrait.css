@@ -61,11 +61,6 @@
 .history-portrait header small {margin-right:auto}
 .portrait-sources li p,.duo-record p {font-size:14px;margin:6px 0}
 .portrait-sources li p small,.duo-record p small {display:inline-block;color:#875644;margin-right:10px}
-.history-portrait .portrait-method {border-bottom:1px solid var(--hp-rule)}
-.portrait-method p,.portrait-method ul {font-size:14px;color:#695043}
-.portrait-method p,.portrait-method li {margin-bottom:9px}
-.portrait-method ul {padding-inline-start:18px}
-.portrait-method a {color:var(--red);text-decoration:underline;text-underline-offset:.2em}
 .hp-empty {padding:6px 0 14px;font-size:14px}
 .hp-empty p:first-child {font-size:16px;color:#724334;margin-bottom:4px}
 .hp-ai {

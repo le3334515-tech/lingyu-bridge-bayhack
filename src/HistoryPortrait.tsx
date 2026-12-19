@@ -87,21 +87,6 @@ function Results({rows,lens}:{rows:HistoryItem[];lens:Lens}){
   </div>
 }
 
-function Methods(){
-  return <details className="portrait-method">
-    <summary>怎么看这些线索？</summary>
-    <p>本机分析按中文短语查找线索。只读已保存的手记、主动存下的共读和旧共读里本人仍在分享的回答。示例、草稿和对方写的内容不参与。</p>
-    {publicVisit&&<p>AI 深读需另行勾选原话，每次确认后才会发送。结果只供回看，不自动写入自卷。</p>}
-    <p>同一条里的一类表达只算一次。转述、否定或反话仍可能误读。下方的资料提供回看角度，短语规则没有经过心理测验验证。</p>
-    <ul>
-      <li>参考 <a href="https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/thought-record/" target="_blank" rel="noreferrer">NHS 思维记录</a>，区分事实、感受和想法，寻找不同解释。</li>
-      <li>参考 <a href="https://openstax.org/books/introduction-sociology-3e/pages/4-3-social-constructions-of-reality" target="_blank" rel="noreferrer">OpenStax 社会角色</a>，分辨一份责任里的压力，以及不同角色间的冲突。</li>
-      <li>借用 Myers &amp; Briggs 基金会的<a href="https://www.myersbriggs.org/my-mbti-personality-type/the-mbti-preferences/" target="_blank" rel="noreferrer">四组偏好</a>和<a href="https://www.myersbriggs.org/unique-features-of-myers-briggs/type-dynamics-processes/" target="_blank" rel="noreferrer">八种心理过程</a>来提问，不给类型或分数。</li>
-      <li><a href="https://pubmed.ncbi.nlm.nih.gov/2709300/" target="_blank" rel="noreferrer">McCrae 与 Costa 的研究</a>对人格二分提出质疑。<a href="https://pubmed.ncbi.nlm.nih.gov/11414368/" target="_blank" rel="noreferrer">Fleeson 的研究</a>也记录了同一个人在不同场合的变化。</li>
-    </ul>
-  </details>
-}
-
 type PortraitProps=Pick<Props,'role'|'stories'|'toast'|'go'>&{pages:Entry[];inspect:(page:Entry)=>void}
 export function HistoryPortrait({role,stories,pages,toast,go,inspect}:PortraitProps){
   const {records,remove}=useDuoHistory(role)
@@ -161,6 +146,5 @@ export function HistoryPortrait({role,stories,pages,toast,go,inspect}:PortraitPr
       {scope!=='solo'&&<p>双人结灯后点「存入我的自卷」，只留下你写的三段话。</p>}
       </div>}
     </div>
-    <Methods/>
   </section>
 }
