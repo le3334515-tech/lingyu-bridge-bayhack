@@ -7,7 +7,7 @@ const url = new URL(process.env.BASE_URL).href
 const out = process.env.OUT_DIR
 await mkdir(out, { recursive: true })
 const profile = {
-  viewport: { width: 390, height: 844 }, dpr: 2, cpuRate: 4, settleMs: 1500,
+  viewport: { width: 390, height: 844 }, dpr: 2, cpuRate: 4, settleMs: 600,
   network: { offline: false, latency: 150, downloadThroughput: 1600000 / 8,
     uploadThroughput: 750000 / 8, connectionType: 'cellular4g' }
 }
@@ -69,7 +69,18 @@ async function visit(context, name) {
   })
   await page.goto(url, { waitUntil: 'load', timeout: 60000 })
   await page.waitForFunction(() => window.__phoneMetrics.buttonsMs > 0, null, { timeout: 15000 })
-  // Bounded snapshot. Continuous motion, timers and background fetches never block collection.
+  // React inserts the CSS backgrounds AFTER load. Wait for the actual visible artwork,
+  // including cached responses, before collecting LCP, bytes or a screenshot.
+  await page.waitForFunction(() => {
+    const entries = performance.getEntriesByType('resource')
+    return ['.hero-art','.entry-image'].every(selector => {
+      const el = document.querySelector(selector)
+      const img = el && getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+      return img && entries.some(e => e.name === img && e.responseEnd)
+    })
+  }, null, {timeout:45000})
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForLoadState('networkidle', {timeout: 30000})
   await page.waitForTimeout(profile.settleMs)
   const metrics = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0]
@@ -84,6 +95,7 @@ async function visit(context, name) {
       })) }
   })
   const resources = [...requests.values()]
+  if (resources.some(r => !r.finished)) errors.push('Unfinished resources in the sample')
   const bytes = resources.reduce((sum, r) => sum + r.bytes, 0)
   const run = { name, ...metrics, bytes, resources, errors }
   report.runs.push(run)
