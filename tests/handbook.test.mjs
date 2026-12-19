@@ -132,6 +132,7 @@ test('公开版直达指南无需帐号和主机，章节链接、无结果建�
  }})
  assert.match(s.q('.hb-body').textContent,/同机体验版/)
  await s.tap(lesson(s,'桃花共读'))
+ await s.until(()=>s.q('.hb-steps')?.textContent.includes('选择分享片段'),'桃花共读步骤')
  assert.match(s.q('.hb-steps').textContent,/选择分享片段.*回看自己.*一起结灯/)
  assert.equal(s.q('.hb-actions .primary').textContent,'入画共读')
  await s.tap(lesson(s,'语音'))
