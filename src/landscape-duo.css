@@ -127,12 +127,18 @@
  .typing .journey.duo .j-edit .j-front{justify-content:center;padding:42px 0 0}
  .typing .journey.duo .duo-tools{left:6px;right:auto}
  .typing .journey.duo .j-edit .j-inside{margin-block:10px;padding:2px 8px}
- .typing .journey.duo .card-writing .duo-editor{grid-template-columns:minmax(0,1fr) auto;padding:5px 8px}
+ /* The native landscape keyboard takes height. The submit control stays
+    beside the text field, with the partner's status immediately underneath. */
+ .typing .journey.duo .j-focus .card-writing{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
+ .typing .journey.duo .card-writing .duo-editor{display:contents}
+ .typing .journey.duo .card-writing>.actions{grid-area:2/2}
+ .typing .journey.duo .card-writing .card-foot{grid-area:2/1;font-size:13px}
+ .typing .journey.duo .card-writing .voice-field>textarea.field{background-color:#fff9eb}
  .typing .journey.duo .card-writing .card-top{grid-area:1/2;flex-direction:column;justify-content:center;gap:4px;max-width:94px}
  .typing .journey.duo .card-writing .card-owner{max-width:100%}
  .typing .journey.duo .card-writing .voice-field{grid-area:1/1;min-width:0}
  .typing .journey.duo .one-thought .voice-field>textarea.field{
-  height:clamp(56px,var(--vv,100dvh) - 100px,115px);min-height:56px;max-height:none
+  height:clamp(46px,var(--vv,100dvh) - 140px,125px);min-height:46px;max-height:none
  }
  .typing .panel:is(.visit,.connect,:has(.visiting-daily)){padding-bottom:max(24px,100dvh - var(--vv,100dvh))}
 }
@@ -141,3 +147,23 @@
  .outing .outing-caption{margin:4px 7px 5px}
  .outing .outing-caption b{font-size:clamp(18px,3vw,22px)}
 }
+/* A locked portrait keyboard takes width instead. Move the title above
+   the paper and give both the name and the writing lines the whole row. */
+html[data-landscape=rotated].typing .journey.duo .j-focus.j-edit{
+ grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr)
+}
+html[data-landscape=rotated].typing .journey.duo .j-edit .j-front{justify-content:flex-start;padding:4px 0 0 18px}
+html[data-landscape=rotated].typing .journey.duo .duo-tools{inset:1px 6px auto auto}
+html[data-landscape=rotated].typing .journey.duo .j-edit .j-inside{margin:0 4px 8px;padding:1px 8px}
+html[data-landscape=rotated].typing .journey.duo .card-writing .duo-editor{
+ display:grid;grid-template-columns:minmax(0,1fr);padding:2px 8px 5px;gap:4px
+}
+html[data-landscape=rotated].typing .journey.duo .card-writing .card-top{
+ grid-area:auto;flex-direction:row;justify-content:space-between;max-width:none
+}
+html[data-landscape=rotated].typing .journey.duo .card-writing .voice-field{grid-area:auto}
+html[data-landscape=rotated].typing .journey.duo .card-writing .voice-field>textarea.field{
+ height:clamp(52px,var(--vv) - 245px,136px)
+}
+html[data-landscape=rotated].typing .journey.duo .card-writing .card-foot{grid-area:auto}
+html[data-landscape=rotated].typing .journey.duo .card-writing>.actions{grid-area:auto/2}
