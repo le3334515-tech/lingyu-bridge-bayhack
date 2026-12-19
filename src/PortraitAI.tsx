@@ -53,7 +53,7 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
     <input type="checkbox" checked={consent} disabled={!valid||waiting} onChange={e=>{
      show(undefined);report('');allow(e.currentTarget.checked)
     }}/>
-    <span>仅同意本次将勾选的原话和「{lens}」视角发送至阿里云百炼 DeepSeek，双路并行分析</span>
+    <span>仅同意本次将勾选的原话和「{lens}」视角发送至阿里云百炼 DeepSeek</span>
    </label>
    {waiting?<div role="status">正在分析，最多等 10 秒… <button type="button" className="sy-link hp-ai-cancel" onClick={cancel}>取消</button></div>:
     <button type="button" className="btn small primary hp-ai-submit" onClick={()=>ask()} disabled={!valid||!consent}>开始分析</button>}
@@ -65,6 +65,7 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
   {result&&<div className="hp-ai-result" role="status">
    <header><strong>DeepSeek · {lens}</strong><small>仅供回看，不自动保存</small>
     <button type="button" className="sy-link hp-ai-clear" onClick={()=>show(undefined)}>清除结果</button></header>
+   <div className="hp-ai-focus">{result.focus}</div>
    <blockquote>原句「{result.anchor}」</blockquote>
    <p>{result.thought}</p>
    <p>{result.question}</p>
@@ -115,7 +116,7 @@ export function PortraitAI({rows,lens}:Props){
   <button type="button" className="hp-ai-toggle" aria-expanded={open} onClick={()=>expand(!open)}>
    <Sparkles size={16} aria-hidden/>AI 深读<ChevronDown size={16} aria-hidden/>
   </button>
-  <small>用{lens}回看自己的原话</small>
+  <small>{{心理学:'看看感受背后的需要',社会学:'看看谁在开口、协商和决定',MBTI:'对照同一情境下的两种做法',荣格八维:'从原句看注意力如何转向下一步'}[lens]}</small>
   {open&&<PickRecords key={JSON.stringify([member?.uid,rows.map(r=>[r.key,r.time,r.parts])])} rows={rows} lens={lens}/>}
  </div>
 }

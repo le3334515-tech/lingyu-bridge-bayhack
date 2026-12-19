@@ -22,7 +22,7 @@ async function chooseLens(s,name){
  await s.tap(s.q('.sy-lens [aria-label="'+name+'"]'))
  await s.tap('选这张')
 }
-async function openJournal(t,{pages=saved(),respond=()=>Response.json(answer)}={}){
+async function openJournal(t,{pages=saved(),respond=lens=>Response.json({...answer,lens,focus:'感受与需要'})}={}){
  const book=seedBook('a'),calls=[]
  book.pages.unshift(...pages)
  book.pages.push({...saved()[0],demo:true,fact:'示例手记'})
@@ -31,7 +31,7 @@ async function openJournal(t,{pages=saved(),respond=()=>Response.json(answer)}={
  const s=await screen(t,{base:'https://le3334515-tech.github.io/lingyu-bridge',async send(path,init){
   calls.push({path,init})
   if(path!==url)throw Error('测试只允许画像接口')
-  return respond()
+  return respond(JSON.parse(init.body).lens)
  }},'profile',{configure(w){
   w.document.documentElement.dataset.edition='visit'
   w.sessionStorage.setItem('lingyu.role','a')

@@ -8,7 +8,7 @@ const endpoint='https://lingyu-bridge-bayhack.pro-100-spac-9128.chatgpt.site/api
 const solo='我在等一场春雨。',feeling='等到傍晚时，我有点着急。'
 const event='河边的灯会改期了。',root='我担心错过约好的晚饭。',light='以后先问清时间。'
 const omitted='这行只留给自己。'
-const reply={source:'remote',anchor:event,thought:'两段经历都涉及等待的心情。',question:'你希望等到怎样的消息？'}
+const reply={lens:'feeling',focus:'感受与需要',source:'remote',anchor:event,thought:'两段经历都涉及等待的心情。',question:'你希望等到怎样的消息？'}
 const privateWords=/另一角色的记录|未保存的草稿|模型代拟|对面写的信|对方的回忆|早已撤回|周五的晚饭|同事要改会议时间|周末去看展/
 const records=s=>s.all('.hp-ai-record input')
 const consent=s=>s.q('.hp-ai-consent input')
@@ -17,12 +17,12 @@ const result=s=>s.q('.hp-ai-result')
 const lens=(s,title)=>s.tap(s.all('.history-portrait .lens-tab').find(el=>el.textContent.trim()===title))
 const toggle=s=>s.tap(s.q('.hp-ai-toggle'))
 
-async function profile(t,{empty=false,extra=0,answer=()=>Response.json(reply)}={}){
+async function profile(t,{empty=false,extra=0,answer=lens=>Response.json({...reply,lens,focus:{feeling:'感受与需要',role:'分工与责任',mbti:'E / I · 交流与独处',jung:'Si · 对照经验'}[lens]})}={}){
  const calls=[]
  const s=await screen(t,{base:'https://le3334515-tech.github.io/lingyu-bridge',async send(url,init={}){
   calls.push({url,init})
   if(url!==endpoint)throw Error('测试期间未允许其他访问')
-  return answer()
+  return answer(JSON.parse(init.body).lens)
  }},'profile',{configure(w){
   w.document.documentElement.dataset.edition='visit'
   w.sessionStorage.setItem('lingyu.role','a')
@@ -115,6 +115,7 @@ test('最多选四条，撤销同意时不可提交，切换视角后必须重�
   await s.tap(submit(s))
   await s.until(()=>result(s),'切换后的深读结果')
   assert.equal(s.calls.length,n+1)
+  assert.ok(result(s).querySelector('.hp-ai-focus').textContent.includes({role:'分工',mbti:'E / I',jung:'Si'}[value]))
   checkRequest(s.calls[n],value,[[event,root,light].join('\n')])
  }
  await s.tap(s.all('.hp-filter button').find(el=>el.textContent.trim()==='单人灵语'))
@@ -211,4 +212,16 @@ test('模型校验失败后保留原话，改选立即撤销旧重试入口',asy
  assert.equal(s.q('.hp-ai-retry'),null)
  assert.ok(submit(s).disabled&&!consent(s).checked)
  assert.equal(s.calls.length,1)
+})
+
+test('拒绝与当前视角不符的模型结果，即使引文出自同一条记录',async t=>{
+ const s=await profile(t,{answer:()=>Response.json(reply)})
+ await lens(s,'荣格八维')
+ await toggle(s)
+ await s.tap(records(s)[1])
+ await s.tap(consent(s))
+ await s.tap(submit(s))
+ await s.until(()=>s.q('.hp-ai-retry'),'提示重新核对')
+ assert.equal(result(s),null)
+ assert.ok(!s.q('.hp-ai').textContent.includes(reply.thought))
 })

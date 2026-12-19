@@ -18,7 +18,7 @@ const prompts:Record<string,string>={
  jung:'回想那一刻，你先留意到眼前的细节，还是先想起以前的经验？',
  mbti:'做这次选择时，你更想提前定下来，还是想暂时保留几个可能？'
 }
-type Result={anchor:string;thought:string;question:string}
+type Result={anchor:string;thought:string;question:string;focus?:string}
 interface Props{entry?:Entry;step?:number;pages?:Entry[];useDraft:(result:string,pages:Entry[],lens:string)=>void}
 
 // Entering reflection updates the draft timestamp even when its text is
@@ -99,6 +99,7 @@ function Consultation({lens,records,useDraft,step}:{lens:string;records:Entry[];
     {issue&&<small role="alert">{issue}</small>}
     {result&&<div className="sy-notes sy-stack">
      <small>{publicVisit?'DeepSeek':'联网模型'} · 待核对　依据「{result.anchor}」</small>
+     {result.focus&&<strong className="hp-ai-focus">{title} · {result.focus}</strong>}
      <p>{result.thought}</p><p>{result.question}</p>
      <div className="actions">
       {canUse&&<button className="btn small" onClick={()=>{useDraft(result.thought,records,title);set(undefined)}}>{step===undefined?'放入待确认画像':'用这句改写'}</button>}
