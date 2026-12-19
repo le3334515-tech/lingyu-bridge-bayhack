@@ -1,0 +1,23 @@
+{
+  "name": "灵语桥",
+  "short_name": "灵语桥",
+  "description": "先读懂自己，再读懂彼此。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "id": "./",
+  "scope": "./",
+  "orientation": "any",
+  "display": "standalone",
+  "background_color": "#fbf4e7",
+  "theme_color": "#fbf4e7",
+  "icons": [
+    {"src": "./art/icon192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "./art/icon512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "shortcuts": [
+    {"name": "新手指南", "url": "./#guide"},
+    {"name": "观心", "url": "./#solo"},
+    {"name": "桃花共读", "url": "./#read"},
+    {"name": "园中回音", "url": "./#echoes"}
+  ]
+}

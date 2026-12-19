@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="180" height="110" viewBox="0 0 180 110" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+  <linearGradient id="paper" x1=".22" y1="0" x2=".86" y2="1"><stop stop-color="#fff9e9"/><stop offset=".49" stop-color="#faebce"/><stop offset=".93" stop-color="#f0d0a0"/><stop offset="1" stop-color="#e6bb83"/></linearGradient>
+  <linearGradient id="fold" x2=".6" y2="1"><stop stop-color="#ba7f4c"/><stop offset=".5" stop-color="#e2b17d"/><stop offset="1" stop-color="#f7ddb2"/></linearGradient>
+  <linearGradient id="silk" x1="0" x2=".88" y1="0" y2=".72"><stop stop-color="#b53022"/><stop offset=".48" stop-color="#d64d35"/><stop offset="1" stop-color="#81221c"/></linearGradient>
+  <linearGradient id="ink" x1=".2" x2=".8" y1="0" y2=".8"><stop stop-color="#817765"/><stop offset="1" stop-color="#302825"/></linearGradient>
+  <radialGradient id="shade"><stop stop-color="#964917" stop-opacity=".22"/><stop offset="1" stop-color="#bc8750" stop-opacity="0"/></radialGradient>
+  <linearGradient id="petal" x2="0" y2="1"><stop stop-color="#fdb49a"/><stop offset=".53" stop-color="#df6553"/><stop offset="1" stop-color="#ad382d"/></linearGradient>
+  <g id="leaf"><path d="M0 0 C3 -5 8 -7 12 -6 Q8 -1 0 0" fill="#807848"/><path d="M0 0 L10 -5" stroke="#4c4834" stroke-width=".45"/></g>
+  <g id="fl"><path id="p" d="M0 .8 C-2.8 -1 -4.7 -5.8 -1.5 -7.4 L0 -6.6 L1.4 -7.45 C4.5 -6.5 3.3 -1.4 0 .8" fill="url(#petal)" stroke="#aa3c29" stroke-width=".35"/>
+    <use xlink:href="#p" transform="rotate(72)"/><use xlink:href="#p" transform="rotate(144)"/><use xlink:href="#p" transform="rotate(216)"/><use xlink:href="#p" transform="rotate(288)"/>
+    <circle fill="#8e281a" r="1.8"/><path d="M-2 -2L0 0L2 -2 M1 3L0 0L-2 1.7" stroke="#ffd888" stroke-width=".6" fill="none"/><circle r=".8" fill="#ffeaba"/>
+  </g>
+  <g id="twig"><path d="M0 2L13 -11L25 -14L39 -27L54 -30L40 -26L26 -12L13 -9L1 5Z M20 -12L28 -22L29 -30L29 -21L22 -12Z M37 -25L39 -33L46 -40L40 -32L39 -25Z" fill="url(#ink)"/>
+    <use xlink:href="#leaf" transform="translate(41 -28) rotate(13)"/><use xlink:href="#leaf" transform="translate(26 -14) rotate(34)"/><use xlink:href="#leaf" transform="translate(27 -20) rotate(-91) scale(.7)"/>
+    <use xlink:href="#fl" transform="translate(38 -27) rotate(8) scale(.92)"/><use xlink:href="#fl" transform="translate(50 -30) rotate(25) scale(.49)"/><use xlink:href="#fl" transform="translate(27 -19) rotate(-21) scale(.67)"/>
+    <use xlink:href="#p" transform="translate(44 -38) rotate(34) scale(.66)"/><use xlink:href="#p" transform="translate(29 -29) rotate(-8) scale(.6)"/>
+  </g>
+</defs>
+<ellipse cx="89" cy="96" rx="80" ry="11" fill="url(#shade)"/>
+<defs>
+  <linearGradient id="roll" x2="0" y2="1"><stop stop-color="#d8b77d"/><stop offset=".3" stop-color="#fff4d8"/><stop offset=".54" stop-color="#efcc95"/><stop offset="1" stop-color="#a86e44"/></linearGradient>
+  <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#643d29"/><stop offset=".28" stop-color="#d9aa64"/><stop offset=".54" stop-color="#a66533"/><stop offset="1" stop-color="#502b19"/></linearGradient>
+  <g id="spool">
+    <rect x="19" y="17" width="119" height="8" rx="2" fill="url(#wood)" stroke="#422928" stroke-width="1"/>
+    <rect x="30" y="14" width="98" height="14" rx="6" fill="url(#roll)" stroke="#603722" stroke-width="1"/>
+    <ellipse cx="124" cy="21" rx="4" ry="7" fill="#f7dcad" stroke="#815737" stroke-width=".9"/>
+    <ellipse cx="124" cy="21" rx="2.4" ry="4.6" fill="url(#wood)" stroke="#774424" stroke-width="1"/>
+    <path d="M41 15Q37 20 41 27H48Q45 20 48 15Z M108 15Q104 20 108 27H115Q112 20 115 15Z" fill="url(#silk)"/>
+    <path d="M42 15Q38 20 42 27M109 15Q105 20 109 27" fill="none" stroke="#f9bc76" stroke-width=".75"/>
+  </g>
+</defs>
+<path d="M9 84C28 84 23 41 47 46L51 55Q37 48 34 71Q30 92 13 92L19 88Z" fill="url(#silk)" stroke="#902d25" stroke-width=".6"/>
+<g transform="rotate(-10 83 57)">
+  <path d="M31 20H124C132 46 122 70 132 87H41C29 73 40 46 31 20Z" fill="url(#paper)" stroke="#67432f" stroke-width="1.2"/>
+  <path d="M38 25H119C127 46 116 68 125 82H45C35 70 46 44 38 25Z" fill="#fff5dd" stroke="#c59158" stroke-width=".8"/>
+  <path d="M42 26Q44 34 44 42L64 40L106 33L117 28Z" fill="#905730" opacity=".13"/>
+  <circle cx="84" cy="52" r="19" fill="#eeaf7d" opacity=".22"/>
+  <path d="M48 68H82M59 71H88M78 64H105M66 74H108M92 68H111" stroke="#a49979" stroke-width=".75" fill="none"/>
+  <use xlink:href="#twig" transform="translate(41 57) rotate(24) scale(1.06)"/>
+  <use xlink:href="#fl" transform="translate(66 52) scale(1.13)"/>
+  <use xlink:href="#p" transform="translate(80 61) rotate(38) scale(.87)"/>
+  <use xlink:href="#spool"/>
+  <use xlink:href="#spool" transform="translate(8 66)"/>
+  <path d="M51 93Q59 93 67 104L56 102L53 106Q52 99 47 93Z" fill="url(#silk)"/>
+</g>
+<path d="M83 82L150 16L158 20L99 80Z" fill="#846342" opacity=".14"/>
+<g transform="translate(90 77) rotate(-47)">
+  <path d="M-9 1Q-5 -2 1 -2Q6 -7 14 -4V4Q7 8 3 4L-3 3Z" fill="url(#paper)" stroke="#5a4438" stroke-width=".8"/>
+  <path d="M-12 2Q-6 0 0 -3L9 -5L3 -1L7 3L4 3L7 6Q2 3 -12 2" fill="url(#ink)"/>
+  <path d="M-6 2L12 0M5 -3L12 -3" stroke="#916345" stroke-width=".5"/>
+  <rect x="13" y="-4.2" width="80" height="8.4" rx="1.6" fill="url(#wood)" stroke="#442b24" stroke-width=".8"/>
+  <rect x="12" y="-4.4" width="13" height="8.8" rx="1" fill="#342727"/>
+  <path d="M15 -4V4M22 -4V4M89 -4V4M83 -4V4" stroke="#e1ae64" stroke-width="1.2"/>
+  <path d="M93 0Q105 -4 102 3Q101 6 93 0Z" fill="none" stroke="#993226" stroke-width="1.5"/>
+</g>
+<use xlink:href="#p" transform="translate(138 90) rotate(55) scale(1.34)"/>
+<use xlink:href="#p" transform="translate(154 68) rotate(10) scale(.91)"/>
+</svg>

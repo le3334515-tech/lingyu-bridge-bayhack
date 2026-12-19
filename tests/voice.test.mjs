@@ -1,0 +1,182 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {screen,wait} from './screen.mjs'
+import {runServer} from './http-client.mjs'
+
+const review='[aria-label="校对语音文字"]'
+const cancel='[aria-label="取消语音输入"]'
+
+// Stub the browser API boundary, leaving the released UI, routing, editing and
+// sharing logic intact. Never record audio or contact an external recognizer.
+async function publicScreen(t,route='solo',engine='SpeechRecognition'){
+ const sessions=[],requests=[]
+ const s=await screen(t,{base:'https://example.invalid'},route,{configure(w){
+  w.document.documentElement.dataset.edition='visit'
+  w.isSecureContext=true
+  w.fetch=async url=>{requests.push(url);throw Error('公开版不能请求主机')}
+  if(!engine)return
+  w[engine]=class{
+   start(){sessions.push(this);this.onstart?.()}
+   result(text,isFinal=true){
+    const result=Object.assign([{transcript:text}],{isFinal})
+    this.onresult?.({resultIndex:0,results:[result]})
+   }
+   stop(){this.stopped=true;this.onend?.()}
+   abort(){this.aborted=true;this.onend?.()}
+  }
+ }})
+ t.after(()=>assert.deepEqual(requests,[]))
+ return {...s,sessions}
+}
+
+test('公开版轻点一次开始中文听写，临时结果不写入，校对后才追加',async t=>{
+ const s=await publicScreen(t)
+ await s.set('今晚，')
+ assert.equal(s.sessions.length,0)
+ await s.tap('语音')
+ assert.equal(s.sessions.length,1)
+ const mic=s.sessions[0]
+ assert.equal(mic.lang,'zh-CN')
+ assert.equal(mic.interimResults,true)
+ mic.result('其实我想',false)
+ await wait()
+ assert.equal(s.q('textarea').value,'今晚，')
+ assert.ok(!s.q(review))
+ assert.match(s.q('.speech').textContent,/其实我想/)
+ mic.result('其实我想见面。')
+ await s.tap('说好了')
+ assert.ok(mic.stopped)
+ assert.equal(s.q(review).value,'其实我想见面。')
+ assert.equal(s.q('textarea').value,'今晚，')
+ await s.set('我很期待见到你。',review)
+ await s.tap('追加到末尾')
+ assert.equal(s.q('textarea').value,'今晚，我很期待见到你。')
+ assert.ok(!s.q('.speech.expanded'))
+})
+
+test('重新录制和退到后台都清掉早先结果，不把听写自动存成草稿',async t=>{
+ const s=await publicScreen(t)
+ await s.tap('语音')
+ s.sessions[0].result('不想留下的初稿。')
+ s.sessions[0].onend()
+ await s.until(()=>s.q(review),'校对')
+ await s.tap('重新录')
+ assert.equal(s.sessions.length,2)
+ assert.doesNotMatch(s.body(),/不想留下的初稿/)
+ const mic=s.sessions[1]
+ mic.result('下一条私密语音。',false)
+ await wait()
+ s.w.dispatchEvent(new s.w.Event('pagehide'))
+ await s.until(()=>!s.q('.speech.expanded'),'退到后台后关闭麦克风')
+ assert.ok(mic.aborted)
+ assert.equal(s.q('textarea').value,'')
+ assert.doesNotMatch(s.body()+JSON.stringify(s.w.localStorage),/私密语音|初稿/)
+})
+
+test('拒绝、取消和重新听写互不串音，进入指南立即终止未完成的会话',async t=>{
+ const s=await publicScreen(t,'solo','webkitSpeechRecognition')
+ await s.set('保留打字的部分。')
+ await s.tap('语音')
+ const first=s.sessions[0]
+ first.onerror({error:'not-allowed'})
+ first.onend?.()
+ await s.until(()=>s.q('.speech [role=alert]'),'麦克风权限提示')
+ assert.match(s.q('.speech [role=alert]').textContent,/权限|允许/)
+ await s.tap('再试一次')
+ const second=s.sessions[1]
+ second.result('未确认的文字。',false)
+ await s.tap(s.q(cancel))
+ assert.ok(second.aborted)
+ await s.tap('语音')
+ const third=s.sessions[2]
+ second.result('已取消的片段。')
+ second.onend?.()
+ await wait()
+ assert.ok(s.btn('说好了'))
+ assert.ok(!s.q(review))
+ await s.go('guide/voice')
+ assert.ok(third.aborted)
+ third.result('迟到的文字。')
+ third.onend?.()
+ await s.tap(s.q('.hb-back'))
+ await s.until(()=>s.q('.mic-key'),'回到打字页面')
+ assert.equal(s.q('textarea').value,'保留打字的部分。')
+ assert.ok(!s.q('.speech.expanded'))
+ assert.doesNotMatch(s.body(),/未确认的文字|已取消的片段|迟到的文字/)
+})
+
+test('语音共读只交接选中的一句，上一人的转写和未选文字不会留在下一人屏幕上',async t=>{
+ const s=await publicScreen(t,'scroll/cards')
+ await s.tap(s.q('.j-0'))
+ await s.tap('语音')
+ const first=s.sessions[0]
+ first.result('希望周日见面。还有没说的担心。')
+ first.onend()
+ await s.until(()=>s.q(review),'第一位校对')
+ assert.equal(s.q('textarea').value,'')
+ await s.tap('放入输入框')
+ await s.tap('选择分享片段')
+ assert.equal(s.all('.part').length,2)
+ await s.tap(s.q('.part'))
+ await s.tap('确认分享，交给云舟')
+ assert.equal(s.all('textarea').length,0)
+ assert.doesNotMatch(s.body(),/希望周日见面|没说的担心/)
+ await s.tap('我是云舟，接过来')
+ await s.tap(s.q('.j-1'))
+ assert.equal(s.q('textarea').value,'')
+ assert.doesNotMatch(s.body(),/希望周日见面|没说的担心/)
+ await s.tap('语音')
+ const second=s.sessions[1]
+ second.result('周日我也有空。')
+ second.onend()
+ await s.until(()=>s.q(review),'第二位校对')
+ assert.equal(s.q(review).value,'周日我也有空。')
+ await s.tap('放入输入框')
+ await s.tap('选择分享片段');await s.tap(s.q('.part'))
+ await s.tap('确认分享并揭晓')
+ assert.match(s.q('.exchange').textContent,/希望周日见面.*周日我也有空/)
+ assert.doesNotMatch(s.body()+JSON.stringify(s.w.localStorage),/没说的担心/)
+})
+
+test('设备没有语音引擎时，直接聚焦原输入框，仍能用键盘输入',async t=>{
+ const s=await publicScreen(t,'solo',null)
+ await s.set('我想说')
+ await s.tap('语音')
+ assert.match(s.q('.speech.expanded').textContent,/键盘|输入法/)
+ assert.equal(s.w.document.activeElement,s.q('textarea'))
+ await s.set('我想说一件小事。')
+ await s.tap(s.q(cancel))
+ assert.equal(s.q('textarea').value,'我想说一件小事。')
+})
+
+test('私有园子没有主机转写时，仅使用已安装的本机语言包，绝不自动改用浏览器联网识别',async t=>{
+ const {a}=await runServer(t)
+ for(const available of [false,true]){
+  const sessions=[]
+  const s=await screen(t,a,'solo',{configure(w){
+   w.isSecureContext=true
+   const fetch=w.fetch
+   w.fetch=async(url,init)=>{
+    const res=await fetch(url,init)
+    if(!url.startsWith('/api/state')||res.status!==200)return res
+    const state=await res.json()
+    state.service.voice=false
+    return Response.json(state)
+   }
+   w.SpeechRecognition=class{
+    static async available({langs,processLocally}){
+     return available&&langs[0]==='zh-CN'&&processLocally?'available':'unavailable'
+    }
+    start(){sessions.push(this);this.onstart?.()}
+    abort(){this.onend?.()}
+   }
+   w.SpeechRecognition.prototype.processLocally=false
+  }})
+  if(available)await s.until(()=>s.body().includes('本机听写'),'本机语言包')
+  await s.tap('语音')
+  assert.equal(sessions.length,available?1:0)
+  if(available)assert.equal(sessions[0].processLocally,true)
+  else assert.match(s.q('.speech.expanded').textContent,/键盘|输入法/)
+  await s.tap(s.q(cancel))
+ }
+})
