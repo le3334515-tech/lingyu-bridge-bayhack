@@ -4,7 +4,7 @@ import {runServer} from './http-client.mjs'
 import {screen} from './screen.mjs'
 test('首次改名后能走游园图，练习与真实昵称分开。选牌前后可收回且不发送',async t=>{
  const {a}=await runServer(t)
- const s=await screen(t,a)
+ const s=await screen(t,a,'classic')
  await s.tap(s.q('.first-names button'))
  await s.set('芷兰','[aria-label=近岸昵称]')
  await s.set('怀安','[aria-label=对岸昵称]')
@@ -34,7 +34,7 @@ test('首次改名后能走游园图，练习与真实昵称分开。选牌前�
 })
 test('跳过取名保留默认角色，修改不覆盖历史记录',async t=>{
  const {a}=await runServer(t)
- const s=await screen(t,a)
+ const s=await screen(t,a,'classic')
  await s.tap('跳过')
  assert.ok(!s.q('.first-names'))
  await s.go('settings')
@@ -47,7 +47,7 @@ test('跳过取名保留默认角色，修改不覆盖历史记录',async t=>{
  await s.set('听风','[aria-label=对岸昵称]');await s.tap('保存昵称')
  assert.equal(prior,s.w.localStorage.getItem('lingyu.stories.v1'))
  assert.equal(s.q('.named-dialog'),null)
- await s.go('home')
+ await s.go('classic')
  assert.match(s.body(),/星月/)
 })
 

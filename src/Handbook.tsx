@@ -24,7 +24,7 @@ export function markPractice(){
 const searching=(s:string)=>s.trim().length>0
 const names:Partial<Record<Page,string>>={solo:'solo',read:'cards',lights:'lights',profile:'profile',visits:'visits',letters:'memory',album:'memory',connect:'together',daily:'daily',settings:'voice',echoes:'visits'}
 export const topicFor=(page:Page)=>names[page]
-const linkNames=['观心','两台手机','语音','撤回','桥灯']
+const linkNames=['翻牌','两台手机','语音','撤回','桥灯']
 function Illustration({chapter}:{chapter:Chapter}){
  const {art}=chapter
  const cover=art==='lake'?'lake-sm':'guide-'+chapter.key
@@ -87,7 +87,8 @@ export default function Handbook({go,start,back}:{
   window.addEventListener('keydown',key)
   return ()=>window.removeEventListener('keydown',key)
  },[back,searchingNow,drawer])
- const startPractice=()=>{feedback('paper');go('practice')}
+ const startPractice=()=>{feedback('paper');go('practice',chapter.key==='sharing'?'cards':undefined)}
+ const flip=(id:string)=>{feedback('paper');go('flip',id)}
  const startChapter=()=>{
   const [,p,item]=chapter.action
   feedback('paper')
@@ -110,7 +111,7 @@ export default function Handbook({go,start,back}:{
    <div className="hb-topleft"><button type="button" onClick={back} className="hb-back"><ArrowLeft size={19}/>返回</button></div>
    <h1>新手<wbr/>指南</h1>
    <div className="hb-topright"><button type="button" className="hb-contents" aria-controls="hb-nav" aria-expanded={drawer} onClick={()=>{search('');expand(!drawer)}}><List size={19}/>目录</button>
-   <span className="hb-progress" role="status">{practiced&&<><CheckCheck size={16}/>练习已完成</>}<span>已读 {finished} / {topics.length}</span></span></div>
+   <span className="hb-progress" role="status">{practiced&&<><CheckCheck size={16}/>旧版练习已完成</>}<span>已读 {finished} / {topics.length}</span></span></div>
   </header>
   <div className="hb-columns">
    <aside className="hb-sidebar">
@@ -140,29 +141,39 @@ export default function Handbook({go,start,back}:{
     <header className={'hb-cover'+(first?' hb-first':'')}>
      <Illustration chapter={chapter}/>
      <div>
-      <span className="hb-caption">{first?(practiced?'练习已完成 · 随时可以再来':'周五改约 · 约两分钟'):chapter.title}</span>
+      <span className="hb-caption">{first?'三步学会翻牌':chapter.title}</span>
       <h2 tabIndex={-1} ref={heading}>{chapter.headline}</h2>
       <p>{chapter.summary}</p>
-      {first&&<button type="button" className="btn primary" onClick={startPractice}>
-       {practiced?<RotateCcw size={17}/>:<Feather size={18}/>}{practiced?'再练习一遍':'跟着做一遍'}
-      </button>}
+      {first&&<button type="button" className="btn primary" onClick={startChapter}><Feather size={18}/>{chapter.action[0]}</button>}
      </div>
     </header>
     <div className="hb-body">
-     {first&&<GardenMap go={go} member={!!member}/>}
-     {!first&&<><ol className="hb-steps">
+     <ol className="hb-steps">
       {chapter.steps.map(([title,text],i)=><li key={title}>
        <strong><span className="hb-step-mark" aria-hidden="true">{['一','二','三','四'][i]}</span>{title}</strong>
        <span className="hb-word">{text}</span>
       </li>)}
      </ol>
-     <div className="hb-aside"><LockKeyhole size={16}/><p>{chapter.aside}</p></div></>}
+     <div className="hb-aside"><LockKeyhole size={16}/><p>{chapter.aside}</p></div>
+     {first&&<div className="hb-suggestions" role="group" aria-label="接下来想做什么">
+      <button type="button" onClick={()=>flip('friday')}>试读周五改约</button>
+      <button type="button" onClick={()=>flip('start')}>聊件真事</button>
+      <button type="button" onClick={()=>flip('rounds')}>我的牌局</button>
+     </div>}
      <section className="hb-faq" aria-label="常见问题">
       <h3><HelpCircle size={19}/>常见问题</h3>
       {chapter.faq.map(([q,a])=><details key={q}><summary>{q}<ChevronDown size={17}/></summary><p>{a}</p></details>)}
+      {first&&<details><summary>旧园子还有哪些去处？<ChevronDown size={17}/></summary>
+       <GardenMap go={go} member={!!member}/>
+      </details>}
      </section>
      <footer className="hb-actions">
       {!first&&<button className="btn primary" onClick={startChapter}>{chapter.action[0]}</button>}
+      {chapter.key==='cards'&&<button type="button" className="hb-plain" onClick={()=>flip('friday')}>试读周五改约</button>}
+      {chapter.key==='daily'&&<button type="button" className="hb-plain" onClick={()=>flip('try')}>翻牌示例</button>}
+      {(first||chapter.key==='sharing')&&<button type="button" className="hb-plain hb-legacy" onClick={startPractice}>
+       <RotateCcw size={16}/>{practiced?'再做旧版练习':'旧版练习'}
+      </button>}
       <button className="hb-plain" aria-pressed={done} onClick={mark}><Check size={17}/>{done?'已读完':'标记读完'}</button>
       <button className="hb-plain hb-next" onClick={()=>open(next.key)}>{index===topics.length-1?'回到导读':'下一篇 · '+next.title}<ChevronRight size={16}/></button>
      </footer>

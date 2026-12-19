@@ -60,7 +60,7 @@ test('灯下小桌能先添茶再放灯，生成画笺时共同约定默认不�
 test('收到信后给出可关闭的轻提醒，正文不出现在提醒和首屏',async t=>{
  const {room}=await import('./http-client.mjs')
  const {a,b}=await room(t)
- const A=await screen(t,a,'home')
+ const A=await screen(t,a,'classic')
  const B=await screen(t,b,'letters/new')
  await B.set('只有拆信才能看见的回忆')
  await B.tap('预览信笺');await B.tap('确认寄出')
@@ -68,7 +68,7 @@ test('收到信后给出可关闭的轻提醒，正文不出现在提醒和首�
  assert.doesNotMatch(A.body(),/只有拆信/)
  await A.tap(A.q('[aria-label="收起提醒"]'));assert.ok(!A.q('.arrival-cue'))
  await A.go('settings');await A.tap(A.q('[aria-label="园中提醒"]'))
- await A.go('home')
+ await A.go('classic')
  await B.go('letters/new');await B.set('另一件小事')
  await B.tap('预览信笺');await B.tap('确认寄出')
  await A.go('letters');await A.until(()=>A.all('.lym-row').length===2,'新信仍然可见')

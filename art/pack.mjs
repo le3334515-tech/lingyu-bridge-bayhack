@@ -17,7 +17,7 @@ const inject= '<!-- '+license+' -->\n<script>window.lingyuMedia='+JSON.stringify
 const output=process.env.LINGYU_OUTPUT||'release'
 mkdirSync(output,{recursive:true})
 for(const [name,demo] of [['灵语桥',false],['桃花共读',true]]){
- const script=(demo?'if(!location.hash)location.hash="scroll";':'')+js
+ const script=(demo?'if(!location.hash)location.hash="flip/friday";':'')+js
  writeFileSync(output+'/'+name+'.html',html.replace('</head>',()=>inject+'</head>').replace('</body>',()=>'<script>'+script+'</script></body>'))
 }
 

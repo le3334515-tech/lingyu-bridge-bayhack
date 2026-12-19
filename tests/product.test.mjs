@@ -43,7 +43,9 @@ async function app(t,route='',file='灵语桥',url='https://test.invalid/'){
 test('离线首页可加载，文字图像和样式已内嵌，无外链请求',async t=>{
  const a=await app(t,'','灵语桥','file:///local-test.html')
  assert.match(a.d.title,/灵语桥/)
- assert.ok(a.text().includes('观心'))
+ assert.ok(a.find('.ft-entry'))
+ await a.go('classic')
+ assert.ok(a.find('.garden')&&a.text().includes('观心'))
  assert.ok(a.all('img').every(img=>img.src.startsWith('data:image/')))
  assert.equal(a.all('script[src],link[rel=stylesheet]').length,0)
  const css=a.find('style').textContent
@@ -52,10 +54,13 @@ test('离线首页可加载，文字图像和样式已内嵌，无外链请求',
  await a.tap('.entry:nth-child(2)')
  assert.ok(a.find('.rolling'));await a.click('看牌');assert.equal(a.all('.j-cards .leaf').length,4)
  fireEvent.keyDown(a.d.body,{key:'Escape'});await wait()
- assert.ok(a.find('.garden'))
+ assert.ok(a.find('.ft-entry'))
 })
-test('独立五幕，出牌后人物消失，点牌放大收回，交接时无泄漏，结灯完成',async t=>{
+test('独立桃花共读文件直达周五四张牌，原五幕仍可直达',async t=>{
  const a=await app(t,'','桃花共读','file:///demo.html')
+ assert.equal(a.all('.cs-card').length,4)
+ assert.match(a.text(),/周五改约/)
+ await a.go('scroll')
  assert.ok(a.find('.rolling .j-screen svg'))
  await a.click('看牌')
  assert.equal(a.all('.j-card').length,4)
@@ -85,7 +90,7 @@ test('独立五幕，出牌后人物消失，点牌放大收回，交接时无�
  assert.doesNotMatch(a.text(),/这周去看花|当然可以/)
 })
 test('只写事实即可整理、编辑、复制和私存，切换角色隔离草稿及私藏',async t=>{
- const a=await app(t)
+ const a=await app(t,'classic')
  await a.tap('.start')
  assert.ok(a.find('.sy-foot .primary').disabled)
  await a.set('今天错过末班车')
@@ -154,7 +159,7 @@ test('旧桥灯能共创，灯与茶可分头放置，再次进入完成态仍�
  await a.switchUser()
  await a.click('放上茶盏')
  assert.ok(a.find('.is-lit'))
- await a.go('home')
+ await a.go('classic')
  await a.tap('.entry:last-child')
  assert.ok(a.find('.is-lit'))
 })
@@ -238,7 +243,7 @@ test('独立演示可暂停与跳过，放大的卡按原位置收回，不改�
  }
  assert.match(a.find('style').textContent,/prefers-reduced-motion/)
  fireEvent.keyDown(a.d.body,{key:'Escape'});await wait()
- assert.ok(a.find('.garden'))
+ assert.ok(a.find('.ft-entry'))
 })
 test('收到邀请可稍后回、拒绝，关闭邀请后不再可见',async t=>{
  const a=await app(t,'read/friday')

@@ -21,7 +21,10 @@ export function ChoiceDeck({options,value,onSelect,label}:Props){
   if(!source.current||!el||!el.animate||document.documentElement.dataset.motion==='quiet'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
   const from=source.current.getBoundingClientRect(),to=el.getBoundingClientRect()
   const x=from.left+from.width/2-to.left-to.width/2,y=from.top+from.height/2-to.top-to.height/2
-  const keys=[{transform:'translate('+x+'px,'+y+'px) scale('+from.width/Math.max(1,to.width)+','+from.height/Math.max(1,to.height)+')',opacity:.6},{transform:'translate(0,0) scale(1)',opacity:1}]
+  const keys=[
+   {transform:'translate('+x+'px,'+y+'px) perspective(1200px) scale('+from.width/Math.max(1,to.width)+','+from.height/Math.max(1,to.height)+') rotateY(85deg)',opacity:.45},
+   {transform:'translate(0,0) perspective(1200px) scale(1) rotateY(0deg)',opacity:1}
+  ]
   return el.animate(reverse?keys.reverse():keys,{duration:reverse?185:245,easing:'cubic-bezier(.25,.74,.24,1)'})
  }
  function close(choose=false){

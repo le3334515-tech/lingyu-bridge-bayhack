@@ -11,7 +11,7 @@ export function localNames(){
 export const names=localNames()
 export const other=(r:Role):Role=>r==='a'?'b':'a'
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9)
-export type Page='home'|'solo'|'profile'|'daily'|'read'|'lights'|'letters'|'album'|'scroll'|'connect'|'visits'|'story'|'echoes'|'settings'|'guide'|'practice'
+export type Page='home'|'solo'|'profile'|'daily'|'read'|'lights'|'letters'|'album'|'scroll'|'connect'|'visits'|'story'|'echoes'|'settings'|'guide'|'practice'|'flip'|'classic'
 export type Go=(page:Page,id?:string)=>void
 export interface Piece {id:string; text:string; shared:boolean; label:string; time:number}
 export interface Turn {

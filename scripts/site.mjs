@@ -16,7 +16,7 @@ const copy=(name,to=name)=>{
  copyFileSync(src,dst)
 }
 const original=readFileSync(resolve(source,'index.html'),'utf8')
-const description='把说不出口的小事写下来，再选一句想让对方听见的话。轻点水面，走进灵语桥的桃花共读。'
+const description='不用猜，一起翻张牌。各选一句，一起翻开，只看彼此愿意分享的原话。'
 // This small classic script follows the blocking stylesheet. The entry script
 // starts first; the painting can then transfer while the JS finishes loading.
 // The LAN server uses a strict script policy and the offline HTML already embeds its art.
@@ -26,9 +26,7 @@ const preload=`<script>
  const matches=query=>matchMedia(query).matches
  let art
  if(!route||route==='#home'){
-  if(matches('(orientation:landscape) and (max-height:510px)')) art=matches('(max-width:1024px)')?'garden-sm':'garden'
-  else if(matches('(orientation:portrait) and (max-width:560px)')) art='phone-sm'
-  else art=matches('(max-width:740px),(max-aspect-ratio:4/5)')?'phone':'garden'
+  art=matches('(max-aspect-ratio:12/11)')?'duo-phone':matches('(max-width:1024px)')?'duo-sm':'duo'
  }else if(route==='#scroll'||route==='#story'){
   let quiet=matches('(prefers-reduced-motion:reduce)')
   try{quiet=quiet||localStorage.getItem('lingyu.motion')==='quiet'}catch{}
@@ -50,7 +48,7 @@ const html=original.replace('<html lang="zh-CN">','<html lang="zh-CN" data-editi
 <meta name="description" content="${description}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="灵语桥 · 先读懂自己，再读懂彼此">
+<meta property="og:title" content="灵语桥 · 不用猜，一起翻张牌。">
 <meta property="og:description" content="${description}">
 <meta property="og:image" content="${origin?new URL('./cover.jpg',origin):'./cover.jpg'}">
 <meta name="twitter:card" content="summary_large_image">

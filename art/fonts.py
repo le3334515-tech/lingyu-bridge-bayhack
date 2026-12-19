@@ -38,6 +38,7 @@ def make(file,out,text,weight=None):
     f.flavor='woff2'
     f.save(DRAW/(out+'.woff2'))
     print(out, len(f.getBestCmap()), (DRAW/(out+'.woff2')).stat().st_size)
+titles+='不用猜，一起翻张牌。聊件真事 难得一起空出半天，你想怎么过？沿河走走 小店喝茶 窝着听歌 我们各选一张 桃花共读 你记得哪一刻？那时你没说出口的是什么？以前也有过这种感觉吗？下次，你愿意试试什么？园中旧物 周五改约 我的牌局 个人页 桥边抽题 设置'
 make('MaShanZheng-Regular.ttf','brush',titles)
 if (CACHE/'NotoSerifSC-VF.ttf').is_file():
     make('NotoSerifSC-VF.ttf','song',titles+fixed+additional,560)
