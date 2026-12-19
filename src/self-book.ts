@@ -1,6 +1,6 @@
-import { uid, type Role } from './shared'
+import { uid, type Role } from './shared.ts'
 
-export const rounds = ['当时的取舍', '感受与期待', '类似经历', '自我保护']
+export const rounds = ['当时的选择', '感受与期待', '相似经历', '自我保护']
 export type Entry = {
   id: string
   time: number
@@ -16,8 +16,8 @@ export type Entry = {
   origins?: string[]
   editedByAI?:boolean
 }
-type ModeStatus = 'pending' | 'accepted' | 'rejected' | 'review'
-export type Review = { text: string, status: ModeStatus, confirmed?: number, sources: string, byAI?: boolean, chosen?:string[][] }
+type ModeStatus = 'pending' | 'accepted' | 'rejected' | 'review' | 'removed'
+export type Review = { text: string, status: ModeStatus, confirmed?: number, sources: string, byAI?: boolean, lens?:string, chosen?:string[][] }
 export type Book = {
   pages: Entry[]
   drafts: Entry[]
@@ -77,38 +77,41 @@ export function situation(e: Entry) {
 // A local writing aid. No childhood or personal history is guessed from the event.
 export function suggest(e: Entry, step: number) {
   const kind = situation(e)
+  const gentle=/我(?:当时|先|就|还|又|也|只|却){0,3}(?:说|答|回|回复|讲)(?:了|句|一句|的是){0,3}[「『“"]?都行/.test(e.fact+e.answers[0])
   if (step === 1) return {
-    question: '那一刻，你最希望对方知道什么？',
+    question: kind==='改约'&&gentle?'你更想快点定下时间，还是想知道对方也盼着见面？':'那一刻，你最希望对方知道什么？',
     options: kind === '改约' ? ['我有一点失落，也依然期待见面。', '我希望能早点确定新时间。']
       : kind === '回信' ? ['我有点担心，也想知道你过得怎样。', '我希望忙的时候也能收到一句简短的回应。']
       : ['我希望自己说的话被认真听见。', '我想听听对方的想法。'],
   }
-  if (step === 2) return { question: '想起过类似的一刻吗？', options: [] }
+  if (step === 2) return { question: '以前有没有哪一次，也让你有这种感觉？', options: [] }
   if (step === 3) return {
-    question: '如果那一刻有层保护壳，它帮你挡住了什么？',
+    question: gentle?'如果那句「都行」像一层壳，它替你挡住了什么？':'如果那一刻有层保护壳，它帮你挡住了什么？',
     options: ['我不想让人看到自己有多在意。', '我只是想体谅对方。'],
   }
   const light = /都行|随便|都可以|没事|没关系/.test(e.fact + e.view)
-  return { question: '哪一种更接近当时的你？',
+  return { question: gentle?'你回「都行」时，心里是怎么想的？':'哪一种更接近当时的你？',
     options: light ? ['我想体谅对方，让这件事轻松一点。', '我不想让自己显得太期待。']
       : kind === '改约' ? ['我想给对方留一点余地。', '我想知道对方是不是也期待见面。']
       : kind === '回信' ? ['我想等对方忙完再开口。', '我想确认自己的话有没有被看到。']
       : ['我想给自己留点时间，想清楚再说。', '我想先听听对方的解释。'] }
 }
 
-function reaction(e: Entry) {
+export function reaction(e: Entry) {
   const choice = e.answers[0] || e.answers[1] || e.answers[3] || ''
   if (!choice) return ''
-  if (/直接问|当场问|马上问|立刻问|直接说|主动问|马上确认|当面问/.test(choice)) return '直接问'
+  if (/^(?:我(?:当时|先|就|也|又|却){0,3})?(?:直接问|当场问|马上问|立刻问|直接说|主动问|马上确认|当面问)/.test(choice.trim())) return '直接问'
   // A partner saying “都行” is not evidence of the author's own behavior.
   const response = /我(?:就|先|也|又|只|当时|随口|却){0,3}(?:说|答|回|回复|讲)(?:了|句|一句|的是){0,3}[「『“"]?(?:都行|随便|都可以|你定|没关系)/
-  if (response.test(choice) || response.test(e.fact)) return '先说都行'
+  if (response.test(choice) || response.test(e.fact) || /^(?:先说|先回|回了|说了|回答)?[「『“"]?(?:都行|随便|都可以|你定|没关系)[」』”"]?[。，！!\s]*$/.test(choice.trim())) return '先说都行'
   if (/体谅|留一点余地|不想让自己显得|留点时间|再开口|先等等|没说|先不说|没问/.test(choice)) return '缓一缓'
   if (/失落|期待|担心|着急|在意/.test(choice)) return '在意'
   return ''
 }
 export const observed = (e: Entry) => e.answers.some(a => a.trim())
-export const statuses = { pending: '待确认', accepted: '已确认', rejected: '已拒绝', review: '待复核' }
+export const distinctEntry = (e:Entry) => JSON.stringify([e.fact.trim(),e.context.trim()])
+export const versions = (pages:Entry[]) => pages.map(s=>s.id+'.'+s.time).sort().join('|')
+export const statuses = { pending: '待确认', accepted: '已确认', rejected: '这不像我', review: '待复核', removed:'已删除' }
 
 export type Pattern = Review & {
   key: string
@@ -119,13 +122,13 @@ export type Pattern = Review & {
 
 // Re-derive source membership on every save, edit or deletion. A disappearing
 // basis withdraws the suggestion. Edited or added evidence requires a review.
-export function patterns(book: Book): Pattern[] {
+export function patterns(book: Book, includeRemoved=false): Pattern[] {
   const groups = new Map<string, Entry[]>()
   for (const e of book.pages) {
     if (!observed(e) || !reaction(e) || situation(e) === '小事') continue
     const key = (e.demo ? 'demo' : 'own') + ':' + situation(e) + ':' + reaction(e)
     const group = groups.get(key) || []
-    if (!group.some(g => g.fact.trim() === e.fact.trim() && g.context.trim() === e.context.trim())) group.push(e)
+    if (!group.some(g => distinctEntry(g) === distinctEntry(e))) group.push(e)
     groups.set(key, group)
   }
   const result: Pattern[] = []
@@ -133,28 +136,60 @@ export function patterns(book: Book): Pattern[] {
     if (support.length < 2) continue
     const [sample, topic, act] = key.split(':')
     const exceptions = [...groups].filter(([k]) => k !== key && k.startsWith(sample + ':' + topic + ':')).flatMap(([, v]) => v)
-    const sources = [...support, ...exceptions].map(e => e.id + '.' + e.time).sort().join('|')
+    const sources = versions([...support,...exceptions])
     const previous = book.reviews[key]
     const title = topic === '改约' ? '约定临时有变时' : topic === '回信' ? '等消息的时候' : '轮到我做选择时'
     const wording = act === '先说都行' ? '我有时先说「都行」，过后才想说出自己的期待。'
       : act === '直接问' ? '我有时愿意当场问清楚。'
       : act === '缓一缓' ? '我有时想先缓一缓，给彼此一点余地。' : '我有时会比说出口的更在意。'
-    const text = previous?.text || title + '，' + wording
-    const status = previous ? (previous.sources === sources ? previous.status : 'review') : 'pending'
+    // A deleted observation leaves only its source versions. It may reappear if those change.
+    if(previous?.status==='removed'&&previous.sources===sources&&!includeRemoved)continue
+    const cached=previous?.status==='removed'?undefined:previous
+    const context=support[0].context.trim()
+    const common=context&&support.every(p=>p.context.trim()===context)
+    const scope=common?'在「'+context.slice(0,20)+'」这样的场合，':''
+    const text = cached?.text || (scope||title+'，')+wording
+    const status = cached ? (cached.sources === sources ? cached.status : 'review') : 'pending'
     result.push({ key, title, text, support, exceptions, sources, status, confirmed: previous?.confirmed, byAI:previous?.byAI })
   }
   for(const [key,review] of Object.entries(book.reviews)){
-    if(!key.startsWith('picked:')||!review.chosen)continue
+    if(!key.startsWith('picked:')||!review.chosen||review.status==='removed')continue
     const [support,exceptions]=review.chosen.map(set=>book.pages.filter(p=>!p.demo&&observed(p)&&set.includes(p.id)))
-    if(new Set(support.map(p=>p.fact.trim()+p.context.trim())).size<2)continue
-    const sources=[...support,...exceptions].map(e=>e.id+'.'+e.time).sort().join('|')
+    if(new Set(support.map(distinctEntry)).size<2)continue
+    const sources=versions([...support,...exceptions])
     result.push({...review,key,title:'我在相似情境中的取舍',status:sources===review.sources?review.status:'review',sources,support,exceptions})
   }
   return result
 }
 
 export function revise(book: Book): Book {
-  const live = new Set(patterns(book).map(p => p.key))
+  const live = new Set(patterns(book,true).map(p => p.key))
   const reviews = Object.fromEntries(Object.entries(book.reviews).filter(([key]) => live.has(key)))
   return { ...book, reviews }
+}
+
+export function eraseObservation(book:Book,pattern:Pattern):Book {
+  const reviews={...book.reviews}
+  if (pattern.chosen) delete reviews[pattern.key]
+  else reviews[pattern.key]={status:'removed',sources:pattern.sources,text:'已删除'}
+  return {...book,reviews}
+}
+
+export function historyFor(book:Book,entry:Entry) {
+  if(!book.history||entry.demo)return undefined
+  return patterns(book).find(p=>p.status==='accepted'&&!!p.confirmed&&[...p.support,...p.exceptions].every(s=>!s.demo&&s.id!==entry.id)&&
+    p.support.some(s=>situation(s)===situation(entry)))
+}
+
+export function observationPrompt(p:Pattern) {
+  if(p.key.endsWith(':先说都行')&&p.support.every(e=>/刚开始约会/.test(e.context)))return '刚开始约会时，你是不是更怕显得着急？'
+  if(p.exceptions.length)return '换了场合或关系，你在意的事有什么不同？'
+  return '这句话和你经历的两次选择，有多贴近？'
+}
+
+// On the single-page path, do not include later answers or the private follow-up.
+export function passage(entry:Entry,step?:number) {
+  const lines=step===undefined?[...entry.answers,entry.after]:entry.answers.slice(0,step)
+  return [entry.fact,entry.context,entry.view,...lines]
+    .map(s=>s?.trim()).filter(Boolean).join('\n').slice(0,1200).trim()
 }

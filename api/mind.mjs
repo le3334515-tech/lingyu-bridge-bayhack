@@ -4,10 +4,12 @@ import {resolve} from 'node:path'
 import {fork} from 'node:child_process'
 import {randomUUID} from 'node:crypto'
 import {z} from 'zod'
+import {Perspective,perspectiveService} from './perspective.mjs'
 
 const snippet=z.string().trim().max(280)
 const base=z.object({fact:snippet.min(1),view:snippet.default(''),ask:snippet.default(''),context:snippet.default('')})
 export const Request=z.discriminatedUnion('kind',[
+ Perspective,
  base.extend({kind:z.literal('reflect'),step:z.number().int().min(0).max(3),answers:z.array(snippet).max(4),prior:snippet.optional()}),
  base.extend({kind:z.literal('write'),selected:z.array(snippet).max(4)}),
  z.object({kind:z.literal('portrait'),sources:z.array(z.object({fact:snippet.min(1),action:snippet.min(1),context:snippet,after:snippet})).min(2).max(4),exceptions:z.array(z.object({fact:snippet,action:snippet,context:snippet})).max(2)})
@@ -15,7 +17,8 @@ export const Request=z.discriminatedUnion('kind',[
 const path=resolve(process.env.LINGYU_MODEL||fileURLToPath(new URL('../.engine/Qwen3-4B-Q4_K_M.gguf',import.meta.url)))
 export function createGuide({enabled=existsSync(path)}={}){
  let worker,ready=false,queue=[],current,idle,stuck,failedAt=0,backend=''
- function status(){return {available:enabled,engine:enabled?'Qwen3-4B':'',state:!enabled?'unavailable':ready?'ready':worker?'loading':(Date.now()-failedAt<20000?'unavailable':'sleeping'),backend}}
+ const remote=perspectiveService()
+ function status(){return {available:enabled,remote:remote.provider,engine:enabled?'Qwen3-4B':'',state:!enabled?'unavailable':ready?'ready':worker?'loading':(Date.now()-failedAt<20000?'unavailable':'sleeping'),backend}}
  function rejectPending(error){
   if(current){current.reject(error);current=null}
   for(const q of queue)q.reject(error)
@@ -61,6 +64,7 @@ export function createGuide({enabled=existsSync(path)}={}){
  }
  function ask(input,signal){
   const request=Request.parse(input)
+  if(request.kind==='perspective')return remote.read(request,signal)
   if(!enabled||Date.now()-failedAt<20000||queue.length>=3)throw Error('模型正在休息，稍后再试。')
   const id=randomUUID()
   return new Promise((resolve,reject)=>{
@@ -73,7 +77,7 @@ export function createGuide({enabled=existsSync(path)}={}){
    warm();run()
   })
  }
- function close(){rejectPending(Error('服务已关闭'));stop()}
+ function close(){remote.close();rejectPending(Error('服务已关闭'));stop()}
  return {status,warm,ask,close}
 }
 

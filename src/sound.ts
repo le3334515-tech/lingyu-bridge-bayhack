@@ -1,3 +1,4 @@
+import {compose} from './score'
 import {media} from './media'
 export type SceneCue='stone'|'near'|'far'|'meet'|'root'|'lit'
 type Cue=SceneCue|'step'|'paper'|'reveal'|'touch'|'mail'
@@ -110,16 +111,76 @@ async function loadAudio(a:AudioContext,path:string){
  const bytes=src.startsWith('data:')?Uint8Array.from(atob(src.split(',')[1]),x=>x.charCodeAt(0)).buffer:await (await fetch(src)).arrayBuffer()
  return await a.decodeAudioData(bytes)
 }
-async function playScore(a:AudioContext){
- try{
-  if(!songBuffer){
-   songBuffer=await loadAudio(a,'./sound/river.mp3')
-  }
-  if(!on||a!==ctx||stem)return
-  stem=a.createBufferSource();stem.loop=true;stem.buffer=songBuffer
-  stem.connect(song);stem.start()
- }catch{if(a===ctx)window.dispatchEvent(new CustomEvent('lingyu:audio-issue'))}
+export const songs=[{name:'桥上听雨',for:'认真共读'},{name:'花径初晴',for:'轻松相识'},{name:'一灯两影',for:'结灯依偎'}]
+let choice=0,serial=0,paused=false,offset=0,began=0,channel:GainNode|undefined
+let previewTimer=0,previewing=false
+const imports:File[]=[]
+const changed=()=>window.dispatchEvent(new Event('lingyu:music'))
+export const soundtrack=()=>({choice,paused,on,previewing})
+export function addMusic(files:File[]){
+ const before=songs.length
+ for(const file of files){
+  if(!file||file.size===0||file.size>65*1024*1024||!(/^audio\//.test(file.type)||/\.(mp3|aac|wav|m4a|ogg|flac)$/i.test(file.name)))continue
+  if(imports.some(f=>f.name===file.name&&f.size===file.size&&f.lastModified===file.lastModified))continue
+  if(imports.length>=12)break
+  imports.push(file)
+  songs.push({name:file.name.replace(/\.[^.]+$/,'').slice(0,60)||'本机歌曲',for:'本机导入'})
+ }
+ changed()
+ return songs.length-before
 }
+function fadeOut(){
+ const playing=stem
+ if(playing&&ctx){
+  const now=ctx.currentTime
+  offset=(offset+Math.max(0,now-began))%(playing.buffer?.duration||1)
+  channel?.gain.setTargetAtTime(0,now,.067)
+  playing.stop?.(now+.37)
+ }
+ stem=undefined;channel=undefined
+}
+export function pauseScore(){
+ serial++;clearTimeout(previewTimer);previewing=false
+ fadeOut();paused=true;changed()
+}
+export function chooseScore(index:number,preview=false){
+ if(!songs[index])return
+ const a=ctx||setup()
+ void a.resume().catch(()=>{})
+ clearTimeout(previewTimer);previewing=preview
+ fadeOut()
+ if(index!==choice||preview)offset=0
+ choice=index;paused=false;on=true;attenuate(1)
+ changed();void playScore(a)
+}
+export function forgetMusic(){
+ if(choice>=3){pauseScore();choice=0;offset=0}
+ imports.length=0;songs.splice(3);changed()
+}
+async function playScore(a:AudioContext){
+ const ticket=++serial,index=choice
+ try{
+  let buffer:AudioBuffer
+  if(index===0){
+   songBuffer??=await loadAudio(a,'./sound/river.mp3')
+   buffer=songBuffer
+  }else if(index<=2){
+   await new Promise(resolve=>setTimeout(resolve,18))
+   if(ticket!==serial||!on||a!==ctx)return
+   buffer=compose(a,index===2)
+  }else buffer=await a.decodeAudioData(await imports[index-3].arrayBuffer())
+  if(!on||a!==ctx||stem||paused||ticket!==serial)return
+  stem=a.createBufferSource();stem.loop=true;stem.buffer=buffer
+  channel=a.createGain();channel.gain.setValueAtTime(.0001,a.currentTime)
+  channel.gain.setTargetAtTime(index>=3?.68:1,a.currentTime,.115)
+  stem.connect(channel).connect(song);began=a.currentTime;stem.start(0,offset)
+  if(previewing)previewTimer=window.setTimeout(()=>{if(ticket===serial)pauseScore()},12000)
+ }catch{
+  if(a!==ctx||ticket!==serial)return
+  paused=true;previewing=false;changed();window.dispatchEvent(new CustomEvent('lingyu:audio-issue'))
+ }
+}
+
 function setup(){
  const a=ctx=new AudioContext()
  const master=a.createDynamicsCompressor()
@@ -139,7 +200,7 @@ function setup(){
 }
 export function music(play:boolean){
  if(!play){
-  on=false
+  clearTimeout(previewTimer);serial++;previewing=false;fadeOut();on=false
   if(ctx){
    const old=ctx
    attenuate(0,.05);fx.gain.setTargetAtTime(0,old.currentTime,.03)
@@ -149,17 +210,10 @@ export function music(play:boolean){
  }else{
   const a=ctx||setup()
   on=true
-  void a.resume().catch(()=>{});attenuate(1);void playScore(a);feedback('mail')
+  void a.resume().catch(()=>{});attenuate(1);if(!paused)void playScore(a);feedback('mail')
  }
- try{localStorage.setItem('lingyu.music',on?'play':'quiet')}catch{}
- window.dispatchEvent(new Event('lingyu:music'))
+ changed()
 }
-// A previous opt-in resumes only after the next gesture. Mute always wins.
-function resumePreference(e:Event){
- if((e.target as HTMLElement)?.closest?.('.song,.j-tool[aria-pressed],.preferences button,.speech'))return
- if(!on)try{if(localStorage.getItem('lingyu.music')==='play')music(true)}catch{}
-}
-document.addEventListener('click',resumePreference,{once:true,capture:true})
 document.addEventListener('visibilitychange',()=>{
  if(!ctx||!on)return
  if(document.hidden)void ctx.suspend().catch(()=>{})

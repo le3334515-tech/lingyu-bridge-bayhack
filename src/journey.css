@@ -24,7 +24,7 @@
 .aim-ring{position:absolute;display:block;pointer-events:none;transform:translate(-50%,-50%);width:clamp(56px,6vw,106px);aspect-ratio:3.3;border:1.4px solid #ffe6a7;border-radius:50%;filter:drop-shadow(0 1px 2px #55240d9c)}
 .aim-ring:before,.aim-ring:after{content:'';position:absolute;inset:15%;border:1px solid #fff9de;border-radius:50%}
 .aim-ring:after{inset:50% auto auto 50%;width:6px;height:6px;background:#fff7d5;transform:translate(-50%,-50%)}
-.drop-action span{background:#852a1bf0;color:#ffedcc;box-shadow:0 8px 38px #57251933,inset 0 0 0 3px #9b392a,inset 0 0 0 4px #e4b47890;animation:wait-stone 2.1s ease-in-out infinite}
+.drop-action span{color:#692719;text-shadow:0 1px 3px #fff6df;background:linear-gradient(90deg,transparent,#ffeacaae 24%,#ffeacaae 76%,transparent);box-shadow:none;animation:paint-in .2s both}
 @keyframes wait-stone{50%{transform:translate(-50%,-4px);box-shadow:0 8px 42px #7d311955,inset 0 0 0 4px #dfa55276}}
 .film-deck{position:absolute;inset:auto 0 0;width:100%;min-height:31%;display:grid;align-content:end;justify-items:center;padding:2vh 3vw max(.9vh,env(safe-area-inset-bottom));gap:1.6vh;background:linear-gradient(transparent 0%,#f5dfbaab 19%,#f8e3c2df 100%)}
 .j-captions{width:min(92%,1240px);display:flex;gap:3vw;align-items:center;justify-content:center;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}
@@ -142,7 +142,7 @@
 .j-preview p.muted{font-size:17px}
 .exchange{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:10px 0 24px}
 .exchange article{padding:16px;background:#fff8eaad;border:1px solid var(--line);border-radius:9px;z-index:1;animation:paper-rise .55s both}
-.exchange article+article{animation-delay:.1s}.exchange article small{font-size:18px;color:#9d301f}
+.exchange article small{font-size:18px;color:#9d301f}
 .exchange p{margin-top:8px}.exchange article+article small{color:#35605c}
 @keyframes paper-rise{from{opacity:0;transform:translateY(6px) rotate(.45deg)}to{opacity:1;transform:none}}
 .echo-rings{position:absolute;inset:auto 0 0;height:34px;pointer-events:none}
@@ -185,7 +185,7 @@
  .one-thought .btn{font-size:16px}
 }
 @media(max-height:510px) and (orientation:landscape){
- .j-finale .j-screen{margin-top:-12dvh}
+ .j-finale .j-screen{width:154dvh;margin-top:0;mask-image:linear-gradient(#000 52%,transparent 94%)}
  .journey.j-finale{padding-top:60dvh;--end-space:max(5dvh,calc(env(safe-area-inset-bottom) + 8px))}
  .end-note h1{font-size:clamp(24px,7dvh,30px)}
  .end-note p{font-size:16px;line-height:1.48;margin-top:3px}
@@ -197,7 +197,7 @@
 }
 
 @media(max-height:355px) and (orientation:landscape){
- .j-finale .j-screen{margin-top:-20dvh}
+ .j-finale .j-screen{width:144dvh;margin-top:0}
  .journey.j-finale{padding-top:56dvh}
 }
 

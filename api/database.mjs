@@ -13,7 +13,7 @@ const duration=30*86400000
 const nick=z.string().trim().regex(/^[\p{L}\p{N}·_-]{1,10}$/u)
 const user=z.string().trim().toLowerCase().regex(/^[\p{L}\p{N}_.-]{3,32}$/u)
 const pass=z.string().min(8).max(128)
-const draft=z.object({note:z.string().max(600),card:z.enum(['赠玉','围炉','归舟','重逢']).optional()})
+const draft=z.object({greeting:z.string().max(24).optional(),note:z.string().max(600),card:z.enum(['赠玉','围炉','归舟','重逢']).optional()})
 const mutation=z.object({ticket:id,account:id,room:id.nullable(),command:z.discriminatedUnion('op',[
  z.object({op:z.literal('book'),book,version:z.number().int().nonnegative()}),
  z.object({op:z.literal('draft'),key:z.union([z.literal('new'),id]),value:draft.nullable()}),
@@ -164,7 +164,7 @@ export function openLibrary(path){
    }else{
     const room=roomOf(m)
     insist(room,'请先邀请对方结伴。')
-    const next=apply(read(room.shared),c.data,meIn(m,room))
+    const next=apply(read(room.shared),c.data,meIn(m,room),m.name)
     const payload=toRow(next)
     insist(payload.length<=30000000,'园中空间已满，请整理一些照片后再试。')
     q('UPDATE rooms SET shared=?, rev=rev+1 WHERE code=?').run(payload,room.code)

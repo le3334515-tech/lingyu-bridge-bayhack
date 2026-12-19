@@ -1,9 +1,11 @@
+import {Nicknames} from './GardenMap'
+import {MusicShelf} from './MusicShelf'
 import {media} from './media'
 import {useCallback,useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,Feather,Music2,VolumeX,ArrowLeftRight,ChevronRight,Menu,X,LockKeyhole,Flower2,MessagesSquare,BookOpen,Mail,Bell,Settings2,UsersRound,ArrowUpRight,RefreshCcw,Home as HomeIcon} from 'lucide-react'
 import {type Page,type Role,type Props,type Story,other,names,isLight} from './shared'
-import {enabled,feedback,music,level,volume} from './sound'
+import {enabled,feedback,forgetMusic,music,level,volume} from './sound'
 import {live,useLive,putStory,retry,clearWarning,publicVisit} from './connected'
 import './style.css'
 import Pair,{seedStories} from './Pair'
@@ -53,10 +55,12 @@ function Preferences({go,toast}:Props){
  const [quiet,toggle]=useState(smallMotion)
  const [arrivals,notify]=useState(wantsArrivals)
  const [sound,hear]=useState(enabled)
+ useEffect(()=>{const listen=()=>hear(enabled());window.addEventListener('lingyu:music',listen);return ()=>window.removeEventListener('lingyu:music',listen)},[])
  const {member,service}=useLive()
  const host=service?.external&&!member?undefined:service
  return <Panel title="声音与动效" className="preferences">
-  <div className="mix-row"><div><strong>桥上听雨</strong><small>园中配乐与触碰声</small></div>
+  <MusicShelf/>
+  <div className="mix-row"><div><strong>园中乐声</strong><small>园中配乐与触碰声</small></div>
   <button className="btn small" onClick={()=>{try{music(!sound);hear(enabled())}catch{toast('这台设备暂时不能播放声音')}}}>{sound?'静音':'开启乐声'}</button></div>
   {['园中配乐','操作音效'].map((s,i)=><label className="mix-row" key={s}>{s}
    <input type="range" min={0} max={100} value={Math.round(levels[i]*100)} onChange={e=>{
@@ -71,6 +75,7 @@ function Preferences({go,toast}:Props){
     <button className="btn small" role="switch" aria-label="园中提醒" aria-checked={arrivals} onClick={()=>{notify(!arrivals);rememberArrivals(!arrivals)}}>{arrivals?'已开启':'已关闭'}</button></div>
   <div className="mix-row"><div><strong>{member?'我的账号':'本机体验'}</strong><small>{member?member.name+' · '+(member.peer?'与'+member.peer+'同行':'尚未结伴'):'不同角色共用浏览器，交接时隐藏内容。'}</small></div>
    <button className="btn small" onClick={()=>go('connect')}>{member?'管理账号':'两人同游'}</button></div>
+  {!member&&<Nicknames edit go={go}/>}
   <p className="muted">{host?.model.available?'观心由园子主机上的 Qwen3-4B 辅助。':'观心可使用示例或自己写。'}{host?.voice?'录音由园子主机上的 SenseVoice 转写。':publicVisit?'浏览器听写可能联网，也可以用输入法听写。':'设备支持时可用本机听写，也可以用输入法听写。'}</p>
  </Panel>
 }
@@ -161,7 +166,7 @@ function Garden(p:Props){
     <ChevronRight size={18} strokeWidth={1.45}/>
    </button>)}</div>
    <div className="garden-foot">
-    {guest?<><LockKeyhole size={14}/><span>本机演示</span>{service&&<button className="switch" onClick={switchRole}>{names[role]}<ArrowLeftRight size={15}/></button>}
+    {guest?<><LockKeyhole size={14}/><span>本机演示</span><Nicknames go={go}/>{service&&<button className="switch" onClick={switchRole}>{names[role]}<ArrowLeftRight size={15}/></button>}
     <button onClick={()=>go('connect')}>{service?'登录自己的园子':publicVisit?'如何一起用':'两台手机怎么用'}<ChevronRight size={15}/></button></>:
     <button onClick={()=>go('connect')}><UsersRound size={15}/>{member.peer?'与'+member.peer+'同行':'邀请另一人入园'}<ChevronRight size={15}/></button>}
    </div>
@@ -170,6 +175,7 @@ function Garden(p:Props){
 }
 function App(){
  const [route,show]=useState(parse)
+ useEffect(()=>{const redraw=()=>show(parse());window.addEventListener('lingyu:named',redraw);return ()=>window.removeEventListener('lingyu:named',redraw)},[])
  const learning=route.page==='guide'||route.page==='practice'
  const underneath=useRef<ReturnType<typeof parse>>({page:'home',id:undefined})
  const flow=useRef<HTMLDivElement>(null)
@@ -244,13 +250,13 @@ function App(){
  function switchRole(){
   if(online.member){go('connect');return}
   if(history.state?.lyqLeaf)history.replaceState(null,'',location.href)
-  setNotice('');cover(other(local));feedback('paper')
+  forgetMusic();setNotice('');cover(other(local));feedback('paper')
  }
  function accept(){
   if(!handoff)return
   setRole(handoff);cover(null)
   try{sessionStorage.setItem('lingyu.role',handoff)}catch{}
-  if(['letters','album','solo','profile','visits'].includes(page))go(page)
+  if(['letters','album','solo','profile'].includes(page))go(page)
   window.scrollTo(0,0)
  }
  const p={role,page,id,go,switchRole,toast,stories,put}

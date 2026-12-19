@@ -12,7 +12,7 @@ import './leaf.css'
 export const chapters=[
  {name:'落子',sub:'发生了什么',title:'周五改约',words:['周五的晚饭，临时改到了周日。']},
  {name:'听潮',sub:'看看两岸',title:'两岸各一句',words:['我回了『都行』，其实挺期待今晚见你。','我也想见你，想把周日整个晚上留给你。']},
- {name:'寻根',sub:'回看自己',title:'只给自己看',words:['我在意的是，时间改了以后，我们是不是还一样期待见面。','这个反应，让你想起过哪一次经历吗？']},
+ {name:'寻根',sub:'回看自己',title:'只给自己看',words:['我在意的是，时间改了以后，我们是不是还一样期待见面。','以前也有过这样的感觉吗？']},
  {name:'结灯',sub:'留一句话',title:'留给下一次',words:['下次改约时，顺手说一下原因，再一起定个新时间。']}
 ] as const
 export const quiet=()=>document.documentElement.dataset.motion==='quiet'||!!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches
@@ -35,6 +35,8 @@ function SoundButton(){
  }}>{on?<Volume2 size={20}/>:<VolumeX size={20}/>}</button>
 }
 type Phase='walk'|'cards'|'film'
+// Keep the opening optional for the rest of this visit. No user data is stored.
+let visitedShore=false
 
 function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;complete:()=>void;practice?:boolean}){
  const still=quiet()
@@ -48,7 +50,11 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
  const [visible,reveal]=useState(false)
  const svg=useRef<SVGSVGElement>(null)
  const state=useRef({clock:0,position:-approachTime,pause:false,waiting:false,ready:false,done:false})
- function halt(value:boolean){state.current.pause=value;pause(value)}
+ const aiming=useRef(false)
+ function halt(value:boolean){
+  state.current.pause=value;pause(value)
+  if(value){aiming.current=false;aimAt(null)}
+ }
  function sight(x:number,y:number){
   const box=svg.current?.getBoundingClientRect()
   if(!box?.width||!box.height)return target.current
@@ -62,6 +68,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
  }
  function release(touch?:{clientX:number;clientY:number;detail:number}){
   if(!state.current.waiting||paused)return
+  aiming.current=false
   if(touch?.detail)target.current=sight(touch.clientX,touch.clientY)
   aimAt(null)
   state.current.waiting=false;cast(true)
@@ -92,7 +99,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
    layer.innerHTML=motion(act,s.position,s.clock,target.current,!film)
   }
   pause(false);reveal(still);hold(false)
-  let token=0,last=0,painted=0
+  let token=0,last=0,painted=0,waitingTime=0
   let spoke=still
   draw()
   if(still)return
@@ -104,7 +111,12 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
    if(s.pause||document.hidden||!s.ready)return
    const previous=s.position
    s.clock+=dt
-   if(!s.waiting)s.position+=dt
+   if(!s.waiting)s.position+=dt*(film?1:s.position<0?4.65:s.position>impact(target.current)?3.3:1.86)
+   // Pause the automatic cast while a hand (or keyboard focus) is choosing the landing point.
+   else if(!aiming.current){
+    waitingTime+=dt
+    if(waitingTime>=.48)release()
+   }
    // Use scene time for sound so pausing in midair or leaving early is silent.
    const crossed=(t:number)=>previous<t&&s.position>=t
    if(act===0){
@@ -118,7 +130,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
     if(crossed(.12))feedback('far')
     if(crossed(.65))feedback('meet')
    }else if(act===2&&crossed(.31)){feedback('paper');feedback('root')}
-   else if(act===3&&crossed(.61))feedback('lit')
+   else if(act===3&&crossed(1.09))feedback('lit')
    if(!spoke&&s.position>=opening[act]){spoke=true;reveal(true)}
    if(!film&&s.position>=impact(target.current)+1.105){s.done=true;done.current();return}
    if(film&&s.position>[4.6,6.3,6.1,5.1][act]){
@@ -172,11 +184,12 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
     <button aria-label="回到牌组" onClick={complete}><ChevronRight size={18}/></button></div>
   </div>:<>
    {waiting&&!paused&&<button type="button" className="drop-action" onClick={release}
-     onPointerDown={e=>{if(e.isPrimary&&e.button===0){e.currentTarget.setPointerCapture?.(e.pointerId);aimHere(e.clientX,e.clientY)}}}
+     onFocus={()=>{aiming.current=true}} onBlur={()=>{aiming.current=false}}
+     onPointerDown={e=>{if(e.isPrimary&&e.button===0){aiming.current=true;e.currentTarget.setPointerCapture?.(e.pointerId);aimHere(e.clientX,e.clientY)}}}
      onPointerMove={e=>{if(e.isPrimary&&e.currentTarget.hasPointerCapture?.(e.pointerId))aimHere(e.clientX,e.clientY)}}
      onPointerUp={e=>{if(e.isPrimary&&e.button===0)release({clientX:e.clientX,clientY:e.clientY,detail:1})}}
-     onPointerCancel={()=>aimAt(null)}
-    ><span>{aim?'松手，落下石子':'轻点水面，落下石子'}</span>
+     onPointerCancel={()=>{aiming.current=false;aimAt(null)}}
+    ><span>{aim?'松手，落下石子':'石子将落，轻点可换落点'}</span>
     {aim&&<i className="aim-ring" aria-hidden="true" style={{left:aim.x,top:aim.y}}/>}
    </button>}
    {!waiting&&!paused&&!casting&&<div className="walk-hint" aria-live="polite">{visible?'':state.current.position<0?'走到桥边，听听彼此的心意':''}</div>}
@@ -188,7 +201,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
 type PropsBoard={practice?:{aim:number;hint:string};allowFilm?:boolean;tapDismiss?:boolean;leave:()=>void;startFilm?:boolean;select?:(n:number)=>void;index?:number;intro?:boolean;invitation?:string;children?:ReactNode;slot?:ReactNode;tools?:ReactNode}
 export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm=false,select,index=0,intro=true,invitation,children,slot,tools}:PropsBoard){
  const demo=!select
- const [phase,stage]=useState<Phase>(startFilm?'film':quiet()||!intro?'cards':'walk')
+ const [phase,stage]=useState<Phase>(startFilm?'film':visitedShore||quiet()||!intro?'cards':'walk')
  const [open,display]=useState(false)
  const [active,pick]=useState(index)
  const [closing,hide]=useState(false)
@@ -215,8 +228,8 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   if(!start||!end||!end.width||!end.height)return ''
   return 'translate('+(start.left-end.left+(start.width-end.width)/2)+'px,'+(start.top-end.top+(start.height-end.height)/2)+'px) scale('+(start.width/end.width)+','+(start.height/end.height)+')'
  }
- const enterOptions:KeyframeAnimationOptions={duration:440,easing:'cubic-bezier(.2,.78,.22,1)'}
- const exitOptions:KeyframeAnimationOptions={duration:310,easing:'cubic-bezier(.42,0,.62,1)',fill:'forwards'}
+ const enterOptions:KeyframeAnimationOptions={duration:260,easing:'cubic-bezier(.2,.78,.22,1)'}
+ const exitOptions:KeyframeAnimationOptions={duration:230,easing:'cubic-bezier(.42,0,.62,1)',fill:'forwards'}
  function unfold(reverse:boolean){
   const el=panel.current,art=el?.querySelector<HTMLElement>('.j-front')
   if(!el||!art?.animate)return
@@ -280,7 +293,7 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
  })
  const gesture=useRef<[number,number]|null>(null)
  const dragged=useRef(false)
- if(phase!=='cards')return <Stage practice={!!practice} film={phase==='film'} complete={()=>stage('cards')} leave={phase==='film'&&allowFilm?()=>stage('cards'):leave}/>
+ if(phase!=='cards')return <Stage practice={!!practice} film={phase==='film'} complete={()=>{if(phase==='walk')visitedShore=true;stage('cards')}} leave={phase==='film'&&allowFilm?()=>stage('cards'):leave}/>
  return <main className="journey at-cards" aria-label="桃花共读">
   <div className="j-tools" inert={open}>
    <button className={'j-tool'+(practice?' hb-leave':'')} onClick={leave} aria-label={practice?'退出练习':'返回'}><ChevronLeft size={23}/>{practice&&'退出练习'}</button>
@@ -303,7 +316,11 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
      const [x,y]=gesture.current;gesture.current=null
      if(Math.abs(e.clientX-x)>55&&Math.abs(e.clientY-y)<55){dragged.current=true;choose((current+(e.clientX<x?1:3))%4)}
     }}
-    onClick={e=>{if((demo||tapDismiss)&&!dragged.current&&!(e.target as HTMLElement).closest('button,textarea,label,input,select,a'))close()}}>
+    onClick={e=>{
+     const target=e.target as HTMLElement
+     if(dragged.current||target.closest('button,textarea,label,input,select,a,[contenteditable],.speech'))return
+     if(demo||tapDismiss||target.closest('.j-front')||target.matches('.j-focus,.j-inside,.one-thought,.lyp-stage'))close()
+    }}>
     <div className="j-front" key={'front-'+current}>
      <LeafPainting name={card.name}/>
      <div className="j-heading">
@@ -334,25 +351,27 @@ export function Finish({onDone,again,caption,inscription,practice=false}:{onDone
  const [time]=useState(()=>Date.now())
  const [paused,stop]=useState(false)
  const stopped=useRef(false)
+ const skip=useRef<()=>void>(()=>{})
  useLayoutEffect(()=>{
   const canvas=svg.current!
   // Leave the silk, goldwork and paint definitions in place between frames.
   canvas.innerHTML=definitions+'<g data-ink-frame=""></g>'
   const layer=canvas.lastElementChild!
-  let stamp=0,last=0,token=0,elapsed=quiet()?3.3:0,lit=false
+  let stamp=0,last=0,token=0,elapsed=quiet()?2.38:0,lit=false
+  skip.current=()=>{cancelAnimationFrame(token);layer.innerHTML=finale(2.38);end(true)}
   function show(now:number){
    const dt=stamp?Math.min(.06,(now-stamp)/1000):0
    stamp=now
    if(!stopped.current&&!document.hidden){
     const previous=elapsed
-    elapsed+=dt
+    elapsed+=dt*1.19
     if(previous===0&&elapsed>0)feedback('near')
     if(previous<.12&&elapsed>=.12)feedback('far')
-    if(!lit&&elapsed>=.73){lit=true;feedback('lit')}
+    if(!lit&&elapsed>=1.09&&!quiet()){lit=true;feedback('lit')}
     if(now-last>32||!last){
      layer.innerHTML=finale(elapsed);last=now
     }
-    if(elapsed>=3.3){end(true);return}
+    if(elapsed>=2.38){skip.current();return}
    }
    token=requestAnimationFrame(show)
   }
@@ -360,9 +379,10 @@ export function Finish({onDone,again,caption,inscription,practice=false}:{onDone
   return ()=>cancelAnimationFrame(token)
  },[])
  return <main className="journey rolling j-finale">
-  <div className="painting-wrap"><div className="j-screen"><svg ref={svg} viewBox="0 0 1672 941" role="img" aria-label="两道涟漪相遇，桥灯亮起，金色灯影落入水面"/></div></div>
-  <div className="j-tools"><button className="j-tool" onClick={onDone} aria-label={practice?'返回指南':'回园'}><ChevronLeft/></button><div>
-   <SoundButton/>{!complete&&<button className="j-tool" aria-label={paused?'继续':'暂停'} onClick={()=>{stopped.current=!paused;stop(!paused)}}>{paused?<Play size={19}/>:<Pause size={19}/>}</button>}</div></div>
+  <div className="painting-wrap"><div className="j-screen"><svg ref={svg} viewBox="0 0 1672 941" role="img" aria-label="两人走到桥心，一起托起桃花灯。灯火照亮桥栏，金色倒影落入水面。"/></div></div>
+  <div className="j-tools"><button className="j-tool" onClick={onDone} aria-label={practice?'返回指南':caption?'回看桥灯':'回园'}><ChevronLeft/></button><div>
+   <SoundButton/>{!complete&&<><button className="j-tool" aria-label={paused?'继续':'暂停'} onClick={()=>{stopped.current=!paused;stop(!paused)}}>{paused?<Play size={19}/>:<Pause size={19}/>}</button>
+   <button className="j-tool" onClick={()=>skip.current()} aria-label="跳过结灯动画"><SkipForward size={18}/></button></>}</div></div>
   {complete&&<div className="end-note" aria-live="polite"><h1>{caption||'桥灯已亮'}</h1>
     <p className={inscription?'inscription':''}>{inscription||(caption?'两个人愿意留下的话，都收在这里。':'这一次，听见了彼此。')}</p>
     <div className="actions"><button className="btn primary" onClick={onDone}>{practice?'返回指南':caption?'回看桥灯':'回到园子'}</button>

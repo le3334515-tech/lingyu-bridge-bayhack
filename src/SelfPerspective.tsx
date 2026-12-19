@@ -1,0 +1,118 @@
+import {useEffect,useRef,useState} from 'react'
+import {Sparkles} from 'lucide-react'
+import {ChoiceDeck} from './ChoiceDeck'
+import {api,useLive} from './connected'
+import {distinctEntry,observed,passage,type Entry} from './self-book'
+
+const lenses=[
+ {id:'feeling',title:'心理学',art:'water',text:'回看当时做了什么，分清感受、期待和自己的理解。'},
+ {id:'role',title:'社会学',art:'walk',text:'把关系和场合放在一起，看看自己当时承担了什么角色。'},
+ {id:'jung',title:'荣格八维',art:'moon',text:'借八种观察与判断的方向，找一个贴近这次选择的角度。'},
+ {id:'mbti',title:'MBTI',art:'tea',text:'从这次做决定的偏好出发，给自己留出另一种可能。'}
+]
+const prompts:Record<string,string>={
+ feeling:'把当时发生的事和自己的理解分开，你最希望被听见的是哪一种感受？',
+ role:'如果换成同事、朋友或约会对象，你会怎样开口？',
+ jung:'回想那一刻，你先留意到眼前的细节，还是先想起以前的经验？',
+ mbti:'做这次选择时，你更想提前定下来，还是想暂时保留几个可能？'
+}
+type Result={anchor:string;thought:string;question:string}
+interface Props{entry?:Entry;step?:number;pages?:Entry[];useDraft:(result:string,pages:Entry[],lens:string)=>void}
+
+// No stored consent. Changing the chosen lens, evidence, or destination invalidates the preview.
+function Consultation({lens,records,useDraft,step}:{lens:string;records:Entry[];useDraft:Props['useDraft'];step?:number}){
+ const {service,member}=useLive()
+ const provider=service?.model.remote
+ const [authorized,allow]=useState(false),[result,set]=useState<Result>()
+ const [issue,error]=useState(''),[waiting,busy]=useState(false)
+ const controller=useRef<AbortController|undefined>(undefined)
+ useEffect(()=>()=>controller.current?.abort(),[])
+ const [omitted,omit]=useState<string[]>([])
+ const lines=records.map((r,i)=>passage(r,step).split('\n').filter(s=>s.trim()).map((text,j)=>({text,key:i+'.'+j})))
+ const passages=lines.map(page=>page.filter(line=>!omitted.includes(line.key)).map(line=>line.text).join('\n').trim())
+ const valid=passages.every(Boolean)&&new Set(passages).size===passages.length
+ function cancel(){
+  controller.current?.abort()
+  controller.current=undefined
+  busy(false)
+  allow(false)
+ }
+ async function ask(){
+  if(!provider||!authorized||!valid||waiting||controller.current)return
+  const c=new AbortController()
+  controller.current=c
+  busy(true);error('');allow(false);set(undefined)
+  try{
+   const answer=await api<Result>('guide',{kind:'perspective',provider,passages,lens,step,consent:true},c.signal)
+   if(!c.signal.aborted)set(answer)
+  }catch(e){if(!c.signal.aborted)error((e as Error).message)}
+  finally{if(controller.current===c){controller.current=undefined;busy(false)}}
+ }
+ return <div className="sy-stack">
+  {!result&&<blockquote className="sy-quote"><small>本地示例 · 给自己的问题</small><p>{prompts[lens]}</p></blockquote>}
+  {lens==='jung'&&<small>可从八个角度回想。内倾感觉看经验，外倾感觉看现场，内倾直觉看方向，外倾直觉看可能，内倾思维看逻辑，外倾思维看效率，内倾情感看价值，外倾情感看关系。</small>}
+  {lens==='mbti'&&<small>可以回看你怎样恢复精力、留意信息、做判断和安排行程。一次选择不会决定你的类型。</small>}
+  {!provider?<small>当前未接入联网分析。这里是本地提问，没有发送文字。</small>:
+   service?.external&&!member?<small>请先登录，才能使用主机已配置的联网分析。</small>:
+   records.some(p=>p.demo)?<small>示例只用来练习，不会交给联网模型。</small>:
+   <>
+    <div className="sy-preview">
+     <strong>本次拟发送给 {provider}</strong>
+     <small>可以去掉任何一行。每页至少留一行，原手记保持不变。</small>
+     {lines.map((page,i)=><div className="sy-page-lines" key={i}>
+      {page.map(({key,text})=><label key={key}>
+       <input type="checkbox" checked={!omitted.includes(key)} disabled={waiting} onChange={e=>{
+        allow(false);set(undefined);error('')
+        omit(e.target.checked?omitted.filter(k=>k!==key):[...omitted,key])
+       }}/><span>{text}</span>
+      </label>)}
+     </div>)}
+    </div>
+    {!valid&&<small role="alert">请为每页保留内容不同的原话。</small>}
+    <small>只发送勾选的文字、视角和当前问题类别。外部服务可能保留这些文字，请先去掉姓名和联系方式。</small>
+    {!waiting?<><label className="sy-check">
+     <input type="checkbox" checked={authorized} disabled={!valid} onChange={e=>allow(e.target.checked)}/>
+     只同意这一次联网分析
+    </label><button className="btn small" disabled={!authorized} onClick={ask}>确认发送上方文字</button></>:
+     <div role="status" className="sy-row">在读你选的文字…<button className="sy-link" onClick={cancel}>取消</button></div>}
+    {issue&&<small role="alert">{issue}</small>}
+    {result&&<div className="sy-notes sy-stack">
+     <small>联网模型 · 待核对　依据「{result.anchor}」</small>
+     <p>{result.thought}</p><p>{result.question}</p>
+     <div className="actions">
+      <button className="btn small" onClick={()=>{useDraft(result.thought,records,lenses.find(l=>l.id===lens)!.title);set(undefined)}}>{step===undefined?'放入待确认画像':'用这句改写'}</button>
+      <button className="btn small ghost" onClick={()=>set(undefined)}>这不像我</button>
+     </div>
+    </div>}
+   </>}
+ </div>
+}
+
+export function Perspective({entry,step,pages=[],useDraft}:Props){
+ const {service}=useLive()
+ const [open,expand]=useState(false),[lens,select]=useState('')
+ const [ids,choose]=useState<string[]>([])
+ const choices=pages.filter(e=>!e.demo&&observed(e))
+ const records=entry?[entry]:choices.filter(e=>ids.includes(e.id))
+ const distinct=new Set(records.map(distinctEntry))
+ const ready=!!entry||records.length>=2&&distinct.size===records.length
+ return <section className={'sy-lens'+(open?' is-open':'')}>
+  <button className="sy-link" aria-expanded={open} onClick={()=>expand(!open)}><Sparkles size={15}/>{open?'收起视角':entry?'换个视角看这一次':'从几页手记看自己'}</button>
+  {open&&<div className="sy-stack">
+   <small>选一个视角，先看本地提问。这里不做诊断、打分或性格定型。</small>
+   <ChoiceDeck options={lenses} label="选择回看视角" value={lens} onSelect={select}/>
+   {!entry&&lens&&<>
+    <small>勾选 2 至 4 页相似的真实记录，草稿与示例不会参与。</small>
+    {choices.map(e=><label className="sy-check" key={e.id}>
+      <input type="checkbox" checked={ids.includes(e.id)} disabled={ids.length>=4&&!ids.includes(e.id)}
+       onChange={e2=>choose(e2.target.checked?[...ids,e.id]:ids.filter(i=>i!==e.id))}/>
+      <span>{e.fact}<small>{e.context}　{e.answers.find(Boolean)}</small></span>
+    </label>)}
+    {!ready&&<blockquote className="sy-quote"><small>本地示例</small><p>{prompts[lens]}</p></blockquote>}
+    {!ready&&<small>{!service?.model.remote?'当前未接入联网分析。':''}{choices.length<2?'先保存两页有本人回答的观心手记，再试着对照。':'请选取不同场合或事件的记录。'}</small>}
+   </>}
+   {lens&&ready&&<Consultation lens={lens} step={step} useDraft={(text,subset,title)=>{useDraft(text,subset,title);expand(false);choose([])}}
+    key={JSON.stringify([service?.model.remote,lens,step,records.map(p=>[p.id,p.time,passage(p,step)])])} records={records}/>}
+  </div>}
+ </section>
+}

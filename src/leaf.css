@@ -2,7 +2,7 @@
 .journey .j-shade{background:transparent;grid-template:minmax(0,1fr)/minmax(0,1fr);animation:none;isolation:isolate}
 .journey .j-shade:before{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(42,23,14,.62);z-index:-1;animation:paint-in .32s both}
 .journey .j-shade.closing{opacity:1;pointer-events:none}
-.journey .j-shade.closing:before{animation:leaf-dim .31s ease-in both}
+.journey .j-shade.closing:before{animation:leaf-dim .23s ease-in both}
 .j-shade.closing .j-focus :is(.j-inside,.j-exit,.leaf-replay){animation:leaf-dim .13s ease-in both}
 @keyframes leaf-dim{to{opacity:0}}
 .journey .j-focus.lypair{
@@ -53,7 +53,7 @@
  min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:safe center;
  margin:58px 12px 28px 0;padding:10px calc(var(--margin) - 12px) 14px var(--margin);gap:14px;
  overflow:auto;overscroll-behavior:contain;scroll-padding:24px;scrollbar-width:thin;
- scrollbar-color:#b789576e transparent;animation:leaf-letter .34s .19s both;
+ scrollbar-color:#b789576e transparent;animation:leaf-letter .18s .12s both;
 }
 .j-focus .j-inside>*{flex:none;min-width:0;max-width:100%}
 @keyframes leaf-letter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}

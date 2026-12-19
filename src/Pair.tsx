@@ -1,4 +1,6 @@
 import Voice from './Voice'
+import {ChoiceDeck} from './ChoiceDeck'
+import {VisitScene} from './VisitScene'
 import Keepsake from './Keepsake'
 import {Excerpt} from './Excerpt'
 import {live} from './connected'
@@ -12,11 +14,12 @@ import './pair.css'
 
 const cards = [
   ['luo', '落子', '这件事是从哪一步开始的？'],
-  ['chao', '听潮', '如果重来一次，你还会做同样的选择吗？'],
-  ['gen', '寻根', '这种反应，你以前也有过吗？想说的话，可以讲一点。'],
-  ['deng', '结灯', '下次遇到类似的事，有什么是你们愿意一起试的？'],
+  ['chao', '听潮', '再来一次，你还会这样选吗？'],
+  ['gen', '寻根', '以前也有过这样的感觉吗？'],
+  ['deng', '结灯', '下次，我们想一起试试什么？'],
 ]
 const questions = [
+  ['难得一起空出半天，想怎么过？','想和你沿着河边慢慢走。','想找一间小店，坐下喝杯茶。','想和你窝在沙发上听歌。'],
   ['临时改约时，你更想先听到什么？', '为什么要改时间', '下次什么时候见', '一句「我也很想见你」'],
   ['难得一起放空的下午，你会怎么过？', '沿着河边一直走', '找间小店喝茶', '窝在沙发上听歌'],
   ['忙了一天才看到消息，你会先说什么？', '说说今天忙了什么', '先问问对方怎么样', '打个电话慢慢说'],
@@ -37,6 +40,24 @@ const questions = [
   ['安静坐在一起时，你更享受什么？','各看各的书','听同一张唱片','看窗外的人来人往'],
 ]
 const fridayText = '周五的晚饭改到周日，我回了一句「都行」。'
+const shortPicks=[
+ ['沿河走走','小店喝茶','窝着听歌'],['听听原因','再约时间','想念彼此'],['沿河走走','小店喝茶','窝着听歌'],
+ ['说说今天','问问近况','通个电话'],['挨近一点','屋檐听雨','再买把伞'],['当面说','悄悄回礼','拍照留念'],
+ ['聊一聊','陪着坐','独处一会'],['发张照片','接着聊','问声好'],['尝尝当地菜','登高望远','随车走走'],
+ ['夸一道菜','收拾厨房','下回掌勺'],['晚霞','老地方','你的笑脸'],['不着急','留点吃的','听你讲'],
+ ['有灯火的路','熟悉的路','一条新路'],['声音','小动作','一句话'],['一句早安','一份早餐','多睡一会'],
+ ['说完理由','晚点再聊','一起试试'],['半封信','一首歌','一张合照'],['打电话','见面说','分享照片'],
+ ['各自看书','同听唱片','看窗外']
+]
+const pickArt=[
+ ['walk','tea','music'],['letter','light','guide-together'],['walk','tea','music'],
+ ['letter','guide-together','music'],['guide-together','home','walk'],['letter','gift','guide-profile'],
+ ['guide-together','tea','moon'],['guide-profile','letter','light'],['tea','water','walk'],
+ ['gift','home','tea'],['water','walk','guide-together'],['moon','tea','letter'],
+ ['light','walk','water'],['music','guide-together','letter'],['letter','tea','moon'],
+ ['letter','moon','walk'],['letter','music','guide-profile'],['music','guide-together','guide-profile'],
+ ['guide-profile','music','moon']
+]
 const reply = '我也想见你，想把周日整个晚上留给你。'
 const piece = (text:string, label:string, shared=true, time=Date.now()):Piece =>
   ({ id:uid(), text:text.trim(), shared, time, label })
@@ -67,13 +88,13 @@ const privateText = (t:Turn, key:string) => typeof t[key]==='string' ? t[key] : 
 function Stories({p,items,lights=false}:{p:Props;items:Story[];lights?:boolean}) {
   return <div className="lyp-list">{items.map(s=>{
     const me=s.turns[p.role], peer=s.turns[other(p.role)]
-    const status = isLight(s) ? (me.item && peer.item ? '小桌已点亮' : '灯下小桌') :
+    const status = isLight(s) ? (me.item && peer.item ? '小桌已点亮' : me.item ? '等对方添一件' : peer.item ? '等你添一件' : '灯下小桌') :
       !me.confirmed ? '等你回应' : !peer.confirmed ? '等对方回应' :
       peer.save && !me.save ? '待你收藏' : me.save ? '等对方收藏' :
       peer.done && me.done ? '已结束' : s.revealed ? '继续回看' : '一起揭晓'
     return <button type="button" key={s.id} className="lyp-row" onClick={()=>p.go(lights?'lights':s.kind,s.id)}>
       {art(lights?'deng':s.kind==='daily'?'daily':'luo')}
-      <span><strong>{titleFor(s,p.role)}</strong>
+      <span><strong>{lights&&s.titleHidden?'原事件已撤回':titleFor(s,p.role)}</strong>
         <small>{s.demo?'示例 · ':''}{when(s.time)} · {lights?(s.kind==='read'?'桃花共读':'桥边抽题'):names[s.author]+'发起'}</small>
       </span>
       <span className="lyp-row-status">{status}<ChevronRight size={16}/></span>
@@ -104,9 +125,12 @@ export default function Pair(p:Props) {
   return <Panel title={lights?'桥灯':'桃花共读'}
     sub={lights?'每一盏灯，都留着两个人愿意收藏的原话。':'从一件小事开始，翻开两个人的不同读法。'}>
     <div className="lypair">
-      <div className={lights?'lyp-banner nighttime':'lyp-banner'} aria-hidden="true"><i/><i/></div>
+      {lights?<VisitScene view="lights"/>:<div className="lyp-banner" aria-hidden="true"><i/><i/></div>}
       {!lights && <div className="actions"><button type="button" className="btn primary" onClick={()=>go('solo')}>先理一理，发起共读 <ArrowRight size={16}/></button>{live().member?<button type="button" className="btn" onClick={()=>go('story','film')}>看看共读示例</button>:<button type="button" className="btn" onClick={()=>go('scroll')}>同机体验五幕</button>}</div>}
-      {list.length?<Stories p={p} items={list} lights={lights}/>:<p className="muted">{lights?'两人都同意收藏后，就能在这里重温那段对话。':'暂时没有进行中的共读。'}</p>}
+      {list.length?lights?(['read','daily'] as const).map(kind=>{
+        const group=list.filter(story=>story.kind===kind).sort((a,b)=>b.time-a.time)
+        return group.length?<section key={kind}><h2 className="lyp-sep">{kind==='read'?'桃花共读':'同题收藏'}</h2><Stories p={p} items={group} lights/></section>:null
+      }):<Stories p={p} items={list}/>:<p className="muted">{lights?'两人都同意收藏后，就能在这里重温那段对话。':'暂时没有进行中的共读。'}</p>}
     </div>
   </Panel>
 }
@@ -135,20 +159,22 @@ function Question(p:Props & {story?:Story}){
   })
   const [choice,setChoice]=useState('')
   const s=p.story, [title,...options]=s?[s.title,...s.options!]:questions[index]
+  const group=questions.findIndex(([q])=>q===title)
   function submit(){
     if(!choice) return
     const next:Story=s??{id:uid(),kind:'daily',time:Date.now(),author:p.role,title,options,turns:{a:{pieces:[]},b:{pieces:[]}}}
     update({...p,story:next},{pieces:[piece(choice,'我的选择')],confirmed:true})
-    if(!s) p.go('daily',next.id)
+    if(p.id!==next.id)p.go('daily',next.id)
   }
   return <>
-    <div className="lyp-qhead">{art('daily')}<h2>{title}</h2>
+    <VisitScene view="daily"/>
+    <div className="lyp-qhead daily-heading"><h2>{title}</h2>
       {!s&&<button className="lyp-text" onClick={()=>{feedback('paper');setChoice('');setIndex((index+1)%questions.length)}}><RefreshCw size={14}/> 换一题</button>}
     </div>
-    <div className="lyp-opts" key={index} aria-label="选择答案">
-      {options.map((op,i)=><button type="button" key={op} aria-pressed={op===choice} onClick={()=>{setChoice(op);feedback('touch')}}>
-        <span>{'壹贰叁'[i]}</span>{op}{op===choice&&<Check size={18}/>}
-      </button>)}
+    <div className="daily-deck" key={title}>
+      <ChoiceDeck label="选择答案" value={choice} onSelect={setChoice}
+        options={options.map((text,i)=>({id:text,title:shortPicks[group]?.[i]||text,
+         text,art:pickArt[group]?.[i]}))}/>
     </div>
     <p className="lyp-hint"><LockKeyhole size={14}/>双方确认后才能翻开答案。{!s&&'确认即发起同题邀请。'}</p>
     <div className="actions">
@@ -243,6 +269,7 @@ function Daily(p:Active & {inList?:boolean}){
   const show=both(s)&&!!s.revealed
   return <Panel title="桥边抽题" sub={me.confirmed?s.title:names[s.author]+' 邀你回答一道日常题。'} back={()=>go(p.inList?'home':'daily')}>
     <div className="lypair">
+      {me.confirmed&&<VisitScene view="daily" lit={show}/>}
       {!me.confirmed?<Question {...p}/>:!both(s)?<ShowMine {...p}/>:<Views p={p}/>}
       {show&&<>
         {!me.reason?.shared && (adding?<Draft p={p} field="reasonDraft" label="我这样选，是因为…" placeholder="写一句你愿意告诉对方的原因" onSend={v=>{update(p,{reason:piece(v,'原因'),reasonDraft:''});setAdding(false)}}/>:
@@ -407,6 +434,7 @@ function TeaTable(p:Active){
   const {story:s,role}=p
   const lantern=!!s.turns[s.author].item, cup=!!s.turns[other(s.author)].item
   const done=lantern&&cup, placed=!!s.turns[role].item, item=role===s.author?'桥灯':'茶盏'
+  const waiting=lantern?'添一盏茶':'放一盏灯'
   const wasLit=useRef(done)
   useEffect(()=>{
    if(done&&!wasLit.current)feedback('lit')
@@ -419,10 +447,10 @@ function TeaTable(p:Active){
    p.toast(cup||lantern?'灯火亮了，茶也暖了':'已放好，等另一人来添一件')
   }
   return <section className={'lyp-table'+(done?' is-lit':'')}>
-    <Keepsake lantern={lantern} cup={cup} time={s.time} mine={item} put={placed?undefined:place} promise={s.promise?.accepted?s.promise.text:undefined}/>
+    <Keepsake key={s.id} lantern={lantern} cup={cup} time={s.time} mine={item} put={placed?undefined:place} promise={s.promise?.accepted?s.promise.text:undefined}/>
     <div className="lyp-scenery" aria-live="polite">
       <div><h3>灯下小桌</h3>
-       <p>{done?'一灯，一盏，恰好两个人。':placed?'已放好'+item+'，等'+names[other(role)]+'添一件。':cup||lantern?'还差一件，茶就暖了。':'一人放一件，点亮这方小景。'}</p>
+       <p>{done?names[s.author]+'和'+names[other(s.author)]+'，一灯一茶，坐在一起。':placed?'已放好'+item+'，等'+names[other(role)]+waiting+'。':cup||lantern?names[other(role)]+'已放好'+(cup?'茶盏':'桥灯')+'，等你'+waiting+'。':'你放'+item+'，谁先来都好。也可以下次再来。'}</p>
       </div>
       {done?<span className="lyp-finished"><Flame size={16}/>两人已点亮</span>:placed?<Switch {...p}/>:<button className="btn primary" onClick={place}>放上{item}</button>}
     </div>

@@ -95,14 +95,14 @@ function mirrored(t:number,strength:number,offset:number,sway:number){
  return '<g clip-path="url(#sl-water)" data-lamp-reflection="">'+group('',reflected,strength)+'</g>'
 }
 
-export function lantern(t:number,bridge:boolean){
+export function lantern(t:number,bridge:boolean,hung=1){
  const k=ease((t-.60)/.81)
  const elapsed=Math.max(0,t-.27)
  // The body and the silk threads below it have different inertia.
- const angle=6.6*exp(-1.35*elapsed)*sin(6.2*elapsed)+.65*sin(1.24*t)
+ const angle=(6.6*exp(-1.35*elapsed)*sin(6.2*elapsed)+.65*sin(1.24*t))*hung
  const following=12*exp(-.9*elapsed)*sin(6.2*elapsed-1.1)+2.2*sin(1.8*t-.6)
- const scale=bridge?1:.356
- const y=bridge?178:68
+ const scale=bridge?.61+.39*hung:.356
+ const y=bridge?66+112*hung:68
  const shift=-sin(angle*PI/180)*74*scale
  const flicker=.955+.027*sin(6.7*t)+.016*sin(11.3*t)
  const intensity=k*flicker

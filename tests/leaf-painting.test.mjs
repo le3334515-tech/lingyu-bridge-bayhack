@@ -14,7 +14,7 @@ const scenes=[
 async function openBook(t,file,route){
  const vc=new VirtualConsole(),errors=[]
  vc.on('jsdomError',e=>errors.push(e.message))
- const dom=new JSDOM(readFileSync('release/'+file+'.html','utf8'),{
+ const dom=new JSDOM(readFileSync((process.env.LINGYU_OUTPUT||'release')+'/'+file+'.html','utf8'),{
   url:'file:///book.html#'+route,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,
   beforeParse(w){w.scrollTo=()=>{}}
  })

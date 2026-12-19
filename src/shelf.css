@@ -1,0 +1,20 @@
+.music-shelf{margin:12px 0;padding:clamp(10px,2.6vw,22px);border:1px solid #90522438;border-radius:8px;background:#f9eddb}
+.music-shelf button{min-height:42px}
+.score-current,.score-list>div,.score-buttons,.score-manage{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.score-current{padding-bottom:10px;flex-wrap:wrap}
+.score-current>div:first-child{min-width:0;flex:1 1 115px}
+.score-current h2{font:normal clamp(21px,2vw,30px)/1.45 var(--brush);margin:1px 0;overflow-wrap:anywhere}
+.score-current small,.music-shelf>small{font-size:14px;color:#73452c}
+.score-current small{display:flex;align-items:center;gap:6px}
+.score-buttons button{display:grid;place-items:center;width:40px;min-height:40px;border-radius:50%;color:#722d1c}
+.score-buttons button:nth-child(2){background:#95341f;color:#fff6dc}
+.score-list{max-height:38vh;overflow:auto}
+.score-list>div{border-top:1px solid #9f7b4d44}
+.score-list button:first-child{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;font:17px/1.5 var(--serif);padding:6px 0}
+.score-list button:first-child span{overflow-wrap:anywhere}
+.score-list button:first-child small{white-space:nowrap;color:#76523b;font:14px/1.4 var(--serif)}
+.score-list button[aria-pressed=true]{color:#9f2b14;font-weight:bold}
+.score-list button:last-child{width:46px;color:#903321;font-size:15px}
+.score-manage{justify-content:flex-start;flex-wrap:wrap;margin:12px 0 7px}
+@media(max-width:370px){.score-buttons{gap:0}.score-current>div:first-child{flex-basis:94px}}
+

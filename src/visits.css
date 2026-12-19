@@ -40,3 +40,25 @@
 .visit-reply p,.visit-echo{font:500 20px/1.7 var(--serif);white-space:pre-wrap}.visit-echo{color:#853224}
 @media(max-width:640px){.places,.place-options{gap:10px}.places button>span{display:block;font-size:13px;padding:10px}.places button>span b{display:block;font-size:25px;line-height:1.5}.places button>span svg{display:none}.place-options button{padding:10px 5px;min-height:49px;font-size:16px}.visit-row,.visit-row>span{gap:9px;font-size:14px}.visit-row>span:first-of-type{display:block}.visit-row small{display:block;font-size:12px}.visit-row .visit-pic{width:66px}.visit-replies{grid-template-columns:1fr;gap:8px}.around .btn{font-size:14px;padding-inline:10px}}
 
+
+.garden-play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.garden-play button{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:4px 10px;color:#632b1a;padding:17px 20px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(95deg,#fff4da 20%,#fff4dacc 55%,#fff4da22),url(/art/guide-daily.webp) center/cover}
+.garden-play button+button{background-image:linear-gradient(95deg,#fff4da 20%,#fff4dacc 55%,#fff4da22),url(/art/guide-together.webp)}
+.garden-play b{font:400 32px/1.15 var(--brush);letter-spacing:.08em}
+.garden-play span{font-size:15px;line-height:1.6}
+.garden-play svg{grid-column:2;grid-row:1/3;background:#fff2d4;border-radius:50%;color:#883522}
+.garden-play button:hover{border-color:var(--red)}
+.visit .choice-deck,.game .choice-deck{margin:0}
+.visit .choice-deck:has(>.choice-face:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.visit-list .place-4{background:url(/art/guide-daily.webp) center/cover}
+.game-past summary{cursor:pointer;padding-block:14px;color:#823c27}
+.game .visit-reply em{font-style:normal;font-size:15px;color:#8a3824}
+.game-finish{display:grid;gap:16px}
+:root[data-motion=quiet] .game-finish .visit-reply{animation:none}
+.game-finish .visit-reply{animation:visit-turn .5s ease-out backwards;transform-origin:center}
+@keyframes visit-turn{0%{transform:perspective(720px) rotateY(92deg);opacity:0}to{transform:perspective(720px) rotateY(0);opacity:1}}
+@media(max-width:620px){
+ .garden-play{gap:10px}.garden-play button{padding:12px;gap:5px 1px}.garden-play b{font-size:25px;letter-spacing:.035em}
+ .garden-play span{font-size:13px;grid-column:1/-1}.garden-play svg{grid-row:1}
+ .visit .choice-deck:has(>.choice-face:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

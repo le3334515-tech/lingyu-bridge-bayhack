@@ -35,7 +35,7 @@ function arrivals(data:State){
  }
  for(const v of data.visits){
   const name=places.find(p=>p.id===v.kind)?.title
-  if(v.from===peer&&!v.finished&&!v.response)add('对方邀你'+name,'visits',v.id,'come')
+  if(v.from===peer&&!v.finished&&!v.response&&!(v.kind==='jade'&&v.opened))add('对方邀你'+name,'visits',v.id,'come')
   if(v.from===me.role&&v.response)add(name+'有了回应','visits',v.id,'response')
   if(v.from===peer&&v.kind==='boat'&&v.finished)add('对方已经回到桥边','visits',v.id,'back')
  }

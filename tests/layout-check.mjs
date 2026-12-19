@@ -313,6 +313,21 @@ async function review(engine,kind){
     assert.equal(await find('textarea').inputValue(),'我有点在意今天的事。')
    }
   }
+  await page.setViewportSize({width:390,height:844})
+  await route('visits/game')
+  await click('.choice-face')
+  await find('.choice-overlay[open]').waitFor()
+  await shot('game-card',false)
+  await click('.choice-overlay .choice-dismiss')
+  assert.equal(await page.locator('.choice-face[aria-pressed=true]').count(),0)
+  await click('.choice-face')
+  await press('选这张')
+  assert.equal(await page.locator('.choice-face[aria-pressed=true]').count(),1)
+  await route('home')
+  await click('.first-names button')
+  await find('.named-dialog[open]').waitFor()
+  await shot('nickname',false)
+  await click('.named-dialog .btn.ghost')
   await page.setViewportSize({width:844,height:390})
   await page.emulateMedia({reducedMotion:'no-preference'})
   await route('scroll')
@@ -332,6 +347,7 @@ async function review(engine,kind){
    return {issues,screen:[innerWidth,innerHeight],lines:0}
   }
   await find('.drop-action').waitFor({timeout:22000})
+  await find('.drop-action').focus() // Retain explicit aim until all shoreline viewports have been checked.
   for(const [w,h] of dims){
    await page.setViewportSize({width:w,height:h})
    await settle()

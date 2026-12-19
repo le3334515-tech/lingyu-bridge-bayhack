@@ -14,9 +14,10 @@ const license=[read('art/font-OFL.txt'),readFileSync('licenses/NotoSerifSC-OFL.t
 if (js.includes('import.meta') || js.includes('</script>')) throw new Error('Unexpected script syntax')
 const html=doc.replace(/<link rel="(?:manifest|apple-touch-icon)".*?>/g,'').replace(/<script type="module".*?<\/script>/,'').replace(/<link rel="stylesheet".+?>/,'').replace('./mark.svg',files['./mark.svg'])
 const inject= '<!-- '+license+' -->\n<script>window.lingyuMedia='+JSON.stringify(files)+';const paper=document.createElement("style");paper.textContent='+JSON.stringify(css)+'.replace(/\\.\\.\\/art\\/[a-z0-9-]+\\.[a-z0-9]+/g,ref=>window.lingyuMedia[ref.slice(1)]);document.head.appendChild(paper)</script>'
-mkdirSync('release',{recursive:true})
+const output=process.env.LINGYU_OUTPUT||'release'
+mkdirSync(output,{recursive:true})
 for(const [name,demo] of [['灵语桥',false],['桃花共读',true]]){
  const script=(demo?'if(!location.hash)location.hash="scroll";':'')+js
- writeFileSync('release/'+name+'.html',html.replace('</head>',()=>inject+'</head>').replace('</body>',()=>'<script>'+script+'</script></body>'))
+ writeFileSync(output+'/'+name+'.html',html.replace('</head>',()=>inject+'</head>').replace('</body>',()=>'<script>'+script+'</script></body>'))
 }
 

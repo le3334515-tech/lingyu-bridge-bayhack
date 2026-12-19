@@ -62,7 +62,7 @@ export default function Voice({text,write,max=260,label}:Input){
  const canRun=!!live.service?.voice&&(!live.service.external||!!live.member)
  const supported=!!(window.isSecureContext&&typeof navigator.mediaDevices?.getUserMedia==='function'&&typeof window.MediaRecorder==='function')
  // A private session never silently switches to a browser's network recognizer.
- const canHear=!!(Engine&&window.isSecureContext&&(local||publicVisit))
+ const canHear=!!(Engine&&window.isSecureContext&&(local||publicVisit||location.protocol==='file:'))
  const hint=canRun?(live.service?.external?'录音经隧道传到园子主机转写':'录音交给园子主机转写')
   :local?'本机听写':canHear?'浏览器听写可能联网':'可用键盘听写'
  const closer=useRef(close)

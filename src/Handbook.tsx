@@ -1,3 +1,4 @@
+import {GardenMap} from './GardenMap'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeft,BookOpenText,Check,CheckCheck,ChevronDown,ChevronRight,Feather,HelpCircle,List,LockKeyhole,RotateCcw,Search,X} from 'lucide-react'
 import type {Go,Page} from './shared'
@@ -52,7 +53,6 @@ export default function Handbook({go,start,back}:{
   Number(b.title.includes(query.trim()))-Number(a.title.includes(query.trim())))
  const searchingNow=searching(query)
  const practiced=read.includes('practice')
- const similar=(key:string)=>topics.find(c=>c.key===key)!
  const next=topics[(index+1)%topics.length]
  function open(id:string){
   feedback('paper');expand(false);search('')
@@ -149,20 +149,14 @@ export default function Handbook({go,start,back}:{
      </div>
     </header>
     <div className="hb-body">
-     {first&&<h3>你现在想做什么？</h3>}
-     <ol className={'hb-steps'+(first?' hb-paths':'')}>
-      {chapter.steps.map(([title,text],i)=>{
-       const words=<>
-        <strong><span className="hb-step-mark" aria-hidden="true">{['一','二','三','四'][i]}</span>{title}{first&&<ChevronRight size={17}/>}</strong>
-        <span className="hb-word">{text}</span>
-       </>
-       return <li key={title}>{first?<a {...link(['solo','cards','daily'][i])}>{words}</a>:words}</li>
-      })}
+     {first&&<GardenMap go={go} member={!!member}/>}
+     {!first&&<><ol className="hb-steps">
+      {chapter.steps.map(([title,text],i)=><li key={title}>
+       <strong><span className="hb-step-mark" aria-hidden="true">{['一','二','三','四'][i]}</span>{title}</strong>
+       <span className="hb-word">{text}</span>
+      </li>)}
      </ol>
-     <div className="hb-aside"><LockKeyhole size={16}/><p>{chapter.aside}</p></div>
-     {first&&<div className="hb-index">
-      {['together','voice','sharing','lights','profile','memory','visits'].map(id=><a key={id} {...link(id)}>{similar(id).title}</a>)}
-     </div>}
+     <div className="hb-aside"><LockKeyhole size={16}/><p>{chapter.aside}</p></div></>}
      <section className="hb-faq" aria-label="常见问题">
       <h3><HelpCircle size={19}/>常见问题</h3>
       {chapter.faq.map(([q,a])=><details key={q}><summary>{q}<ChevronDown size={17}/></summary><p>{a}</p></details>)}

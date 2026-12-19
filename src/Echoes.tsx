@@ -31,8 +31,8 @@ export function useEchoes({role,stories}:Props){
  for(const p of album)if(!p.entries[role])add(who+'给相册添了一页',p.title,'album',p.id,p.entries[partner]?.updated||0,2)
  for(const v of getVisits()){
   const place=places.find(p=>p.id===v.kind)!
-  if(v.from===partner&&!v.response&&!v.finished)add(who+'邀你'+place.title,place.tag,'visits',v.id,v.time,1)
-  if(v.from===role&&v.response)add(place.title+'有了回应',who+'回了一句话','visits',v.id,v.time,3)
+  if(v.from===partner&&!v.response&&!v.finished&&!(v.kind==='jade'&&v.opened))add(who+'邀你'+place.title,place.tag,'visits',v.id,v.time,1)
+  if(v.from===role&&v.response)add(place.title+'有了回应',v.kind==='game'?'两张心意牌已翻开':who+'回了一句话','visits',v.id,v.time,3)
   if(v.kind==='boat'&&v.finished&&v.from===partner)add(who+'回来了','可以继续上次的共读','visits',v.id,v.time,2)
  }
  const visitor=live()

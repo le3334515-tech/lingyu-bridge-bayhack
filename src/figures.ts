@@ -2,7 +2,7 @@ import {clamp,ease,mix,n,p,path,line,n3,group,at,oval,repeat,gradient} from './i
 const {sin,cos,PI,min,max,abs}=Math
 const hair='#231c1c',skin='#fff0d5',gold='#dfaf67'
 type XY=[number,number]
-export type Pose={t:number;x:number;y:number;scale:number;girl:boolean;pace:number;bend:number;reach:number;wind:number;bow:number;mode:'walk'|'stone'|'listen'|'root'|'light';release:number;alpha?:number}
+export type Pose={t:number;x:number;y:number;scale:number;girl:boolean;pace:number;bend:number;reach:number;wind:number;bow:number;mode:'walk'|'stone'|'listen'|'root'|'light'|'sit';release:number;alpha?:number;hold?:XY;leanIn?:number}
 export function stoneWrist(t:number):XY{
  const lift=ease((t+.73)/.62),coil=ease(t/.105),fly=ease((t-.085)/.184),rest=ease((t-.29)/.53)
  return [129+12*lift-24*coil+58*fly-8*rest,-8-95*lift-9*coil-21*fly+32*rest]
@@ -124,11 +124,11 @@ function shoes(foot:number,lift:number,girl:boolean){
   path('M-18 -12L11 -13Q15 -10 29 -10L35 -14Q37 0 21 0L-18 0Z',girl?'#6b2622':'#251d1c')+
   line('M-17 1H21Q33 1 35 -8','#dcbb89',1.7))
 }
-function robe(step:number,wind:number){
+function robe(step:number,wind:number,q=0){
  const b=-88+18*wind-18*step,f=59+step*17
  const hem='M'+p(b-9,-15)+' Q'+p(b+27,-5)+' -45 -8C-4 -12 3 6 30 -7Q'+p(f,-15)+' '+p(f+12,-10)
  const body=hem+'C'+p(f-14,-38)+' 42 -145 39 -223L-32 -224C-40 -156 -43 -49 '+p(b-9,-15)+'Z'
- return path(body,'url(#sl-silk)',edge)+
+ const long=path(body,'url(#sl-silk)',edge)+
   group('translate(0 -4)',line(hem,slate,3.5,.94))+
   group('translate(0 -9)',line(hem,gold,1.25))+
   path('M-31 -221C-37 -161 -35 -46 '+p(b+10,-16)+'Q-32 -29 -23 -90L-10 -217Z','#b5a78f','opacity=".58"')+
@@ -138,6 +138,16 @@ function robe(step:number,wind:number){
   line('M10 -218Q10 -77 -9 -17M-11 -197Q-14 -94 -24 -65','#f9edce',1.5)+
   path('M-38 -219C-39 -151 -76 -47 '+p(b-29,-27)+'Q'+p(b+27,-6)+' -44 -32Q-22 -85 -19 -219Z','url(#sl-pearl)',edge)+
   line('M-27 -204Q-35 -63 -50 -32Q-63 -21 '+p(b-15,-28),'#a48554',1.35)
+ if(!q)return long
+ // His forward knee lifts inside the robe. Keep the back folds planted on the terrace.
+ const hemline='M-102 -12C-74 -19 -38 5 2 -5S85 -4 146 -9'
+ const knee='M-38 -94C-68 -37 -36 -30 -102 -12Q-75 -9 -31 -3Q44 -12 146 -9Q123 -23 116 -66C112 -108 92 -119 57 -102L15 -84Z'
+ const pooled=path(knee,'url(#sl-silk)',edge)+
+  path('M-26 -80C-23 -41 55 -98 83 -99Q44 -91 14 -67C-32 -32 -3 -27 -69 -16Z','#ceb48e')+
+  path('M45 -60Q94 -135 110 -65Q95 -109 45 -60M-29 -11Q31 -20 72 -64C51 -26 7 -9 -29 -11','#fff3d8')+
+  line('M-20 -65C34 -67 71 -121 102 -93M24 -13Q86 -35 101 -77M-15 -13Q34 -42 43 -55','#9d794e',1.4,.79,thin)+
+  line(hemline,slate,4)+line(hemline,gold,1,.88,'transform="translate(0 -5)"')
+ return group('scale(1 '+n3(1-q*.56)+')',long,1-ease((q-.58)/.42))+group('',pooled,ease((q-.38)/.52))
 }
 function palm(x:number,y:number,angle:number,closed:number,up=false){
  const c=closed*6
@@ -215,26 +225,26 @@ function foldedSleeve(step:number,wind:number){
   line('M-52 6Q-41 -5 -23 -5',gold,1.1)
  return group('rotate('+n(sway*.46)+' -35 0)',hand+cloth)
 }
-export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release,alpha=1}:Pose){
+export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release,alpha=1,hold,leanIn=0}:Pose){
  const lighting=mode==='light',letter=mode==='root',stone=mode==='stone'
  const hip=-208+127*q
  const dy=abs(pace)*3, lean=girl?3+18*q+bow*4:1+bow*4
- const shoulder:XY=girl?[5+35*q+bow*6,hip-91+7*q]:[9+bow*6,-300]
+ const shoulder:XY=girl?[5+35*q+bow*6,hip-91+7*q]:[9+bow*6+14*q,hip-92]
  const [sx,sy]=shoulder
  const face:XY=[sx+(girl?7+q*10:6)+bow*7,sy-(girl?45:49)+6*q]
  const profile=portrait(girl,(girl?4+12*q:8)+bow*(girl?17:13),wind,q)
  const neck=path('M'+p(face[0]-(girl?13:16),face[1]+3)+'Q'+p(face[0]-7,face[1]+28)+' '+p(sx-14,sy+1)+'L'+p(sx+10,sy+17)+'L'+p(sx+17,sy-7)+'Q'+p(sx+12,sy-13)+' '+p(face[0]+8,face[1]+11)+'Z',skin)+
   wash('M'+p(face[0]-11,face[1]+10)+'l17 9 -6 7Z','#bb7e53',.32)
  const walk:XY=[54+10*q+12*pace,sy+81+9*pace]
- const end:XY=stone?stoneWrist(t):lighting?(girl?[174,-251]:[174,-344]):letter?[120,-137]:[78,sy+57]
+ const end:XY=hold??(stone?stoneWrist(t):lighting?(girl?[174,-251]:[174,-344]):letter?[120,-137]:[78,sy+57])
  const wrist:XY=[mix(walk[0],end[0],reach),mix(walk[1],end[1],reach)]
  const backHand:XY=letter?[88,-134]:[sx+49-pace*3,sy+73]
  const farSleeve=girl?group(at(sx,sy),path('M6 9Q23 2 28 18Q32 50 52 71L38 94L17 89L5 36Z','url(#sl-petal)',edge))+palm(...backHand,letter?-5:6,.55):
   group(at(sx,sy),!lighting?path('M23 2Q40 9 50 55Q70 64 73 76Q80 102 69 146Q67 160 17 134L20 92Z','url(#sl-pearl)',edge)+line('M66 74Q61 84 69 138M50 66L47 101','#8e714c',1,.63):path('M27 12Q66 20 56 83L48 128L27 133L21 85Z','url(#sl-silk)',edge)+
    line('M45 37Q53 66 46 84','#ac8250',1.1,.6))
- const front=girl||lighting?sleeve([sx-(girl?8:30),sy+6],wrist,stone?stoneAngle(t):lighting?(girl?-8:27):letter?-62:-13,
-  stone?1-release:letter?.35:.52,girl,q,wind,lighting&&girl||letter):group(at(sx,sy),foldedSleeve(pace,wind))
- const drape=girl?train(hip,q,pace,wind):robe(pace,wind)
+ const front=girl||lighting||mode==='sit'?sleeve([sx-(girl?8:30),sy+6],wrist,stone?stoneAngle(t):lighting?-8:letter?-62*release:-13,
+  stone?1-release:letter?.35:.52,girl,q,wind,lighting||letter):group(at(sx,sy),foldedSleeve(pace,wind))
+ const drape=girl?train(hip,q,pace,wind):robe(pace,wind,q)
  const legs=shoes(-18-29*pace,max(0,-pace*8),girl)+shoes(22+28*pace,max(0,pace*8),girl)
  const scarf=girl?ties(hip,q,wind):''
  const details=girl?group(at(sx,sy,1,lean),path('M-8 -9C-56 -2 -19 69 -48 100C-19 95 -50 26 4 6Z','url(#sl-pearl)',edge)+line('M-22 5Q-26 19 -30 44','#dc8755',.94,.7)):stamp('jade',sx+29,sy+93,1,4+wind*4+pace*5)
@@ -243,6 +253,7 @@ export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release
   const h=47*release
   note=group(at(100,-132,1,10),path('M-19 2L22 1L23 -'+h+'L-17 -'+(h+3)+'Z','#f5dcac',edge)+line('M-15 -4L-14 -'+max(4,h-3),gold,1))
  }
- const layers=scarf+legs+drape+group(at(...face),profile.back)+farSleeve+neck+lapel(girl,shoulder,lean)+details+note+front+group(at(...face),profile.face)
+ const upper=group(at(...face),profile.back)+farSleeve+neck+lapel(girl,shoulder,lean)+details+note+front+group(at(...face),profile.face)
+ const layers=scarf+legs+drape+(leanIn?group('rotate('+n(leanIn)+' 0 '+hip+')',upper):upper)
  return group('translate('+p(x,y+dy)+') scale('+n3(girl?scale:-scale)+' '+n3(scale)+')',layers,alpha)
 }

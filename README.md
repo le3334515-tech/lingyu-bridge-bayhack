@@ -1,6 +1,6 @@
 # 灵语桥
 
-BayHack 参赛开源版　·　[v1.1.1](./VERSION.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.2.0](./VERSION.md)　·　[开发溯源与原始提交](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **先读懂自己，再读懂彼此。**
 
@@ -14,7 +14,7 @@ BayHack 参赛开源版　·　[v1.1.1](./VERSION.md)　·　[MIT License](./LIC
 
 ## 一部手机，走完一次桃花共读
 
-第一次可以打开[引导练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)，用「周五改约」的示例，自己扮演小满和云舟。练习不发出邀请，退出后清空练习文字。想看完整开场，点「入画共读」，等小满拾起石子，轻点水面。
+第一次可以打开[引导练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)，用「周五改约」的示例，自己扮演小满和云舟。练习不发出邀请，退出后清空练习文字。想看完整开场，点「入画共读」，两人走近水边，小满拾石后自动投向水面。你也可以在她停顿时轻点或拖动，自己选一个落点。
 
 | 画牌 | 试着做一件事 |
 | --- | --- |
@@ -26,6 +26,14 @@ BayHack 参赛开源版　·　[v1.1.1](./VERSION.md)　·　[MIT License](./LIC
 | [入画 · 轻点水面](./release/入画-投石.jpg) | [结灯 · 桥灯映水](./release/灵语桥-桃花灯.png) |
 | --- | --- |
 | ![横屏投石界面](./release/入画-投石.jpg) | ![结灯完成页](./release/结灯-练习完成.jpg) |
+
+## 从游园图出发
+
+- 首页可以给两人取昵称或先跳过。进入「新手指南」，在游园图上选观心、桃花共读或一起玩。
+- [一起玩](https://le3334515-tech.github.io/lingyu-bridge/#visits/game)里先选自己的心意牌，再猜对方会选什么。翻开只供阅读，「选这张」可更换，确认后才算完成。两人都完成才能揭晓。
+- 打开旧桥灯，一人放灯，另一人添茶。次序由你们决定。只放了一件也能下次再续。
+- [声音与动效](https://le3334515-tech.github.io/lingyu-bridge/#settings)提供三首原创配乐、试听与本机导入。手动选曲，换页不切歌。导入的音频不上传。
+- 「观心」可以只写一件事，也可以逐步整理。「自卷」从本人确认的记录提出待核对的观察。心理学、社会学、荣格八维和 MBTI 是反思的角度，不给你或伴侣定型。联网分析须自建服务并配置，公开演示和单文件默认使用本地提示。
 
 ## 选择体验方式
 
@@ -63,6 +71,18 @@ npm run start:local
 | Qwen3-4B 辅助整理开场白 | `node scripts/models.mjs --guide` |
 | 下载并校验两项 | `npm run setup:models` |
 | 离线检查两项文件 | `node scripts/models.mjs --verify` |
+
+### 可选的联网视角分析
+
+仅在你管理的主机上设置下列三个环境变量，随后重启服务。选择兼容 Chat Completions 的 HTTPS 服务。使用前先确认服务的数据处理方式，不要将密钥写入前端、提交到 Git 或放进离线网页。
+
+| 环境变量 | 配置内容 |
+| --- | --- |
+| `LINGYU_LLM_URL` | 提供商给出的 HTTPS 完整 chat/completions 地址 |
+| `LINGYU_LLM_MODEL` | 要调用的模型名称 |
+| `LINGYU_LLM_KEY` | 主机端的 API 密钥 |
+
+本人逐次选择要发送的文字，预览服务域名和原文并同意后才发出请求。缺少配置时依然能使用本地示例。公开验收使用模拟响应校验上传边界，不含可用的云模型账户。
 
 ## 哪些内容会被看见
 

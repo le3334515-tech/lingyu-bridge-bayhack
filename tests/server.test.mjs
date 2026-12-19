@@ -101,7 +101,8 @@ test('信笺封藏，回复与撤回，单侧相册编辑，重试不重复投�
  const {a,b}=await room(t)
  const id=eventId()
  const ticket=eventId()
- await a.update({op:'draft',key:'new',value:{note:'没写完的草稿'}})
+ await a.update({op:'draft',key:'new',value:{note:'没写完的草稿',greeting:'给你'}})
+ assert.equal(a.state.drafts.new.greeting,'给你')
  const mail={op:'letter',id,note:'春风吹过松林',card:'赠玉'}
  await a.change(mail,200,ticket);await a.change(mail,200,ticket)
  assert.equal(a.state.mail.length,1)
@@ -109,6 +110,8 @@ test('信笺封藏，回复与撤回，单侧相册编辑，重试不重复投�
  await b.change({op:'letter',id:eventId(),reply:id,note:'收到'},409)
  await b.change({op:'open',id})
  assert.equal(b.state.mail[0].note,'春风吹过松林')
+ assert.equal(b.state.mail[0].signedBy,'满')
+ assert.ok(b.state.mail[0].openedAt>=b.state.mail[0].sent)
  await b.change({op:'letter',id:eventId(),reply:id,note:'收到'})
  await b.change({op:'recall',id},409)
  await a.change({op:'recall',id})
@@ -159,3 +162,19 @@ test('重启服务后仍能登录，取回原有自卷和共享活动',async t=>
  assert.equal(a.state.member,null)
 })
 
+
+test('花亭游戏邀请只投递题目，双方确认后保留同一局答案与猜测',async t=>{
+ const {a,b}=await room(t)
+ const id=eventId()
+ const play=(user,action,data={},status=200)=>user.change({op:'visit',event:{id,action,kind:'game',round:0,...data}},status)
+ await play(a,'start',{option:1},409)
+ await play(a,'start',{option:1,guess:2})
+ const {visits:[question]}=await b.sync()
+ assert.deepEqual(Object.keys(question).sort(),['from','id','kind','round','time'])
+ await play(b,'respond',{option:3,guess:1},409)
+ await play(b,'respond',{option:2,guess:1})
+ const game=(await a.sync()).visits[0]
+ assert.deepEqual([game.option,game.guess,game.other,game.otherGuess],[1,2,2,1])
+ assert.deepEqual(game,b.state.visits[0])
+ await play(b,'unreply',{},409)
+})

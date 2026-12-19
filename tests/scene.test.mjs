@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {motion,pebble,waterPoint,finale,impact,definitions} from '../src/scene.ts'
 import {Resvg} from '@resvg/resvg-js'
+import {tableFrame,tableDefs,tableScope,restingTime} from '../src/tableScene.ts'
 const norm=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
 test('投石在释放点连续，触水位置与落点一致，近岸、远岸与画外按水域收束',()=>{
  for(const [x,y] of [[26,713],[330,458],[400,582],[675,552],[890,419],[1490,505],[1635,745]]){
@@ -21,7 +22,7 @@ test('投石在释放点连续，触水位置与落点一致，近岸、远岸�
  assert.ok(waterPoint(1540,208).y>=459)
  assert.equal(waterPoint(75,885).y,764)
 })
-test('四幕关键姿势和无人片尾均能栅格化，连续时间内没有无效坐标',()=>{
+test('四幕与双人结灯片尾都能栅格化，连续时间内没有无效坐标',()=>{
  const frames=[
   ...[-4.05,-2.5,-1.22,-.73,0,.31,.66,.96].map(t=>motion(0,t,t+4.05)),
   motion(1,1.2),motion(2,.95),motion(3,1.35),finale(3.3)
@@ -33,7 +34,7 @@ test('四幕关键姿势和无人片尾均能栅格化，连续时间内没有�
   assert.equal(rendered.width,418)
   assert.ok(rendered.pixels.some(v=>v>0))
  }
- assert.doesNotMatch(finale(3.3),/url\(#sl-(?:red|ivory|sleeve)\)/)
+ assert.match(finale(3.3),/data-bridge-pair/)
 })
 
 test('两人发饰分别对应入画和结灯，灯穗、灯罩与倒影独立运动',()=>{
@@ -48,7 +49,7 @@ test('两人发饰分别对应入画和结灯，灯穗、灯罩与倒影独立�
  const first=finale(.2),dawn=finale(1.35),last=finale(3.3)
  assert.doesNotMatch(first,/data-lamp-reflection/)
  assert.match(dawn,/data-lamp-reflection/)
- assert.doesNotMatch(last,/data-scene-face/)
+ assert.equal((last.match(/data-scene-face/g)||[]).length,2)
  const cord=svg=>svg.match(/href="#ly-fringe" transform="([^"]+)"/)?.[1]
  assert.ok(cord(dawn))
  // A pendulum can return to the same angle. Sample its full travel.
@@ -58,5 +59,27 @@ test('两人发饰分别对应入画和结灯，灯穗、灯罩与倒影独立�
   for(const m of (definitions+frame).matchAll(/(?:href="#|url\(#)([\w-]+)/g)){
    assert.ok(ids.includes(m[1]),'missing paint '+m[1])
   }
+ }
+})
+test('小桌可先放灯或先添茶，两种顺序都收在同一幅依偎画面，画笺中的纹样独立',()=>{
+ const settled=tableFrame(3)
+ assert.match(settled,/data-terrace="together"/)
+ for(const first of [1,2]){
+  assert.equal(tableFrame(3,restingTime,first),settled)
+  assert.match(tableFrame(first),first===1?/data-tea-lamp/:/data-tea-cup/)
+  assert.doesNotMatch(tableFrame(first),first===1?/data-tea-cup/:/data-tea-lamp/)
+  assert.match(tableFrame(3,1,first),/data-terrace="meeting"/)
+ }
+ for(const [index,frame] of [tableFrame(0),tableFrame(1),tableFrame(2),tableFrame(3,.98,1),settled,tableFrame(3,restingTime,3,true)].entries()){
+  const prefix='scene-'+index
+  const svg=tableScope(tableDefs+frame,prefix)
+  const ids=[...svg.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
+  assert.equal(ids.length,new Set(ids).size)
+  assert.ok(ids.every(id=>id.startsWith(prefix+'-')))
+  for(const [,ref] of svg.matchAll(/(?:href="#|url\(#)([\w-]+)/g))assert.ok(ids.includes(ref),ref)
+  assert.equal((frame.match(/data-scene-face/g)||[]).length,2)
+  assert.doesNotMatch(svg,/NaN|undefined|Infinity/)
+  const rendered=new Resvg('<svg width="418" height="235" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 836 470">'+svg+'</svg>').render()
+  assert.ok(rendered.pixels.some(v=>v>0))
  }
 })

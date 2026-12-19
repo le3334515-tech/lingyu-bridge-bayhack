@@ -1,7 +1,8 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
 import {Check,Download,Image as Picture,Maximize2,X,Plus} from 'lucide-react'
 import {media} from './media'
 import {definitions,finale} from './scene'
+import {restingTime,tableDefs,tableFrame,tableScope} from './tableScene'
 import {feedback} from './sound'
 import './keepsake.css'
 
@@ -9,17 +10,47 @@ type Table={lantern:boolean;cup:boolean;promise?:string;time:number;put?:()=>voi
 
 function PictureWindow({lantern,cup}:{lantern:boolean;cup:boolean}){
  const state=(cup?2:0)+(lantern?1:0)
- return <div className={'night-window phase-'+state} role="img" aria-label={['桃花窗外，月映小桥','窗边放下一盏朱红灯','窗边放下一只青瓷盏','灯芯亮起，青瓷盏里浮起热气'][state]}>
-  {[0,1,2,3].map(i=><i key={i} className={'lattice view-'+i+(i===state?' seen':'')}/>)}
-  {state===3&&<>
-   <i className="night-flame"/>
+ const key='terrace-'+useId().replace(/[^a-zA-Z0-9_-]/g,'')
+ const last=useRef(state)
+ const art=useRef<SVGSVGElement>(null)
+ const skip=useRef<()=>void>(()=>{})
+ const [moving,setMoving]=useState(false)
+ useLayoutEffect(()=>{
+  const svg=art.current!
+  if(!svg.firstElementChild)svg.innerHTML=tableScope(tableDefs,key)+'<g data-table-frame=""></g>'
+  const layer=svg.lastElementChild!
+  const from=last.current
+  last.current=state
+  const still=()=>document.documentElement.dataset.motion==='quiet'||window.matchMedia?.('(prefers-reduced-motion:reduce)').matches
+  // Reopening a saved light paints the settled pose immediately. Animate only newly added items.
+  const duration=state===3?restingTime:.58
+  const draw=(t:number)=>{layer.innerHTML=tableScope(tableFrame(state,t,from),key)}
+  let token=0,begin=0,painted=0
+  const finish=skip.current=()=>{cancelAnimationFrame(token);draw(restingTime);setMoving(false)}
+  if(!(state&~from)||still()){finish();return}
+  function tick(now:number){
+   if(!begin)begin=now
+   const elapsed=(now-begin)/1000
+   if(elapsed>=duration||still()){finish();return}
+   if(now-painted>=32){draw(elapsed);painted=now}
+   token=requestAnimationFrame(tick)
+  }
+  setMoving(true);draw(0)
+  token=requestAnimationFrame(tick)
+  return ()=>cancelAnimationFrame(token)
+ },[key,state])
+ return <div className={'night-window phase-'+state}>
+  <svg ref={art} viewBox="0 0 836 470" className="night-terrace" role="img"
+   aria-label={['月下隔窗望水，两人分坐左右','桃花灯微亮，放灯的人转身望向对面','青瓷盏里茶气初升，两人隔桌相望','灯火与热茶相伴，两人并肩依偎'][state]}/>
+  {lantern&&<i className="night-flame" aria-hidden="true"/>}
+  {cup&&
    <svg viewBox="0 0 836 470" className="night-heat" aria-hidden="true">
     <g stroke="#fff1cb" strokeWidth="4" fill="none" strokeLinecap="round">
-     <path d="M526 331c-22-25 38-40 2-64s-8-36 10-57"/>
-     <path d="M548 332c40-43-33-33-6-76s-9-33 4-64"/>
+     <path d="M630 355C654 325 606 326 643 285"/>
+     <path d="M650 354C663 333 633 324 657 310"/>
     </g>
-   </svg>
-  </>}
+   </svg>}
+  {moving&&<button type="button" className="skip-terrace" onClick={()=>skip.current()}>跳过动画</button>}
  </div>
 }
 const quoteFont='500 42px LingSong,LingBody,"Songti SC","SimSun",serif'
@@ -38,9 +69,10 @@ const litBridge=()=>definitions+finale(3.3)
 async function page(day:string,inscription:string,bridge:boolean,title:string){
  const img=new Image()
  img.src=media(bridge?'./art/lake.webp':'./art/table.webp')
- const water=bridge?new Image():null
- if(water)water.src='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941">'+litBridge()+'</svg>')
- await Promise.all([img.decode(),water?.decode(),document.fonts?.load(quoteFont,inscription),document.fonts?.load('66px LingBrush',title),document.fonts?.ready])
+ const foreground=new Image()
+ const scene=bridge?litBridge():tableDefs+tableFrame(3,restingTime,3,true)
+ foreground.src='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 '+(bridge?'1672 941':'836 470')+'">'+scene+'</svg>')
+ await Promise.all([img.decode(),foreground.decode(),document.fonts?.load(quoteFont,inscription),document.fonts?.load('66px LingBrush',title),document.fonts?.ready])
  const frame=document.createElement('canvas')
  const c=frame.getContext('2d')
  if(!c)throw Error()
@@ -50,10 +82,9 @@ async function page(day:string,inscription:string,bridge:boolean,title:string){
  const wash=c.createLinearGradient(0,716,0,frame.height)
  wash.addColorStop(0,'#f2dab8');wash.addColorStop(.7,'#fff2d8');wash.addColorStop(1,'#f5e0bd')
  c.fillStyle=wash;c.fillRect(0,0,1280,frame.height)
- if(water){
-  c.drawImage(img,0,0,1280,720)
-  c.drawImage(water,0,0,1280,720)
- }else c.drawImage(img,837,471,834,469,0,0,1280,720)
+ if(bridge)c.drawImage(img,0,0,1280,720)
+ else c.drawImage(img,0,0,836,470,0,0,1280,720)
+ c.drawImage(foreground,0,0,1280,720)
  c.strokeStyle='#c28a52';c.lineWidth=1.4;c.strokeRect(24,24,1232,frame.height-48)
  c.fillStyle='#892a21';c.font='66px LingBrush,"Kaiti SC","KaiTi",serif';c.textAlign='center'
  c.fillText(title,640,814)

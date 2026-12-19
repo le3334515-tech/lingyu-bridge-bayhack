@@ -46,7 +46,7 @@ export function petals(t:number,amount=13){
  })
 }
 export const approachTime=4.05
-export const times=[1.3,1.4,1.15,1.5]
+export const times=[1.3,1.4,1.15,2.15]
 export type Point={x:number;y:number}
 export function waterPoint(x:number,y:number):Point{
  const left=min(1652,max(20,x))
@@ -71,20 +71,22 @@ export function pebble(t:number,point:Point){
  return {x:mix(start.x,point.x,u),y:mix(start.y,point.y,u)-4*u*(1-u)*lift}
 }
 export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},transition=false){
+ if(act===3)return finale(t)
  const intro=act===0
- const coming=act===3?ease((t+.03)/.42):0
  const f=intro?clamp((t+approachTime)/2.05):1
- const bend=intro?ease((t+1.95)/1.08):act===3?0:1
+ const bend=intro?ease((t+1.95)/1.08):1
  const arrive=f<.83?f/ .915:1-((1-f)**2/.3111)
  const beat=sin(PI*5*f)*sin(PI*min(1,f*1.12))
  const wind=sin(clock*2.7)*.6+.34*sin(clock*4)
  const falling=t<0?1-ease((t+1)/.27):ease((t-.08)/.18)
- const reach=act===3?.73+.27*coming:intro?ease((t+1.64)/.86):act===2?.83+.17*ease(t/.58):.8
+ const reach=intro?ease((t+1.64)/.86):act===2?1:.8
  const bow=intro?ease((t+1.6)/.95)*.96-ease((t+.61)/.48)*.48+ease(t/.28)*.25:act===2?ease((t-.28)/.64):act===1?.54-.33*ease(t/.37):.31
- const heroine:Pose={t,x:act===3?747:-83+238*arrive,y:act===3?230:540,scale:act===3?.46:1,girl:true,pace:beat,bend,reach,wind,bow,
-  mode:['stone','listen','root','light'][act] as Pose['mode'],release:act===2?ease((t-.27)/.49):falling}
- const hero:Pose={...heroine,girl:false,x:act===3?930:1748-268*arrive,y:act===3?230:375,scale:act===3?.48:.77,bend:0,bow:act===1?.63*ease(t/.28):.28+.27*ease(t/.76)+wind*.085,pace:-beat,wind:-wind*.64,
-  mode:act===3?'light':'walk',reach:act===3?.74+.26*coming:.48,alpha:act===2?.71:act===0?.96:1}
+ const lift=ease((t-.24)/.52)
+ const heroine:Pose={t,x:-83+238*arrive,y:540,scale:1,girl:true,pace:beat,bend,reach,wind,bow,
+  mode:['stone','listen','root'][act] as Pose['mode'],release:act===2?lift:falling,
+  hold:act===2?[120+34*Math.sin(Math.PI*lift),-38-99*lift]:undefined}
+ const hero:Pose={...heroine,girl:false,x:1748-268*arrive,y:375,scale:.77,bend:0,bow:act===1?.63*ease(t/.28):.28+.27*ease(t/.76)+wind*.085,pace:-beat,wind:-wind*.64,
+  mode:'walk',reach:.48,alpha:act===2?.71:act===0?.96:1}
  let surface=''
  if(act===0){
   const hit=impact(point),ball=pebble(t,point),{x,y}=point
@@ -109,17 +111,44 @@ export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},tra
   surface+=oval(792,538,84,25,'url(#sl-glow)',.42*ease((t-.52)/.35))
  }else if(act===2){
   surface+=ripple(586,566,300,1,'#ffda94',1-ease(t/.43))+under(t)
+  surface+=repeat(6,i=>group(at(302+i*11+(i+1)*14*lift,509+sin(i*12)*14-16*lift,.58+i*.045,50*i+95*lift),
+   path('M-9 2Q-6 -9 10 -3Q7 6 -9 2Z',i%2?'#c94c32':'#f9ab96')))
  }
- const shadow=act!==3?oval(heroine.x,543,123,11,'#6b291f',.2)+oval(hero.x,377,64,6,'#542d14',.3):''
- const rail=act===3?line('M708 194Q836 177 963 192','#37251b',5)+line('M708 213Q836 198 963 212','#68422a',4)+line('M709 179V238M809 174V225M912 175V226','#42271b',5):''
+ const shadow=oval(heroine.x,543,123,11,'#6b291f',.2)+oval(hero.x,377,64,6,'#542d14',.3)
  const appear=transition?1-ease((t-impact(point)-.18)/.5):1
- return surface+group('',shadow+person(heroine)+person(hero),appear)+rail+(act===3?lantern(t,false):'')+petals(clock,act===3?6:14)
+ return surface+group('',shadow+person(heroine)+person(hero),appear)+petals(clock,14)
 }
 
 
-// The final light belongs to the two readers. No figures return after the hand-off.
+// The soles follow the bridge arch. Each palm cradles one side of the
+// shade before the cord catches on the rail; only then can the light spread.
+export function meeting(t:number){
+ const hung=ease((t-.87)/.39),release=ease((t-1.14)/.57)
+ const pair=[true,false].map(girl=>{
+  const u=clamp((t-(girl?0:.04))/.73),walk=ease(u)
+  const distance=97+(1-walk)*(girl?168:158)
+  const pace=sin(PI*5*u)*sin(PI*u)
+  const scale=girl?.454:.462
+  const reach=ease((t-.31)/.4)*(1-.91*release)
+  const bow=.08+.37*walk+.33*hung
+  const pose:Pose={girl,t,x:836+(girl?-1:1)*distance,y:214+.00012*distance**2,scale,
+   pace:girl?pace:-pace,bend:0,bow,reach,mode:'light',release,
+   hold:[143-22*hung,-177+65*hung],leanIn:9*hung-3*release,wind:(girl?1:-1)*sin(3*t)*.36}
+  return person(pose)
+ }).join('')
+ // Trace the original balustrade on the foreground plane, in front of the hems.
+ const crest='M510 213Q854 148 1198 213'
+ const rail=line(crest,'#472819',3.6,.9)+line(crest,'#c28c54',.86,.88,'transform="translate(0 -1.6)"')+
+  line('M510 237Q854 169 1198 237','#402719',2.2)+
+  [610.5,708,805.5,904,1000,1099].map(x=>{
+   const y=180.5+(854-x)**2*.000275
+   return line('M'+p(x,y-5)+'v34','#4c2a18',6)+line('M'+p(x-1.4,y-5)+'v33','#b58858',1.4)+
+    oval(x,y-12,5.5,5.7,'#3b2419')+oval(x-1,y-13,4.3,4,'#764329')+oval(x-2,y-14,2.4,2.3,'#daab6d')
+  }).join('')
+ return '<g data-bridge-pair="">'+pair+rail+'</g>'+lantern(t-.47,true,hung)
+}
 export function finale(t:number){
  const a=ease((t-.54)/1.05)
  const rings=ripple(596,553,300,t,'#ffda94',.85*(1-a))+ripple(997,530,288,t-.12,'#f5b6a4',.85*(1-a))
- return dusk(t)+rings+lantern(t-.12,true)+petals(t,8)
+ return dusk(t)+rings+meeting(t)+petals(t,8)
 }

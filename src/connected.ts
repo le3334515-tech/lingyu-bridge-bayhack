@@ -1,21 +1,23 @@
 import {useSyncExternalStore} from 'react'
-import {names,other,uid,type Role,type Story} from './shared'
+import {localNames,names,other,uid,type Role,type Story} from './shared'
 import type {Book} from './self-book'
 import type {CardName,Leaf,Letter} from './memory-store'
 import type {Move,Visit} from './visits'
 import {changeVisits} from './visits'
 
 export interface Member {uid:string;name:string;account:string;room:string|null;peer:string;role:Role;version:number}
-type Service={external:boolean;address:string;model:{available:boolean;state:string;engine:string};voice:boolean}
-export interface LetterDraft {note:string;card?:CardName}
+type Service={external:boolean;address:string;model:{available:boolean;state:string;engine:string;remote?:string};voice:boolean}
+export type BookExcerpt={id:string;from:Role;sent:number;text:string}
+export interface LetterDraft {note:string;card?:CardName;greeting?:string}
 export interface Keepsakes {mail:Letter[];album:Leaf[]}
 interface State extends Keepsakes {
+ excerpts?:BookExcerpt[]
  service?:Service;member:Member|null;revision?:string;book?:Book;drafts:Record<string,LetterDraft>;stories:Story[];visits:Visit[]
 }
 interface Front extends State {busy:boolean;pending:number;offline:boolean;warning:string}
 export const publicVisit=document.documentElement.dataset.edition==='visit'
 const canServe=!publicVisit&&/^https?:$/.test(location.protocol)&&typeof window.fetch==='function'
-const blank=():State=>({member:null,revision:undefined,book:undefined,service:undefined,stories:[],mail:[],album:[],drafts:{},visits:[]})
+const blank=():State=>({member:null,revision:undefined,book:undefined,service:undefined,stories:[],mail:[],album:[],drafts:{},visits:[],excerpts:[]})
 let current:Front={...blank(),busy:canServe,pending:0,offline:false,warning:''}
 const watchers=new Set<()=>void>()
 export const live=()=>current
@@ -26,7 +28,7 @@ function publish(patch:Partial<Front>){
  current={...current,...patch}
  const m=current.member
  if(m){names[m.role]=m.name;names[other(m.role)]=m.peer||'对方'}
- else{names.a='小满';names.b='云舟'}
+ else Object.assign(names,localNames())
  for(const fn of watchers)fn()
 }
 function accept(data:State,warning=''){
@@ -128,6 +130,12 @@ function enqueue(command:Task['command'],patch:Partial<State>,batch?:string){
  return true
 }
 export const putBook=(book:Book,auto=false)=>enqueue({op:'book',book},{book},auto?'pages':undefined)
+export function changeExcerpt(item:BookExcerpt,withdraw=false){
+ const {member,excerpts=[]}=current
+ if(!member?.room||item.from!==member.role)return false
+ return withdraw?room({op:'withdrawExcerpt',id:item.id},{excerpts:excerpts.filter(x=>x.id!==item.id)})
+   :room({op:'excerpt',id:item.id,text:item.text},{excerpts:[item,...excerpts]})
+}
 export const putDraft=(key:string,value:LetterDraft|null)=>{
  const drafts={...current.drafts}
  if(value)drafts[key]=value

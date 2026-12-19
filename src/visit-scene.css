@@ -1,0 +1,25 @@
+.visiting{width:100%;position:relative;overflow:hidden;aspect-ratio:700/220;background:#edc998 url(/art/guide-daily.webp) center 68%/cover no-repeat;border-radius:7px;isolation:isolate}
+.visiting svg{display:block;width:100%;height:100%}
+.visiting-hearth{background-image:url(/art/guide-visits.webp);background-position:50% 74%}
+.visiting-hearth::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 20% 50% at 66% 83%,#ffaf41a8,transparent);opacity:.06;transition:opacity .5s}
+.visiting-hearth.visiting-lit::before{opacity:.95}
+.visiting-boat{background-image:url(/art/visits.webp);background-size:200% auto;background-position:100% 20%}
+.visiting-letter{background-image:url(/art/guide-memory.webp)}
+.visiting-letter svg{filter:drop-shadow(0 3px 6px #4824192e)}
+.visit-blossoms i{position:absolute;top:0;display:block;width:1.5%;aspect-ratio:8/5;opacity:0;transform-origin:center;border-radius:70% 30% 50% 70%;background:#d33a27;animation:catch-petal 1.85s ease-in-out both}
+.visit-blossoms i:nth-child(3n){background:#ffb9a4;animation-duration:2.2s}
+.visit-blossoms i:nth-child(4n){background:#a63a2b;animation-duration:1.55s}
+@keyframes catch-petal{from{opacity:0;transform:translate(-140%,-20%) rotate(-90deg)}25%{opacity:1;transform:translate(160%,540%) rotate(30deg)}75%{opacity:.94;transform:translate(-130%,1530%) rotate(175deg)}to{opacity:0;transform:translate(50%,2130%) rotate(275deg)}}
+@media (max-height:510px) and (orientation:landscape){.visiting{max-width:355px;justify-self:center}}
+:root[data-motion=quiet] .visit-blossoms{display:none}
+
+
+.visiting-lights{background-image:url(/art/study.webp);background-position:100% 83%;background-size:200% auto}
+.visiting-jade{background-position:50% 40%}
+.visiting-album{background-position:50% 80%}
+.visiting-boat{background-position:100% 18%}
+.visiting-letter{background-position:50% 52%}
+.panel .lypair .lyp-qhead.daily-heading{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}
+.panel .lypair .lyp-qhead.daily-heading h2{grid-row:1;grid-column:1}
+@media(max-height:510px) and (orientation:landscape){.visiting{max-width:300px;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.visit-blossoms{display:none}.game-finish .visit-reply{animation:none}}

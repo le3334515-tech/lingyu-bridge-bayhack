@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react'
 export type Role='a'|'b'
-export const names={a:'小满', b:'云舟'}
+export function localNames(){
+ const fallback={a:'小满',b:'云舟'}
+ try{
+  const v=JSON.parse(localStorage.getItem('lingyu.names.v1')||'null')
+  if(v&&['a','b'].every(k=>typeof v[k]==='string'&&v[k].trim()&&v[k].length<=8)&&v.a!==v.b)return {a:String(v.a),b:String(v.b)}
+ }catch{}
+ return fallback
+}
+export const names=localNames()
 export const other=(r:Role):Role=>r==='a'?'b':'a'
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9)
 export type Page='home'|'solo'|'profile'|'daily'|'read'|'lights'|'letters'|'album'|'scroll'|'connect'|'visits'|'story'|'echoes'|'settings'|'guide'|'practice'

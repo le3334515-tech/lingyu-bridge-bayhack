@@ -3,17 +3,20 @@ import {live,putBook,useLive} from './connected'
 import {useGuide,Think,Discover,Polisher,portraitRequest,type Reading} from './Guide'
 import Voice from './Voice'
 import {Excerpt,clauses} from './Excerpt'
+import {ChoiceDeck} from './ChoiceDeck'
+import {Perspective} from './SelfPerspective'
+import {useBookExcerpts,SharedLines,ShareLine} from './BookExcerpts'
 import { useLayoutEffect, useState, type ReactNode } from 'react'
-import { ArrowRight, BookOpen, Check, ChevronRight, Copy, Eye, Feather, History, LockKeyhole, Mail, PencilLine, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronRight, Copy, Eye, Feather, History, LockKeyhole, Mail, PencilLine, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { names, other, startRead, uid, type Props, type Role } from './shared'
 import { Panel } from './ui'
-import { blank, compose, example, observed, patterns, revise, rounds, seedBook, situation, statuses, suggest, type Book, type Entry, type Pattern, type Review } from './self-book'
+import { blank, compose, example, observed, patterns, revise, rounds, seedBook, historyFor, observationPrompt,eraseObservation, statuses, suggest, versions, type Book, type Entry, type Pattern, type Review } from './self-book'
 import './self.css'
 
-type View = 'write' | 'reflect' | 'result' | 'share' | 'preview' | 'profile' | 'pages' | 'detail' | 'review'
+type View = 'write' | 'reflect' | 'result' | 'share' | 'preview' | 'profile' | 'pages' | 'detail' | 'review' | 'fragment'
 const titles: Record<View, string> = {
   write: '观心', reflect: '换个角度', result: '我的开场白', share: '选择分享内容',
-  preview: '邀请预览', profile: '自卷', pages: '私人手记', detail: '手记一页', review: '重新审视'
+  preview: '邀请预览', profile: '自卷', pages: '私人手记', detail: '手记一页', review: '重新审视',fragment:'分享这一段'
 }
 const keyFor = (role: Role) => 'lingyu.self.v1.' + role
 const date = (t?: number) => t ? new Date(t).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }) : '尚未确认'
@@ -51,23 +54,53 @@ function Notes({ title, children }: { title: string, children: ReactNode }) {
 function Reflection({ entry, book, finish, save }: {
   entry: Entry, book: Book, finish: (e: Entry) => void, save: (e: Entry) => void
 }) {
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(entry.view.trim()||observed(entry)?0:-1)
   const [answer, setAnswer] = useState(entry.answers[0])
-  const [manual, setManual] = useState(false)
+  const [choice, choose] = useState('')
+  const [custom,write] = useState(entry.answers[0])
+  const [ai,markAI] = useState(false)
   const guide=useGuide<Reading>()
   const { question, options } = guide.result||suggest(entry, step)
-  const prior = book.history && patterns(book).find(p => p.status === 'accepted' &&
-    p.support.some(s => s.id !== entry.id && situation(s) === situation(entry) && !!s.demo === !!entry.demo))
+  const prior = step===2?historyFor(book,entry):undefined
+  const changeStep=(newStep:number,next:Entry)=>{
+    guide.cancel()
+    setStep(newStep)
+    setAnswer(next.answers[newStep]||'')
+    write(next.answers[newStep]||'')
+    choose('');markAI(false)
+  }
+  useLayoutEffect(()=>{
+    const flow=document.querySelector<HTMLElement>('.with-dock .page-flow')
+    if(flow)flow.scrollTop=0
+    window.scrollTo({top:0,behavior:'instant'})
+  },[step])
+  if(step<0)return <div className="sy-stack">
+   <Notes title="你写下的事">{entry.fact}</Notes>
+   <Line label="当时，你是怎么理解这件事的？" optional value={entry.view} onChange={view=>save({...entry,view})}
+    rows={3} placeholder="我当时以为……"/>
+   <small>事情和自己的理解，可以先分开写。</small>
+   <div className="actions sy-foot">
+    <button className="btn primary" onClick={()=>changeStep(0,entry)}>{entry.view.trim()?'继续想想':'跳过'}</button>
+    <button className="btn ghost" onClick={()=>finish(entry)}>先到这里</button>
+   </div>
+  </div>
+  const optionName=(text:string)=>{
+    if(text.includes('体谅'))return '想体谅对方'
+    if(text.includes('显得太期待'))return '怕自己太期待'
+    if(text.includes('确定新时间'))return '想早点定下'
+    if(text.includes('失落'))return '还是想见面'
+    return text.replace(/^我/,'').replace(/[，。！？].*/,'').slice(0,8)||'读一读'
+  }
+  const cards=[...options.map((text,i)=>({id:'option'+i,title:optionName(text),text,art:i?'moon':'tea'})),
+   {id:'custom',title:'自己写',text:'都不像，我自己写一句。',art:'letter'}]
   const commit = (advance: boolean, skip = false) => {
     const origins=entry.origins?.slice()||['','','','']
-    if(!skip)origins[step]=options.includes(answer.trim())?(guide.result?'AI 建议 · 本人确认':'示例 · 本人确认'):'本人填写'
+    if(!skip&&(!origins[step]||answer.trim()!==entry.answers[step]))origins[step]=ai?'联网建议 · 本人确认':options.includes(answer.trim())?(guide.result?'本机建议 · 本人确认':'示例 · 本人确认'):'本人填写'
     guide.cancel()
     const next = { ...entry, origins, answers: entry.answers.map((a, i) => i === step && !skip ? answer.trim() : a) }
     if (!advance || step === rounds.length - 1) return finish(next)
     if (!skip) save(next)
-    setAnswer(next.answers[step + 1])
-    setStep(step + 1)
-    setManual(false)
+    changeStep(step+1,next)
   }
   return <div className="sy-stack">
     <div className="sy-row">
@@ -76,94 +109,104 @@ function Reflection({ entry, book, finish, save }: {
         {rounds.map((r, i) => <i key={r} className={i === step ? 'is-current' : ''} />)}
       </span>
     </div>
-    <blockquote className="sy-quote">{entry.fact}</blockquote>
+    <Notes title="发生的事">{entry.fact}</Notes>
+    {entry.view&&<Notes title="我当时的理解">{entry.view}</Notes>}
     {guide.ready&&<div className="reflect-guide">
-     <Think guide={guide} name="让本地 AI 读一读" run={()=>guide.ask({kind:'reflect',step,fact:entry.fact,view:entry.view,ask:entry.ask,context:entry.context,answers:entry.answers,prior:step===2&&prior?prior.text:undefined})}/>
+     <Think guide={guide} name="让本地 AI 读一读" run={()=>{choose('');markAI(false);setAnswer(custom);return guide.ask({kind:'reflect',step,fact:entry.fact,view:entry.view,ask:entry.ask,context:entry.context,answers:entry.answers.slice(0,step),prior:step===2&&prior?prior.text:undefined})}}/>
      <small>{guide.result?'摘自原话「'+guide.result.anchor+'」'+(guide.result.templateQuestion?' · 追问为预设':''):'使用本页内容'+(step===2&&prior?'和下方已确认的画像':'')+'，由园子主机处理。'}</small>
     </div>}
-    <h3 aria-level={2}>{question}</h3>
+    <h3 aria-level={2} className="sy-question" key={step}>{question}</h3>
     {prior && step === 2 && <Notes title="来自你确认过的自卷">{prior.text}</Notes>}
     {options.length > 0 ? <>
       <small className="sy-tip">可能的读法 · {guide.result?'AI 建议':'本地示例'}，确认后才会记下</small>
-      <div className="sy-options">
-        {options.map(option => <button type="button" key={option} aria-pressed={answer === option}
-          onClick={() => { setAnswer(option); setManual(false) }}>
-          <span>{option}</span><span>{answer === option ? <Check size={16}/> : '有点像'}</span>
-        </button>)}
-        <button type="button" aria-pressed={manual} onClick={() => { setAnswer(''); setManual(true) }}>
-          都不像，自己写 <PencilLine size={16}/>
-        </button>
-      </div>
+      <div className="sy-options"><ChoiceDeck options={cards} label={rounds[step]} value={choice} onSelect={id=>{
+        choose(id);markAI(false);setAnswer(id==='custom'?custom:cards.find(c=>c.id===id)?.text||'')
+      }}/></div>
     </> : <small className="sy-tip">愿意的话，只写你想起的片段。想不到也可以跳过。</small>}
-    <Line label="用自己的话改写" value={answer} onChange={setAnswer} placeholder="我当时……" />
+    <Line label="用自己的话改写" value={answer} onChange={v=>{setAnswer(v);write(v);choose('custom')}} placeholder="我当时……" />
     <div className="actions sy-foot">
-      <button className="btn primary" disabled={!nonempty(answer)} onClick={() => commit(false)}>确认并看开场白</button>
-      {step < rounds.length - 1 && <button className="btn" disabled={!nonempty(answer)} onClick={() => commit(true)}>确认，继续想想</button>}
-      <button className="btn ghost" onClick={() => commit(step > 0, true)}>{step === 2 ? '想不到，跳过' : '跳过'}</button>
+      {step < rounds.length - 1 && <button className="btn primary" disabled={!nonempty(answer)} onClick={() => commit(true)}>确认我的选择</button>}
+      <button className={'btn'+(step===3?' primary':'')} disabled={!nonempty(answer)} onClick={() => commit(false)}>确认并看开场白</button>
+      <button className="btn ghost" onClick={() => commit(true,true)}>跳过</button>
+      <button className="btn ghost" onClick={()=>commit(false,true)}>先到这里</button>
+      <button className="sy-link" onClick={()=>changeStep(step-1,entry)}>{step?'回看上一问':'再看看我的理解'}</button>
       {entry.answers[step] && <button className="sy-link" onClick={() => {
         save({ ...entry, answers: entry.answers.map((a, i) => i === step ? '' : a) })
         setAnswer('')
-        setManual(false)
+        write('');choose('');markAI(false)
       }}>移除这条回答</button>}
     </div>
+    {step!==2&&<Perspective key={step} entry={entry} step={step} useDraft={text=>{
+      setAnswer(text);write(text);choose('custom');markAI(true)
+      document.querySelector<HTMLTextAreaElement>('.sy-line textarea')?.focus()
+    }}/>}
   </div>
 }
 
-function Portrait({ pattern, inspect, review }: {
-  pattern: Pattern, inspect: (e: Entry) => void, review: () => void
+function Portrait({ pattern, inspect, review,share }: {
+  pattern: Pattern, inspect: (e: Entry) => void, review: () => void,share?:()=>void
 }) {
   const { support, exceptions, status } = pattern
   return <article className="sy-portrait">
     <div className="sy-row">
-      <strong>{pattern.title}</strong><small className="sy-state">{support[0].demo && '示例 · '}{pattern.byAI&&'AI 归纳 · '}{statuses[status]}</small>
+      <strong>{pattern.title}</strong><small className="sy-state">{support[0].demo && '示例 · '}{pattern.lens?'联网建议 · '+pattern.lens+' · ':pattern.byAI?'本机 AI 归纳 · ':''}{statuses[status]}</small>
     </div>
     <p>{pattern.text}</p>
+    {status==='pending'&&<small className="sy-tip">{observationPrompt(pattern)}</small>}
     {status === 'review' && <small className="sy-tip">依据有变化，请对照现在的记录重新确认。</small>}
     {status !== 'rejected' && <>
       {[...support, ...exceptions].map((s, i) => <button className="sy-index" key={s.id} onClick={() => inspect(s)}>
-        <span className={i < support.length ? '' : 'sy-different'}>{i < support.length ? '依据' : '反例'}</span>
-        <span>{s.fact}</span><ChevronRight size={16} />
+        <span className={i < support.length ? '' : 'sy-different'}>{i < support.length ? '原记录' : '也有不一样的时候'}</span>
+        <span>{s.fact}<small>{s.context}　{s.answers.find(Boolean)}</small></span><ChevronRight size={16} />
       </button>)}
       {!exceptions.length && <small className="sy-tip">还没记录过不同的选择。</small>}
     </>}
     <div className="sy-row">
       <small>上次确认 · {date(pattern.confirmed)}</small>
+      {status==='accepted'&&share&&<button className="sy-link" onClick={share}>分享这一段</button>}
       <button className="btn small" onClick={review}><PencilLine size={15}/>{status === 'pending' ? '修改或确认' : '重新审视'}</button>
     </div>
   </article>
 }
 
-function ReviewEditor({ pattern, onSave }: { pattern: Pattern, onSave: (r: Review) => void }) {
+function ReviewEditor({ pattern, onSave,onDelete }: { pattern: Pattern, onSave: (r: Review) => void,onDelete:()=>void }) {
   const [text, setText] = useState(pattern.text)
+  const [deleting,remove]=useState(false)
   const guide=useGuide<{text:string}>()
   const [byAI,mark]=useState(pattern.byAI)
+  const [lens,setLens]=useState(pattern.lens)
   function change(rejected: boolean) {
-    onSave({ byAI,chosen:pattern.chosen,text: rejected ? pattern.text : text.trim(), sources: pattern.sources,
+    onSave({ byAI,lens:rejected?pattern.lens:lens,chosen:pattern.chosen,text: rejected ? pattern.text : text.trim(), sources: pattern.sources,
       status: rejected ? 'rejected' : 'accepted', confirmed: rejected ? pattern.confirmed : Date.now() })
   }
   return <div className="sy-stack">
     {pattern.support.slice(0,4).map(e=><Notes key={e.id} title={'相似 · '+(e.context||'当时')}>{e.fact}　{e.answers.find(Boolean)}</Notes>)}
-    {pattern.exceptions.slice(0,2).map(e=><Notes key={e.id} title={'例外 · '+(e.context||'当时')}>{e.fact}　{e.answers.find(Boolean)}</Notes>)}
-    <Think name="让本地 AI 重新归纳上面的记录" guide={guide} run={()=>guide.ask(portraitRequest(pattern))}/>
+    {pattern.exceptions.slice(0,2).map(e=><Notes key={e.id} title={'也有不一样的时候 · '+(e.context||'当时')}>{e.fact}　{e.answers.find(Boolean)}</Notes>)}
+    {!pattern.support[0].demo&&<Think name="让本地 AI 重新归纳上面的记录" guide={guide} run={()=>guide.ask(portraitRequest(pattern))}/>}
     {guide.result&&<div className="suggestion"><small>AI 归纳 · 还没记入画像</small><p>{guide.result.text}</p>
-      <button className="btn small" onClick={()=>{setText(guide.result!.text);mark(true);guide.cancel()}}>用这句继续改</button></div>}
+      <button className="btn small" onClick={()=>{setText(guide.result!.text);mark(true);setLens(undefined);guide.cancel()}}>用这句继续改</button></div>}
     <Line label="我认可的说法" rows={4} value={text} onChange={setText} />
-    <small className="sy-tip">留意当时的场合和关系。你可以改写这句话，也可以拒绝这条归纳。</small>
+    <small className="sy-tip">留意当时的场合和关系。只留下自己认可的说法。</small>
     <div className="actions sy-foot">
       <button className="btn primary" disabled={!nonempty(text)} onClick={() => change(false)}>确认记入自卷</button>
-      <button className="btn ghost" onClick={() => change(true)}>拒绝这条归纳</button>
+      <button className="btn ghost" onClick={() => change(true)}>这不像我</button>
+      {deleting?<><button className="sy-link" onClick={onDelete}>确认删除观察，保留原手记</button>
+       <button className="sy-link" onClick={()=>remove(false)}>取消</button></>:
+       <button className="sy-link" onClick={()=>remove(true)}>删除观察</button>}
     </div>
   </div>
 }
 
 export default function Self({ role, page, id, go, toast, put, stories }: Props) {
   const online=useLive()
+  const shared=useBookExcerpts(role)
   const [savedBook,setBook]=useState<Book>(()=>load(role))
   const book=online.book||savedBook
   const [entry, setEntry] = useState<Entry>(() => id === 'example' ? example() : book.drafts.find(e=>e.id===id)||book.pages.find(e=>e.id===id)||blank())
   const [view, setView] = useState<View>(page === 'profile' ? 'profile' : 'write')
   const [origin, setOrigin] = useState<View>('pages')
   const [review, setReview] = useState<Pattern>()
+  const [pieceSource,setPieceSource]=useState<{from:View;lines:{label:string;text:string}[]}>({from:'detail',lines:[]})
   const [deleting, setDeleting] = useState(false)
   const [snapshot, setSnapshot] = useState('')
   const [selection, setSelection] = useState<string[]>([])
@@ -179,6 +222,9 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   const partner = names[other(role)]
   const invitation = entry.invite && stories.find(s => s.id === entry.invite)
   const candidates = patterns(book)
+  const ownPages=book.pages.filter(p=>!p.demo)
+  const ownPatterns=candidates.filter(p=>!p.support[0].demo)
+  const samples=candidates.filter(p=>p.support[0].demo)
   const choices = [
     { label: '开场白', text: entry.opener },
     { label: '我的理解', text: entry.view },
@@ -272,6 +318,11 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
     setAgreed(false)
     setView('share')
   }
+  function shareOne(lines:{label:string;text:string}[]){
+    if(online.member&&!online.member.room){go('connect');return}
+    setPieceSource({from:view,lines:lines.filter(e=>e.text.trim())})
+    setView('fragment')
+  }
 
   function invite() {
     if (!agreed || !canInvite) return
@@ -285,7 +336,8 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   }
 
   function back() {
-    if (view === 'preview') setView('share')
+    if(view==='fragment')setView(pieceSource.from)
+    else if (view === 'preview') setView('share')
     else if (view === 'share') setView('result')
     else if (view === 'reflect' || view === 'result') setView('write')
     else if (view === 'detail') setView(origin)
@@ -308,15 +360,19 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   </div> : <button className="sy-link sy-delete" onClick={() => setDeleting(true)}><Trash2 size={14}/>{onlyDraft ? '丢弃草稿' : '删除这页'}</button>
 
   return <Panel title={titles[view]} back={back} className="sy-panel" sub={privacy}>
-    <div className="sy">
+    <div className="sy" data-self-view={view}>
       {volatile && <p role="alert">本机存储不可用，离开前请自行复制文字。</p>}
+      {view==='fragment'&&<ShareLine sources={pieceSource.lines} recipient={partner} send={text=>{
+       if(!shared.send(text))return toast('这段还没有发出，请检查存储空间和结伴状态。')
+       setView('profile');toast(online.member?'已提交，等待同步':'已分享给'+partner)
+      }}/>}
       {view === 'write' && <div className="sy-stack">
         <div className="sy-row">
-          <small>{entry.demo && '示例 · '}{draft ? online.pending?'正在存草稿…':'草稿已暂存' : '写一句就好'}</small>
+          <small>{entry.demo && '示例 · '}{draft ? online.pending?'正在存草稿…':'草稿已暂存' : '先理一理 · 只写一件事就好'}</small>
           {action('手记' + (book.drafts.length ? ' · ' + book.drafts.length + ' 份草稿' : ''), 'pages', <BookOpen size={16}/>)}
         </div>
         <div className="one-page">
-         <Line label="说说发生了什么，还有你的感受。" value={entry.fact} onChange={fact=>edit({fact})} rows={4}
+         <Line label="发生了什么？" value={entry.fact} onChange={fact=>edit({fact})} rows={4}
           placeholder="周五的晚饭改到周日，我回了句「都行」，其实有点失落。"/>
         </div>
         <button className="sy-link more-words" onClick={()=>setMore(!more)} aria-expanded={more}>{more?'收起细节':entry.view||entry.ask?'看看理解和想问的话':'再补充一点'}<ChevronRight size={15}/></button>
@@ -328,6 +384,11 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
         </>}
         {extras && <>
           <Line label="当时的关系与场合" value={entry.context} onChange={context => edit({ context })} rows={1} optional />
+          {[0,1].map(i=><Line key={i} label={rounds[i]} optional value={entry.answers[i]} onChange={value=>{
+            const answers=entry.answers.slice(),origins=entry.origins?.slice()||['','','','']
+            answers[i]=value;origins[i]=value?'本人填写':''
+            edit({answers,origins})
+          }}/>)}
           <Line label="后来有什么变化" value={entry.after} onChange={after => edit({ after })} optional
             placeholder="我试着换了一种说法……" />
         </>}
@@ -335,15 +396,16 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
           {!draft && !entry.demo && !privatePage && <button className="sy-link" onClick={() => start(example())}>
             <Feather size={15}/>试试改约示例
           </button>}
-          {(more||extras)&&<button className="sy-link" onClick={() => setExtras(!extras)}>
-            {extras ? '收起补记' : '补记场合与后来'}<ChevronRight size={14} style={{ transform: extras ? 'rotate(-90deg)' : 'rotate(90deg)' }}/>
+          {<button className="sy-link" onClick={() => setExtras(!extras)}>
+            {extras ? '收起补记' : '补记关系、选择与感受'}<ChevronRight size={14} style={{ transform: extras ? 'rotate(-90deg)' : 'rotate(90deg)' }}/>
           </button>}
         </div>
         <div className="actions sy-foot">
           <button className="btn primary" disabled={!canWrite} onClick={() => finish(entry)}>整理开场白<ArrowRight size={17}/></button>
           <button className="btn" disabled={!canWrite} onClick={() => { edit({}); setView('reflect') }}><Sparkles size={16}/>再想一想</button>
+          <button className="btn ghost" disabled={!canWrite} onClick={()=>save({...entry,opener:entry.opener||compose(entry)})}>保存给自己</button>
         </div>
-        <small className="sy-tip">先写给自己。想邀请时，再选要分享的部分。</small>
+        <small className="sy-tip">保存即确认这一页。想邀请时，再选要分享的部分。</small>
         {draft && discard(true)}
       </div>}
 
@@ -417,26 +479,40 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
         <div className="sy-lead">
           <div>
             <h3 aria-level={2}>我在怎样的时刻，会怎样选择</h3>
-            <small>{book.pages.filter(observed).length} 条观察{book.pages.some(p=>observed(p)&&p.demo)&&'，含 '+book.pages.filter(p => observed(p) && p.demo).length+' 条示例'}</small>
+            <small>{ownPages.length?ownPages.length+' 页自己的手记 · '+ownPatterns.filter(p=>p.status==='accepted').length+' 条已确认观察':'还没有自己的手记。从一件小事开始吧。'}</small>
           </div>
           <i aria-hidden="true" className="study-scene study"/>
         </div>
         <div className="sy-row">
-          {action('私人手记 · ' + book.pages.length + ' 页', 'pages', <BookOpen size={16}/>)}
+          {action('私人手记 · ' + ownPages.length + ' 页', 'pages', <BookOpen size={16}/>)}
           <button className="sy-link" onClick={() => start(blank())}><Plus size={16}/>添一页</button>
         </div>
-        <Discover book={book} add={({key,chosen,text,sources,byAI,status})=>store({...book,reviews:{...book.reviews,[key]:{chosen,text,sources,byAI,status}}})}/>
-        {candidates.map(p => <Portrait key={p.key} pattern={p} inspect={e => inspect(e, 'profile')}
+        <SharedLines items={shared.items} role={role} revoke={item=>toast(shared.revoke(item)?online.member?'撤回已提交，等待同步':'已撤回这段':'暂时无法撤回')}/>
+        <h3 aria-level={2} className="sy-accent">我的性格画像</h3>
+        {ownPatterns.map(p => <Portrait key={p.key} pattern={p} inspect={e => inspect(e, 'profile')}
+          share={()=>shareOne([{label:'已确认的观察',text:p.text}])}
           review={() => { setReview(p); setView('review') }} />)}
-        {!candidates.length && <p className="sy-empty">每次观心后，确认你认可的说法，再保存给自己。不同事件里有两次相似的选择，就有机会在这里对照回看。</p>}
-        <small className="sy-tip">本地按改约、回信与日常选择归纳。示例与自己的记录分开整理。</small>
+        {!ownPatterns.length && <p className="sy-empty">记下当时的选择与感受。两件小事里有了相似的选择，就能在这里对照不同场合和关系。</p>}
+        <Perspective pages={ownPages} useDraft={(text,pages,lens)=>{
+          const key='picked:'+uid(),sources=versions(pages)
+          const value:Review={status:'pending',byAI:true,lens,text,sources,chosen:[pages.map(p=>p.id),[]]}
+          store({...book,reviews:{...book.reviews,[key]:value}})
+          toast('放入待确认画像，可继续修改')
+        }}/>
+        <Discover book={book} add={({key,chosen,text,sources,byAI,status})=>store({...book,reviews:{...book.reviews,[key]:{chosen,text,sources,byAI,status}}})}/>
+        <small className="sy-tip">本地按改约、回信与日常选择归纳。示例与草稿不会记入你的画像。</small>
         <div className="sy-row sy-setting">
-          <div><strong>观心可引用历史</strong><small>仅引用你已确认的画像，用来回想相似经历。</small></div>
+          <div><strong>观心可引用历史</strong><small>下次想一想时，要参考以前的记录吗？仅引用你已确认的观察。</small></div>
           <button role="switch" aria-label="观心可引用历史" aria-checked={book.history} onClick={() => store({ ...book, history: !book.history })}><i/></button>
         </div>
+        {samples.length>0&&<details className="sy-samples"><summary>看看「周五改约」示例画像</summary>
+          {samples.map(p=><Portrait key={p.key} pattern={p} inspect={e=>inspect(e,'profile')} review={()=>{setReview(p);setView('review')}}/>)}
+        </details>}
       </div>}
 
-      {view === 'review' && review && <ReviewEditor pattern={review} onSave={value => {
+      {view === 'review' && review && <ReviewEditor pattern={review} onDelete={()=>{
+        store(eraseObservation(book,review));setReview(undefined);setView('profile');toast('已删除观察，原手记仍保留')
+      }} onSave={value => {
         store({ ...book, reviews: { ...book.reviews, [review.key]: value } })
         setView('profile')
       }} />}
@@ -446,15 +522,18 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
           {action('回到自卷', 'profile', <History size={15}/>)}
           <button className="sy-link" onClick={() => start(blank())}><Plus size={16}/>新写一页</button>
         </div>
-        {[...book.drafts, ...book.pages].map((e, i) => {
-          const pending = i < book.drafts.length
-          return <button className="sy-record" key={e.id + pending} onClick={() => pending ? start(e) : inspect(e, 'pages')}>
-            <span><small>{pending ? '草稿 · ' : ''}{date(e.time)}{e.demo && ' · 示例'}{observed(e) && ' · 观心'}</small>
-              {e.fact || '没写完的一页'}</span>
-            <ChevronRight size={18}/>
-          </button>
+        {[false,true].map(demo=>{
+          const drafts=book.drafts.filter(e=>!!e.demo===demo)
+          const rows=[...drafts,...book.pages.filter(e=>!!e.demo===demo)].map((e,i)=>{
+            const pending=i<drafts.length
+            return <button className="sy-record" key={e.id + pending} onClick={() => pending ? start(e) : inspect(e, 'pages')}>
+             <span><small>{pending ? '草稿 · ' : ''}{date(e.time)}{e.demo && ' · 示例'}{observed(e) && ' · 观心'}</small>
+              {e.fact || '没写完的一页'}</span><ChevronRight size={18}/>
+            </button>
+          })
+          return demo?rows.length>0&&<details key="samples" className="sy-samples"><summary>示例手记 · {rows.length} 页</summary>{rows}</details>:
+           <div className="sy-stack" key="own">{rows.length?rows:<p className="sy-empty">写下的小事和没写完的草稿，都会留在这里。</p>}</div>
         })}
-        {!book.pages.length && !book.drafts.length && <p className="sy-empty">写下的小事和没写完的草稿，都会留在这里。</p>}
       </div>}
 
       {view === 'detail' && <div className="sy-stack">
@@ -474,6 +553,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
           </button>)}
         <div className="actions sy-foot">
           <button className="btn primary" onClick={() => start(draft || entry)}><PencilLine size={16}/>{draft ? '继续修改' : '修改或补记'}</button>
+          {!entry.demo&&<button className="btn" onClick={()=>shareOne([{label:'发生的事',text:entry.fact},...choices,{label:'后续变化',text:entry.after}])}>分享这一段</button>}
           <button className="btn" onClick={copy}><Copy size={16}/>复制开场白</button>
           {(!invitation || invitation.closed) && <button className="btn ghost" onClick={share}>邀请一起聊</button>}
         </div>

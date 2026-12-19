@@ -22,19 +22,21 @@ const e=z.object({
  id,time,fact:msg,view:msg,ask:msg,opener:z.string().max(1200),answers:z.array(msg).length(4),
  context:msg,after:msg,demo:z.boolean().optional(),invite:id.optional(),origins:z.array(z.string().max(24)).max(4).optional(),editedByAI:z.boolean().optional()
 }).strict()
-const review=z.object({text:line,status:z.enum(['pending','accepted','rejected','review']),confirmed:time.optional(),sources:z.string().max(16000),byAI:z.boolean().optional(),chosen:z.array(z.array(id).max(4)).length(2).optional()})
+const review=z.object({text:line,status:z.enum(['pending','accepted','rejected','review','removed']),confirmed:time.optional(),sources:z.string().max(16000),byAI:z.boolean().optional(),lens:z.enum(['心理学','社会学','荣格八维','MBTI']).optional(),chosen:z.array(z.array(id).max(4)).length(2).optional()})
 export const book=z.object({pages:z.array(e).max(500),drafts:z.array(e).max(100),
  reviews:z.record(z.string().max(160),review),history:z.boolean()}).strict()
 export const blankBook=()=>({pages:[],drafts:[],reviews:{},history:true})
 export const garden=()=>({stories:[],mail:[],album:[],visits:[]})
 const actions=z.discriminatedUnion('op',[
+ z.object({op:z.literal('excerpt'),id,text:line}).strict(),
+ z.object({op:z.literal('withdrawExcerpt'),id}).strict(),
  z.object({op:z.literal('new'),id,title:z.string().trim().min(1).max(600),kind:z.enum(['daily','read']),demo:z.boolean().optional(),options:z.array(z.string().trim().min(1).max(72)).length(3).optional(),pieces:z.array(piece).min(1).max(8)}).strict(),
  z.object({op:z.literal('change'),id,fields:diff,closed:z.literal(true).optional(),hide:z.literal(true).optional(),reveal:z.literal(true).optional(),promise:agreement.nullable().optional(),previous:agreement.optional()}).strict(),
  z.object({op:z.literal('letter'),id,note:msg,card:card.optional(),reply:id.optional()}).strict(),
  z.object({op:z.enum(['open','recall','remove']),id}).strict(),
  z.object({op:z.literal('page'),id,title:z.string().trim().min(1).max(24),date,create:z.boolean(),caption:z.string().max(400),image:photo.optional()}).strict(),
  z.object({op:z.literal('visit'),event:z.object({
-  id,action:z.enum(['start','open','respond','return','cancel','unreply']),kind:z.enum(['hearth','boat','jade','meet']).optional(),option:option.optional(),note:z.string().trim().max(240).optional(),when:z.string().trim().max(55).optional(),story:id.optional()
+  id,action:z.enum(['start','open','respond','return','cancel','unreply']),kind:z.enum(['hearth','boat','jade','meet','game']).optional(),option:option.optional(),guess:option.optional(),round:option.optional(),tea:option.optional(),note:z.string().trim().max(240).optional(),when:z.string().trim().max(55).optional(),story:id.optional()
  }).strict()}).strict()
 ])
 
@@ -101,7 +103,7 @@ function revise(s,c,me){
  }
 }
 // Caller persists only after all validation passes. No room/author is ever chosen by a client.
-export function apply(room,raw,me){
+export function apply(room,raw,me,signedBy){
  const c=actions.parse(raw),them=other(me)
  const find=items=>items.find(item=>item.id===c.id)
  if(c.op==='new'){
@@ -113,13 +115,22 @@ export function apply(room,raw,me){
   revise(story,{fields:{pieces:c.pieces,confirmed:true}},me)
   room.stories.unshift(story)
  }else if(c.op==='change')revise(find(room.stories),c,me)
+ else if(c.op==='excerpt'){
+  room.excerpts??=[]
+  insist(!find(room.excerpts)&&room.excerpts.length<500,'请先整理已分享的片段。')
+  // Copy just the approved sentence. Neither a page identifier nor the book travels with it.
+  room.excerpts.unshift({id:c.id,from:me,sent:Date.now(),text:c.text})
+ }else if(c.op==='withdrawExcerpt'){
+  insist(find(room.excerpts||[])?.from===me,'只能撤回自己分享的片段。')
+  room.excerpts=room.excerpts.filter(item=>item.id!==c.id)
+ }
  else if(c.op==='letter'){
   insist(!find(room.mail)&&room.mail.length<1500)
   insist(c.card||c.note.trim())
   if(c.reply)insist(room.mail.some(m=>m.id===c.reply&&m.from===them&&m.opened),'对方已收回原信，可以写一封新信。')
-  room.mail.unshift({from:me,id:c.id,sent:Date.now(),note:c.note.trim(),card:c.card,reply:c.reply})
+  room.mail.unshift({from:me,signedBy,id:c.id,sent:Date.now(),note:c.note.trim(),card:c.card,reply:c.reply})
  }else if(c.op==='open'){
-  const m=find(room.mail);insist(m?.from===them,'这封信已经收回。');m.opened=true
+  const m=find(room.mail);insist(m?.from===them,'这封信已经收回。');m.openedAt??=Date.now();m.opened=true
  }else if(c.op==='recall'){
   insist(find(room.mail)?.from===me)
   room.mail=room.mail.filter(m=>m.id!==c.id)
@@ -132,7 +143,7 @@ export function apply(room,raw,me){
    room.album.unshift(page)
   }else{
    insist(!c.create)
-   if(page.author===me)page.title=c.title
+   if(page.author===me){page.title=c.title;page.date=c.date}
   }
   page.entries[me]={image:c.image,caption:c.caption.trim(),updated:Date.now()}
  }else if(c.op==='remove'){
@@ -163,5 +174,5 @@ export function project(room,me){
   return {...s,title:(s.titleHidden||s.closed)&&s.author===them?'':s.title,turns:{[me]:s.turns[me],[them]:view}}
  })
  const mail=room.mail.map(m=>m.from===them&&!m.opened?{id:m.id,from:them,sent:m.sent,note:'',reply:m.reply}:m)
- return {stories,mail,album:room.album,visits:visibleVisits(room.visits,me)}
+ return {stories,mail,album:room.album,visits:visibleVisits(room.visits,me),excerpts:room.excerpts||[]}
 }

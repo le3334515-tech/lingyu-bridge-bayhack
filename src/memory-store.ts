@@ -11,6 +11,8 @@ export type Letter = {
   card?: CardName
   reply?: string
   opened?: boolean
+  openedAt?: number
+  signedBy?: string
   demo?: boolean
 }
 export type Entry = { caption: string; image?: string; updated: number }

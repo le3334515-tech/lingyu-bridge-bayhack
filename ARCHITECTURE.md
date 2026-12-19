@@ -16,4 +16,8 @@
 
 ### 模型边界
 
-[语音入口](./src/Voice.tsx) 处理授权、听写、取消与校对。主机语音识别与文本推理分别从 [speech.mjs](./api/speech.mjs) 和 [mind.mjs](./api/mind.mjs) 进入。可选模型的获取与逐文件校验由 [models.mjs](./scripts/models.mjs) 执行。无模型可用时保留打字和示例。
+[语音入口](./src/Voice.tsx) 处理授权、听写、取消与校对。主机语音识别与文本推理分别从 [speech.mjs](./api/speech.mjs) 和 [mind.mjs](./api/mind.mjs) 进入。可选模型的获取与逐文件校验由 [models.mjs](./scripts/models.mjs) 执行。无模型可用时保留打字和示例。自卷的可选联网请求由 [perspective.mjs](./api/perspective.mjs) 执行，必须带上本次授权和当前服务域名。连接设置见 [README](./README.md)。
+
+### 新增交互
+
+[ChoiceDeck](./src/ChoiceDeck.tsx) 将阅读、选中和业务确认分开。小游戏使用 [GardenGame](./src/GardenGame.tsx) 和 [visits.ts](./src/visits.ts) 保存两侧进度。灯下小桌按已有物件驱动 [tableScene.ts](./src/tableScene.ts) 的人物与器物层。导入歌曲仅驻留内存，换人时清空；内置选曲通过 [score.ts](./src/score.ts) 与原有配乐播放。
