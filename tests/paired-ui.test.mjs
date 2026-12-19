@@ -3,6 +3,47 @@ import assert from 'node:assert/strict'
 import {fireEvent} from '@testing-library/dom'
 import {runServer,room,client} from './http-client.mjs'
 import {wait,screen} from './screen.mjs'
+test('两台独立客户端从首页进入同一轮，交牌后同时读到两句，撤回时另一屏同步合拢',async t=>{
+ const {a,b}=await room(t)
+ const A=await screen(t,a,'flip/start')
+ const B=await screen(t,b)
+ const first='我刚出地铁，正准备去见你。',second='我刚好也走到公园门口。'
+ const words=x=>x.all('.tc-saying').map(s=>s.textContent)
+ const handIn=async(x,s)=>{
+  await x.tap('自己写')
+  await x.set(s,'.ft-own textarea')
+  await x.tap('预览原话')
+  assert.deepEqual(words(x),[])
+  await x.tap('确认分享')
+ }
+ await A.set('地铁站外的那一刻')
+ await A.tap(A.q('.ft-invite .primary'))
+ await A.until(()=>A.q('.cs-card.j-0'),'邀请的四张牌')
+ await A.tap(A.q('.cs-card.j-0'))
+ await handIn(A,first)
+ await A.until(()=>A.q('.ft-wait'),'等另一方确认')
+ await wait(350)
+ B.signal()
+ await B.until(()=>B.q('.ft-entry i'),'首页有回应')
+ await B.tap(B.q('.ft-entry'))
+ await B.until(()=>B.q('.ft-choices'),'同一个问题的回答牌')
+ assert.ok(!B.body().includes(first))
+ await handIn(B,second)
+ await B.until(()=>words(B).length===2,'后答者揭晓')
+ A.signal()
+ await A.until(()=>words(A).length===2,'先答者同步揭晓')
+ assert.deepEqual(words(A),[first,second])
+ assert.deepEqual(words(B),[second,first])
+ await A.tap('撤回我的牌')
+ await A.tap('确认撤回')
+ await wait(350)
+ B.signal()
+ await B.until(()=>B.q('.ft-wait .ft-sealed'),'对方画面收回')
+ assert.ok(!B.body().includes(first))
+ assert.deepEqual(words(B),[])
+ assert.equal(A.q('.ft-own textarea').value,first)
+})
+
 test('通过两个独立网页实例注册、扫码结伴、关掉又回来，收到对方新信和确认回信',async t=>{
  const {a,b}=await runServer(t)
  const A=await screen(t,a,'connect')
