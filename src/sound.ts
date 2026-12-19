@@ -1,0 +1,168 @@
+import {media} from './media'
+export type SceneCue='stone'|'near'|'far'|'meet'|'root'|'lit'
+type Cue=SceneCue|'step'|'paper'|'reveal'|'touch'|'mail'
+let ctx:AudioContext|undefined
+let song:GainNode,fx:GainNode,ducking:GainNode,space:ConvolverNode
+let songBuffer:AudioBuffer|undefined,stone:AudioBuffer|undefined
+let stem:AudioBufferSourceNode|undefined
+let on=false,recording=false
+let musicLevel=.73,fxLevel=.74
+try{
+ const saved=localStorage.getItem('lingyu.mix')
+ if(saved){const [m,f]=JSON.parse(saved);if(m>=0&&m<=1&&f>=0&&f<=1){musicLevel=m;fxLevel=f}}
+}catch{}
+export const enabled=()=>on
+export const volume=()=>[musicLevel,fxLevel]
+export function level(m:number,f:number){
+ musicLevel=m;fxLevel=f
+ if(ctx){song.gain.setTargetAtTime(m*m,ctx.currentTime,.08);fx.gain.setTargetAtTime(recording?0:f*f,ctx.currentTime,.05)}
+ try{localStorage.setItem('lingyu.mix',JSON.stringify([m,f]))}catch{}
+}
+function attenuate(v:number,time=.06){
+ if(!ctx)return
+ const now=ctx.currentTime
+ ducking.gain.cancelScheduledValues(now)
+ ducking.gain.setTargetAtTime(recording?0:v,now,time)
+}
+export function duck(isRecording:boolean){
+ recording=isRecording
+ attenuate(1,isRecording?.008:.11)
+ // Silence even the decaying reverb from the preceding card while recording.
+ if(ctx){
+  fx.gain.cancelScheduledValues(ctx.currentTime)
+  fx.gain.setTargetAtTime(isRecording?0:fxLevel**2,ctx.currentTime,isRecording?.005:.09)
+ }
+}
+function pan(node:AudioNode,x:number,amount=.16){
+ const a=ctx!
+ const pos=a.createStereoPanner()
+ pos.pan.value=x;node.connect(pos).connect(fx)
+ const send=a.createGain()
+ send.gain.value=amount;pos.connect(send).connect(space)
+}
+function tone(f:number,wait:number,loud:number,duration:number,x=0,slide=1,metal=false){
+ const a=ctx!,start=a.currentTime+wait,body=a.createGain()
+ pan(body,x,metal?.3:.15)
+ for(const [multiple,intensity] of (metal?[[1,1],[2.013,.2],[2.77,.14],[4.13,.065],[5.27,.026]]:[[1,1],[2.001,.32],[3.004,.125],[5.02,.055]])){
+  const o=a.createOscillator(),g=a.createGain()
+  const life=duration/Math.sqrt(multiple)
+  o.frequency.setValueAtTime(f*multiple*slide,start)
+  o.frequency.exponentialRampToValueAtTime(f*multiple,start+min(life*.46,.18))
+  g.gain.setValueAtTime(0,start)
+  g.gain.linearRampToValueAtTime(loud*intensity,start+.008)
+  g.gain.exponentialRampToValueAtTime(.00001,start+life)
+  o.connect(g).connect(body);o.start(start);o.stop(start+life+.02)
+ }
+}
+const {min,random}=Math
+function rustle(delay:number,duration:number,loud:number,freq:number,x=0){
+ const a=ctx!,t=a.currentTime+delay
+ const data=a.createBuffer(1,Math.ceil(duration*a.sampleRate),a.sampleRate)
+ const samples=data.getChannelData(0)
+ for(let i=0;i<samples.length;i++){
+  const v=i/samples.length
+  samples[i]=(random()*2-1)*Math.min(1,v*18)*Math.exp(-v*5.5)*loud
+ }
+ const src=a.createBufferSource(),f=a.createBiquadFilter()
+ src.buffer=data;f.type='bandpass';f.Q.value=.86
+ f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(freq*.35,t+duration)
+ src.connect(f);pan(f,x,.08);src.start(t)
+}
+function water(t:number,x=0,loud=.64){
+ const a=ctx!
+ if(stone){
+  const b=a.createBufferSource(),g=a.createGain()
+  b.buffer=stone;g.gain.value=loud
+  b.playbackRate.value=1-.08*x
+  b.connect(g);pan(g,x,.135);b.start(a.currentTime+t)
+  return
+ }
+ // If the sound was requested before the file loaded, keep the impact on time.
+ tone(331,t,.15,.14,x,.91);tone(876,t+.052,.059,.12,x,.85)
+ rustle(t,.34,.115,3040,x)
+}
+function shimmer(){
+ ;[293.665,440,587.33,880,1174.66].forEach((f,i)=>tone(f,i*.089,.119/(1+i*.45),3.6-i*.18,-.4+i*.2,1.003,true))
+}
+export function feedback(which:Cue,x=0){
+ if(!on||!ctx||document.hidden||recording)return
+ if(which==='stone')water(0,x*.8)
+ if(which==='near')water(0,-.52,.44)
+ if(which==='far')water(0,.52,.41)
+ if(which==='meet')tone(587.33,0,.088,2.4,0,1.001,true)
+ if(which==='root')tone(293.66,0,.109,2.4,-.36,1.015)
+ if(which==='step'){rustle(0,.24,.147,1020,-.37);tone(117,0,.038,.22,-.4,1.15)}
+ if(which==='paper'){rustle(0,.28,.118,2800,-.14);rustle(.083,.19,.052,3560,.22)}
+ if(which==='lit'){shimmer();attenuate(.62);ducking.gain.setTargetAtTime(1,ctx.currentTime+.72,.55)}
+ if(which==='reveal'){water(0,-.52,.44);water(.15,.52,.41);tone(587.33,.35,.088,2.4,0,1.001,true)}
+ if(which==='touch')tone(440*([1,1.3333,1.5][Math.floor(random()*3)]),0,.049,.52,0,1.02)
+ if(which==='mail'){tone(880,0,.072,1.42,-.4,1.001,true);tone(587.33,.17,.067,1.93,.35,1.001,true)}
+}
+export function note(i:number,delay=.06,x=0){
+ if(!on||!ctx||document.hidden||recording)return
+ if(i===0)water(delay,x*.8)
+ if(i===1)feedback('reveal')
+ if(i===2){feedback('paper');tone(293.66,.12,.109,2.4,-.36,1.015)}
+ if(i===3)feedback('lit')
+}
+async function loadAudio(a:AudioContext,path:string){
+ const src=media(path)
+ const bytes=src.startsWith('data:')?Uint8Array.from(atob(src.split(',')[1]),x=>x.charCodeAt(0)).buffer:await (await fetch(src)).arrayBuffer()
+ return await a.decodeAudioData(bytes)
+}
+async function playScore(a:AudioContext){
+ try{
+  if(!songBuffer){
+   songBuffer=await loadAudio(a,'./sound/river.mp3')
+  }
+  if(!on||a!==ctx||stem)return
+  stem=a.createBufferSource();stem.loop=true;stem.buffer=songBuffer
+  stem.connect(song);stem.start()
+ }catch{if(a===ctx)window.dispatchEvent(new CustomEvent('lingyu:audio-issue'))}
+}
+function setup(){
+ const a=ctx=new AudioContext()
+ const master=a.createDynamicsCompressor()
+ master.threshold.value=-9;master.ratio.value=5;master.knee.value=6;master.attack.value=.004;master.release.value=.28;master.connect(a.destination)
+ song=a.createGain();fx=a.createGain();ducking=a.createGain()
+ song.connect(ducking).connect(master);fx.connect(master)
+ song.gain.value=musicLevel**2;fx.gain.value=recording?0:fxLevel**2
+ space=a.createConvolver()
+ const ir=a.createBuffer(2,Math.round(a.sampleRate*1.74),a.sampleRate)
+ for(let ch=0;ch<2;ch++){
+  const s=ir.getChannelData(ch)
+  for(let i=0;i<s.length;i++)s[i]=(random()*2-1)*Math.exp(-i/s.length*6.8)
+ }
+ space.buffer=ir;space.connect(fx)
+ if(!stone)void loadAudio(a,'./sound/stone.wav').then(b=>stone=b).catch(()=>{})
+ return a
+}
+export function music(play:boolean){
+ if(!play){
+  on=false
+  if(ctx){
+   const old=ctx
+   attenuate(0,.05);fx.gain.setTargetAtTime(0,old.currentTime,.03)
+   setTimeout(()=>void old.close().catch(()=>{}),240)
+   ctx=undefined;stem=undefined
+  }
+ }else{
+  const a=ctx||setup()
+  on=true
+  void a.resume().catch(()=>{});attenuate(1);void playScore(a);feedback('mail')
+ }
+ try{localStorage.setItem('lingyu.music',on?'play':'quiet')}catch{}
+ window.dispatchEvent(new Event('lingyu:music'))
+}
+// A previous opt-in resumes only after the next gesture. Mute always wins.
+function resumePreference(e:Event){
+ if((e.target as HTMLElement)?.closest?.('.song,.j-tool[aria-pressed],.preferences button,.speech'))return
+ if(!on)try{if(localStorage.getItem('lingyu.music')==='play')music(true)}catch{}
+}
+document.addEventListener('click',resumePreference,{once:true,capture:true})
+document.addEventListener('visibilitychange',()=>{
+ if(!ctx||!on)return
+ if(document.hidden)void ctx.suspend().catch(()=>{})
+ else void ctx.resume().catch(()=>{})
+})
+
