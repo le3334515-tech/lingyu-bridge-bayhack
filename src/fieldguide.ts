@@ -35,6 +35,7 @@ export function chapters({publicVisit,online,member,paired,voice,model,external}
    steps:duoSteps,aside:reward+' 想留底，点「存入我的自卷」。',
    faq:[
     ['两台手机怎么开始？',joinHelp],
+    ['怎么改昵称？','点右上角头像，选「修改昵称」，保存自己的名字。'+(publicVisit||member?'同伴的名字会自动同步。':'')],
     ['只有一部手机怎么办？',practice]
    ],action:['同机练习','practice'],tags:'开始 入门 教程 demo 体验 单人灵语 双人灵语 观心 自卷'},
   {key:'solo',title:'观心',art:'study',headline:'先写给自己',

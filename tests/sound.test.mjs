@@ -256,6 +256,7 @@ test('手动选曲、试听与本机导入不强制换曲，交接前清除导�
  await s.go('solo');await s.go('settings')
  assert.equal(s.q('.score-current h2').textContent,'我的私藏')
  await s.tap(s.q('.mast .switch'))
+ await s.tap('切换角色')
  assert.equal(s.body().includes('我的私藏'),false)
  await s.tap('我是云舟，接过来')
  assert.equal(s.body().includes('我的私藏'),false)

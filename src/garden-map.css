@@ -1,17 +1,21 @@
-.garden-foot:has(.first-names){flex-wrap:wrap;row-gap:0}
-.garden-foot .first-names{display:flex;align-items:center;gap:8px;justify-content:center}
-.garden-foot:has(.first-names)>:is(span,svg){display:none}
-.garden-foot .first-names button:first-child{font-weight:600;color:#893422}
-.garden-foot .first-names button:last-child{color:#674d3d;padding-inline:5px}
-.named-dialog{background:#fdf0d6 url(/art/paper-sm.webp) center/cover;color:var(--ink);border:1px solid #bd8a54;border-radius:9px;padding:0;width:min(90vw,460px);margin:auto;max-height:90dvh;box-shadow:0 24px 96px #1c0d0a69;position:fixed;z-index:120}
-.named-dialog::backdrop{background:#31180798}
-.named-dialog form{padding:clamp(16px,5vw,35px);text-align:center;font:17px/1.6 var(--serif)}
-.named-dialog h2{font:400 clamp(27px,4vw,36px)/1.35 var(--brush);margin:10px auto 20px;text-wrap:balance}
-.name-pair{display:flex;align-items:center;gap:16px}
-.name-pair label{flex:1;min-width:0;text-align:left}
-.name-pair input{width:100%;font:21px/1.4 var(--serif);margin-top:6px}
-.named-dialog .actions{justify-content:center}
-.named-dialog p{font-size:15px;margin-block:15px}
+.mast .switch span{max-width:6em;overflow:hidden;text-overflow:ellipsis}
+.profile-menu{position:fixed;inset:calc(var(--cap,86px) - 6px + env(safe-area-inset-top)) max(12px,4.5vw) auto auto;width:min(316px,91vw);max-width:none;max-height:calc(100dvh - var(--cap,86px) - env(safe-area-inset-top) - 6px);margin:0;padding:0;border:1px solid #cfa67c;border-radius:14px;color:var(--ink);background:#fff6e4;box-shadow:0 14px 46px #53281230,0 3px 10px #53281210;font:16px/1.5 var(--serif);text-align:left;z-index:120}
+.profile-menu::backdrop{background:#351b0e18}
+.profile-menu>div{padding:18px 20px 10px;background:linear-gradient(150deg,#fffcf5c9,#fff5e7e6),url(/art/paper-sm.webp) center/cover}
+.profile-user{display:flex;align-items:center;gap:12px;padding:0 26px 14px 0;border-bottom:1px solid #ccaa795e;overflow-wrap:anywhere}
+.profile-user img{border-radius:50%;flex-shrink:0}
+.profile-user h2{margin:0;font:600 19px/1.45 var(--serif)}
+.profile-user small,.profile-menu p{color:#795844;font-size:14px}
+.profile-close{position:absolute;right:6px;top:8px;width:42px;height:42px;display:grid;place-items:center;color:#74503d}
+.profile-action{display:flex;align-items:center;gap:11px;width:100%;min-height:48px}
+.profile-action svg:first-child{color:var(--red)}
+.profile-action svg:last-child{margin-left:auto;color:var(--muted)}
+.profile-action:hover,.profile-close:hover{color:var(--red)}
+.profile-menu form{padding:14px 0 8px}
+.profile-menu input{width:100%;margin-top:6px;font:18px/1.45 var(--serif)}
+.profile-menu p{margin:8px 0 16px}
+.profile-menu .actions{justify-content:flex-end;gap:10px}
+@media(max-height:460px){.profile-menu{top:8px;max-height:calc(100dvh - 16px)}}
 .orchard-map{position:relative;isolation:isolate;color:#422519;font-family:var(--serif);text-align:center;margin:0 auto 24px}
 .orchard-origin{display:inline-flex;align-items:center;gap:5px;color:#942f20;font-size:18px}
 .orchard-forks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:22px;position:relative}
@@ -24,7 +28,6 @@
 .orchard-forks button{display:flex;align-items:center;justify-content:center;min-height:42px;color:#853823;font-size:16px;gap:4px;padding:1px 4px}
 .orchard-forks button:hover{text-decoration:underline}
 @media(max-width:780px){.orchard-forks{grid-template-columns:1fr;padding:0 0 0 9px;gap:11px;border-left:1px solid #9e5d38ab;margin-left:4px}.orchard-origin{display:flex;justify-content:start;margin-left:-3px;margin-bottom:8px}.orchard-forks:before,.orchard-forks:after{display:none}.orchard-forks section{display:grid;grid-template-columns:30% 1fr;align-items:center;border-radius:5px}.orchard-forks img{grid-row:1 / span 2;height:100%;min-height:82px;mask-image:linear-gradient(90deg,#000 70%,transparent)}.hb-body .orchard-forks h3{text-align:left;margin:8px 0 0 7px}.orchard-forks section div{justify-content:flex-start;padding:0 0 2px}.orchard-forks button{font-size:15px;gap:1px;min-height:40px}}
-@media(max-width:560px){.at-home .garden-foot .first-names{gap:4px;flex:1 0 100%}.at-home .garden-foot .first-names button{font:13px/1.45 GardenSong,serif}.at-home .garden-foot .first-names button:first-child{font-weight:600}}
 .at-home .hero .petal:nth-last-child(-n+3){animation-duration:16s;filter:blur(.7px);width:clamp(8px,.9vw,16px);height:clamp(5px,.55vw,10px);background:#bb382e}
 .at-home .hero .petal:nth-last-child(n+4){animation-duration:10.8s;background:#eea18d}
 .hb-sheet:has(.orchard-map) .hb-cover p{display:none}

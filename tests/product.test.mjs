@@ -32,7 +32,12 @@ async function app(t,route='',file='灵语桥',url='https://test.invalid/'){
  t.after(()=>{w.close();assert.deepEqual(errors,[])})
  await wait()
  return {w,d,find,all,text,tap,click,set,go,clip:()=>clip,switchUser:async()=>{
-   await click(find('.j-focus .give-device')||find('.give-device')||find('.switch'))
+   const handoff=find('.j-focus .give-device')||find('.give-device')
+   if(handoff)await click(handoff)
+   else{
+    await tap('.mast .switch')
+    await click('切换角色')
+   }
    assert.ok(find('.handoff'),'先遮住原来的视图')
    assert.equal(all('textarea, .j-card, .lyp-views, .panel, .mast, .dock').length,0)
    await tap('.handoff .primary')

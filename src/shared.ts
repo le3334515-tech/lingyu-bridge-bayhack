@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 export type Role='a'|'b'
+export function localRole():Role{
+ try{return sessionStorage.getItem('lingyu.role')==='b'?'b':'a'}catch{return 'a'}
+}
+export const defaultNames={a:'小满',b:'云舟'}
 export function localNames(){
- const fallback={a:'小满',b:'云舟'}
  try{
   const v=JSON.parse(localStorage.getItem('lingyu.names.v1')||'null')
-  if(v&&['a','b'].every(k=>typeof v[k]==='string'&&v[k].trim()&&v[k].length<=8)&&v.a!==v.b)return {a:String(v.a),b:String(v.b)}
+  if(v&&['a','b'].every(k=>typeof v[k]==='string'&&v[k].trim()&&v[k].length<=8))return {a:String(v.a),b:String(v.b)}
  }catch{}
- return fallback
+ return {...defaultNames}
 }
 export const names=localNames()
 export const other=(r:Role):Role=>r==='a'?'b':'a'

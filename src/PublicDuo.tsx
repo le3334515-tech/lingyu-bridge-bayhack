@@ -68,7 +68,7 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
   <section>
    <h1>桃花共读</h1>
    <p role="status">{busy?'正在连接…':expired?'房间已失效，请更换邀请。':error||
-    (host?'请对方扫码或打开链接，两人到齐后自动开始。':seat?'已加入，等小满回到共读页。':'输入对方的同行码，或发起新邀请。')}</p>
+    (host?'请对方扫码或打开链接，两人到齐后自动开始。':seat?'已加入，等'+(state?.names?.a||'小满')+'回到共读页。':'输入对方的同行码，或发起新邀请。')}</p>
    {host&&<Invitation seat={seat} toast={toast}/>}
    <form onSubmit={e=>{e.preventDefault();enter(code)}}>
     <label htmlFor="duo-code">对方的同行码</label>

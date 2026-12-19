@@ -99,7 +99,7 @@ async function run(db,input){
  }
  const inbox=action==='inbox'
  const inGarden=inbox||action==='garden'||action==='play'
- check(inGarden||['sync','submit','again','leave','gate','depart'].includes(action),'操作无效。',400)
+ check(inGarden||['sync','submit','again','leave','gate','depart','rename'].includes(action),'操作无效。',400)
  const {room,token}=input
  check(typeof room==='string'&&room.length===36&&typeof token==='string'&&token.length===36,'请重新加入。',401)
  const key=await digest(token)
@@ -115,6 +115,15 @@ async function run(db,input){
   }
   if(inGarden||action==='gate'||action==='depart')check(row.second_key,'请先邀请另一人加入。',409)
   const game=JSON.parse(row.game)
+  // Seat ownership comes from the room token. A late heartbeat can only
+  // introduce a name once, never undo a newer explicit rename.
+  if(action==='rename'||action==='sync'&&input.name!==undefined&&!game.nicknames?.[role]){
+   const name=typeof input.name==='string'?input.name.trim():''
+   check(/^[\p{L}\p{N}·_-]{1,8}$/u.test(name),'昵称请用 1 至 8 个字，不含空格。',400)
+   game.nicknames??={}
+   game.nicknames[role]=name
+  }
+  const identity=game.nicknames?{names:{a:'小满',b:'云舟',...game.nicknames}}:{}
   // Expire consent before a returning tab refreshes its heartbeat. Only a
   // reader still waiting at the end of this round may start the next one.
   if(game.phase==='done')for(const who of ['a','b']){
@@ -124,9 +133,9 @@ async function run(db,input){
   // Polling the bell does not count as entering either activity or renew a room.
   if(inbox){
    check(input.command===undefined,'查看回音不能提交操作。',400)
-   return gardenInbox(game,role)
+   return {...gardenInbox(game,role),...identity}
   }
-  const view=inGarden?updateGarden(game,role,input,now):update(game,role,input,now)
+  const view=action==='rename'?identity:{...(inGarden?updateGarden(game,role,input,now):update(game,role,input,now)),...identity}
   const value=JSON.stringify(game)
   if(value===row.game)return view
   if(action==='play'){

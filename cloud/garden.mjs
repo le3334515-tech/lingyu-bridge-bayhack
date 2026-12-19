@@ -18,7 +18,7 @@ function gather(state,command,role){
 
 // A late start can be the other half of an already pending activity. Validate
 // the original command before translating it into a response to the first ID.
-function play(state,command,role){
+function play(state,command,role,signature){
  if(command?.op==='gather')return gather(state,command,role)
  valid(command?.op==='room'&&Object.keys(command).every(k=>k==='op'||k==='data'))
  const data=command.data
@@ -56,7 +56,7 @@ function play(state,command,role){
    return pending.id
   }
  }
- apply(room,data,role,names[role])
+ apply(room,data,role,signature)
  if(data.op==='new')state.focus=focus('daily',data.id,role)
  if(event?.action==='start')state.focus=focus('visits',event.id,role)
  if((event?.action==='cancel'&&state.focus?.page==='visits'&&state.focus.id===event.id)||
@@ -97,7 +97,7 @@ export function updateGarden(game,role,input,now){
   // On retries project the latest state; never cache an old view of recalled data.
   const key=role+':'+ticket
   if(!Object.hasOwn(state.tickets,key)){
-   try{state.tickets[key]=play(state,command,role)??true}
+   try{state.tickets[key]=play(state,command,role,game.nicknames?.[role]||names[role])??true}
    catch(error){
     if(error?.name==='ZodError')valid(false)
     throw error

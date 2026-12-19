@@ -4,11 +4,11 @@ import {publicCall,type Seat} from './publicRoom'
 import {names,other,type Page,type Role} from './shared'
 import {places,type Place} from './visits'
 
-// Outside the shared garden the server returns flags and identifiers only.
+// Outside the shared garden the server returns flags, identifiers and shared nicknames.
 // The same rules run over full, recipient-projected objects on the inbox page.
 type Flags={confirmed?:boolean;save?:boolean;item?:unknown;done?:boolean}
 export type Source={
- reading?:ReadingStatus;excerpts?:BookExcerpt[]
+ reading?:ReadingStatus;excerpts?:BookExcerpt[];names?:Record<Role,string>
  mail:{id:string;from:Role;sent:number;opened?:boolean;openedAt?:number;reply?:unknown;demo?:boolean;note?:string}[]
  album:{id:string;demo?:boolean;title?:string;entries:Partial<Record<Role,{updated:number}>>}[]
  visits:{id:string;from:Role;kind:Place;time:number;response?:boolean|string;finished?:boolean;opened?:boolean;note?:string}[]
@@ -17,7 +17,7 @@ export type Source={
 }
 export type Notice={key:string;title:string;hint:string;page:Page;id?:string;when:number;incoming:boolean}
 export function notices(source:Source,role:Role){
- const peer=other(role),who=names[peer]||'对方'
+ const peer=other(role),who=(source.names??names)[peer]||'对方'
  const list:Notice[]=[]
  // Keys are deliberately independent of message text and editable nicknames.
  function add(kind:string,page:Page,id:string,when:number,title:string,hint:string,incoming=true){

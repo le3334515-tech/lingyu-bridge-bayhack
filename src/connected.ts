@@ -1,5 +1,5 @@
 import {useSyncExternalStore} from 'react'
-import {localNames,names,other,uid,type Role,type Story} from './shared'
+import {defaultNames,localNames,localRole,names,other,uid,type Role,type Story} from './shared'
 import type {Book} from './self-book'
 import type {CardName,Leaf,Letter} from './memory-store'
 import type {Move,Visit} from './visits'
@@ -17,7 +17,7 @@ interface State extends Keepsakes {
 }
 type Focus={page:'daily'|'visits';id:string;stamp:string;from:Role;question?:number}
 export type ReadingStatus={round:string;phase:string;submitted:boolean;peerSubmitted:boolean}
-type GardenState=Pick<State,'stories'|'visits'|'mail'|'album'|'revision'> & {online:Record<Role,boolean>;focus?:Focus;reading?:ReadingStatus;redirectId?:string}
+type GardenState=Pick<State,'stories'|'visits'|'mail'|'album'|'revision'> & {names?:Record<Role,string>;online:Record<Role,boolean>;focus?:Focus;reading?:ReadingStatus;redirectId?:string}
 interface Front extends State {busy:boolean;pending:number;offline:boolean;warning:string;garden?:Pick<GardenState,'online'|'focus'|'reading'>}
 export const publicVisit=document.documentElement.dataset.edition==='visit'
 const canServe=!publicVisit&&/^https?:$/.test(location.protocol)&&typeof window.fetch==='function'
@@ -75,6 +75,28 @@ export async function account(path:string,data:unknown={}){
   accept(result,path==='logout'?'已退出，回到本机体验。':path==='delete'?'账号已删除。':'')
  }finally{auth=false}
 }
+export async function renameSelf(name:string){
+ if(current.member&&!current.garden)return account('rename',{name})
+ const seat=publicVisit?publicSeat():undefined
+ const owner=current.garden&&seat?.device||localRole()
+ const room=seat&&(!seat.device||seat.device===owner)?seat:undefined
+ let updated:Record<Role,string>|undefined
+ if(room){
+  try{
+   const result=await publicCall<{names:Record<Role,string>}>({action:'rename',name,room:room.room,token:room.token})
+   updated=result.names
+  }catch(e){
+   if(![401,403,404,410].includes((e as NetError).status))throw e
+   if(publicSeat()?.room===room.room)rememberSeat()
+  }
+ }
+ if(updated&&current.member?.room===room?.room)garden?.useNames(updated)
+ try{
+  localStorage.setItem('lingyu.names.v1',JSON.stringify({...localNames(),[owner]:name}))
+  if(publicVisit)localStorage.setItem('lingyu.sharedName.v1.'+owner,name)
+ }catch{throw Error(updated?'房间已更名，本机未能保存。':'无法保存昵称，请允许本地存储。')}
+ publish({})
+}
 export async function refresh(force=false){
  if(!canServe||polling||queue.length||auth||writing)return
  polling=true
@@ -123,7 +145,13 @@ function gardenSession(seat:Seat){
  const reasons=new Map<string,string>()
  let running=false,timer=0,active=true,failures=0
  let poll:AbortController|undefined
- const member:Member={uid:room+'-'+role,room,role,version:0,account:'',name:names[role],peer:names[other(role)]}
+ const member:Member={uid:room+'-'+role,room,role,version:0,account:'',name:defaultNames[role],peer:defaultNames[other(role)]}
+ let nameRevision=0
+ function useNames(pair:Record<Role,string>){
+  nameRevision++
+  member.name=pair[role];member.peer=pair[other(role)]
+  if(active)publish({member:{...member}})
+ }
  function schedule(delay=1400){
   clearTimeout(timer)
   if(active||jobs.length)timer=window.setTimeout(pump,delay)
@@ -135,6 +163,7 @@ function gardenSession(seat:Seat){
   const ctrl=task?undefined:new AbortController()
   poll=ctrl;running=true
   try{
+   const revision=nameRevision
    const data=await publicCall<GardenState>({action:task?'play':'garden',room,token,session,...task},ctrl?.signal)
    if(ctrl?.signal.aborted)return
    failures=0
@@ -148,7 +177,8 @@ function gardenSession(seat:Seat){
    }
    if(jobs.length){publish({pending:jobs.length,offline:false});return}
    for(const story of data.stories)if(reasons.has(story.id))story.turns[role].reasonDraft=reasons.get(story.id)
-   publish({member,busy:false,pending:0,offline:false,visits:data.visits,stories:data.stories,
+   if(data.names&&revision===nameRevision){member.name=data.names[role];member.peer=data.names[other(role)]}
+   publish({member:{...member},busy:false,pending:0,offline:false,visits:data.visits,stories:data.stories,
     album:data.album,mail:data.mail,revision:data.revision,garden:{online:data.online,focus:data.focus,reading:data.reading}})
   }catch(e){
    if(ctrl?.signal.aborted)return
@@ -194,7 +224,7 @@ function gardenSession(seat:Seat){
   void pump()
   return true
  }
- return {room,member,send,stop,pump}
+ return {room,member,send,stop,pump,useNames}
 }
 export function enterGarden(page:string){
  if(!publicVisit||page==='guide'||page==='practice')return

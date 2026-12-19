@@ -21,6 +21,7 @@ async function send(s,words){
 async function switchPerson(s){
  await s.go('home')
  await s.tap(s.q('.mast .switch'))
+ await s.tap('切换角色')
  await s.tap(s.q('.handoff .primary'))
  await s.until(()=>s.q('.bell'),'切换本机角色')
 }

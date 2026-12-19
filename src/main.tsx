@@ -1,10 +1,10 @@
-import {Nicknames} from './GardenMap'
+import {ProfileMenu} from './GardenMap'
 import {MusicShelf} from './MusicShelf'
 import {media} from './media'
 import {useCallback,useEffect,useLayoutEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Music2,VolumeX,ArrowLeftRight,ChevronRight,X,LockKeyhole,Bell,Settings2,UsersRound,RefreshCcw,BookOpenText} from 'lucide-react'
-import {type Page,type Role,type Props,type Story,other,names} from './shared'
+import {Music2,VolumeX,ChevronDown,ChevronRight,X,LockKeyhole,Bell,Settings2,UsersRound,RefreshCcw,BookOpenText} from 'lucide-react'
+import {type Page,type Role,type Props,type Story,other,names,localRole} from './shared'
 import {enabled,feedback,forgetMusic,music,level,volume} from './sound'
 import {live,useLive,putStory,retry,clearWarning,publicVisit,enterGarden,gather} from './connected'
 import './style.css'
@@ -64,9 +64,6 @@ function load():Story[]{
  }catch{}
  return seedStories()
 }
-function localRole():Role{
- try{return sessionStorage.getItem('lingyu.role')==='b'?'b':'a'}catch{return 'a'}
-}
 function smallMotion(){
  try{return localStorage.getItem('lingyu.motion')==='quiet'}catch{return false}
 }
@@ -96,7 +93,6 @@ function Preferences({go,toast}:Props){
     <button className="btn small" role="switch" aria-label="园中提醒" aria-checked={arrivals} onClick={()=>{notify(!arrivals);rememberArrivals(!arrivals)}}>{arrivals?'已开启':'已关闭'}</button></div>
   <div className="mix-row"><div><strong>{member?'我的账号':'本机体验'}</strong><small>{member?member.name+' · '+(member.peer?'与'+member.peer+'同行':'尚未结伴'):'不同角色共用浏览器，交接时隐藏内容。'}</small></div>
    <button className="btn small" onClick={()=>go('connect')}>{member?'管理账号':'两人同游'}</button></div>
-  {!member&&<Nicknames edit go={go}/>}
   <p className="muted">{host?.model.available?'观心由园子主机上的 Qwen3-4B 辅助。':'观心可使用示例或自己写。'}{host?.voice?'录音由园子主机上的 SenseVoice 转写。':publicVisit?'浏览器听写可能联网，也可以用输入法听写。':'设备支持时可用本机听写，也可以用输入法听写。'}</p>
  </Panel>
 }
@@ -104,8 +100,9 @@ function Preferences({go,toast}:Props){
 function Header(p:Props){
  const {role,go,switchRole,toast}=p
  const [playing,tune]=useState(enabled)
- const {member,pending,garden}=useLive()
- const {unread}=useEchoes(p)
+ const {member}=useLive()
+ const [opened,open]=useState(false)
+ const {unread,peerName}=useEchoes(p)
  const inboxLabel=unread.length?'收件箱，'+unread.length+' 条未读消息':'收件箱'
  useEffect(()=>{
   const event=()=>tune(enabled())
@@ -121,13 +118,11 @@ function Header(p:Props){
    </button>
    <button className="bell" onClick={()=>go('echoes')} title={inboxLabel} aria-label={inboxLabel}><Bell size={19}/>{unread.length>0&&<i className="dot"/>}</button>
    <button className="tuning" aria-label="声音与动效" onClick={()=>go('settings')}><Settings2 size={19}/></button>
-   {member?<button className="account" onClick={()=>go(garden?'duo':'connect')} aria-label={(pending?'同步中':member.name)+(garden?'，返回双人灵语':'，管理账号')}>
-    <img src={media('./art/'+role+'.webp')} alt=""/><span>{pending?'同步中':member.name}</span>
-   </button>:
-    <button className="switch" onClick={switchRole} aria-label={names[role]+'，本机演示，交给'+names[other(role)]}>
-     <img alt="" src={media('./art/'+role+'.webp')}/><span>{names[role]}</span><ArrowLeftRight size={15}/>
-    </button>}
+   <button className={member?'account':'switch'} onClick={()=>open(true)} aria-haspopup="dialog" aria-expanded={opened} aria-label={names[role]+'，个人菜单'}>
+    <img alt="" src={media('./art/'+role+'.webp')}/><span>{names[role]}</span><ChevronDown size={15}/>
+   </button>
   </div>
+  {opened&&<ProfileMenu role={role} go={go} switchRole={switchRole} close={()=>open(false)} peerName={peerName}/>}
  </header>
 }
 function Single({go}:Props){
@@ -166,7 +161,7 @@ function Garden({go}:Props){
     <ChevronRight size={18} strokeWidth={1.45}/>
    </button>)}</div>
    <div className="garden-foot">
-    {guest?<><LockKeyhole size={14}/><span>本机演示</span><Nicknames go={go}/>
+    {guest?<><LockKeyhole size={14}/><span>本机演示</span>
     <button onClick={()=>go('connect')}>{service?'登录自己的园子':publicVisit?'如何一起用':'两台手机怎么用'}<ChevronRight size={15}/></button></>:
     <button onClick={()=>go('connect')}><UsersRound size={15}/>{member.peer?'与'+member.peer+'同行':'邀请另一人入园'}<ChevronRight size={15}/></button>}
    </div>
@@ -175,7 +170,6 @@ function Garden({go}:Props){
 }
 function App(){
  const [route,show]=useState(parse)
- useEffect(()=>{const redraw=()=>show(parse());window.addEventListener('lingyu:named',redraw);return ()=>window.removeEventListener('lingyu:named',redraw)},[])
  const learning=route.page==='guide'||route.page==='practice'
  const underneath=useRef<ReturnType<typeof parse>>({page:'home',id:undefined})
  const flow=useRef<HTMLDivElement>(null)

@@ -1,20 +1,21 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ChevronLeft,ChevronRight,X} from 'lucide-react'
 import {api,publicVisit,refresh,useLive} from './connected'
-import {publicCall} from './publicRoom'
+import {publicCall,sharedNickname} from './publicRoom'
 import {chapters,quiet,SoundButton,Stage} from './Journey'
 import {LeafPainting} from './LeafPainting'
 import {media} from './media'
-import {names as localNames,other,uid,type Props,type Role} from './shared'
+import {defaultNames,names as localNames,other,uid,type Props,type Role} from './shared'
 import Voice from './Voice'
 import './duo.css'
 import {ReadingCards} from './ReadingCards'
 import {useDuoHistory} from './duoHistory'
 
-const names=publicVisit?{a:'小满',b:'云舟'}:localNames
+const names=publicVisit?defaultNames:localNames
 type Answer='event'|'root'|'light'
 type Phase=Answer|'tide'|'waiting'|'done'
 type Round={
+ names?:Record<Role,string>
  round:string; phase:Phase
  outing?:{at:Record<Role,boolean>}
  online:Record<Role,boolean>; submitted:Record<Role,boolean>; writing?:Record<Role,boolean>
@@ -50,7 +51,7 @@ export function useRound(room:string,token?:string){
    if(snapshot){busy=true;setSending(true)}
    try{
     const body={room,session,action,...(snapshot?{round:snapshot.round,phase:snapshot.phase,text}:editor)}
-    const result=token?await publicCall<Round>({...body,token},ctrl.signal):await api<Round>('duo',body,ctrl.signal)
+    const result=token?await publicCall<Round>({...body,token,name:action==='sync'?sharedNickname():undefined},ctrl.signal):await api<Round>('duo',body,ctrl.signal)
     if(!ctrl.signal.aborted){
      if(result.phase!=='event'||editor?.round!==result.round||snapshot)editor=undefined
      setState(result);report('')
@@ -112,7 +113,7 @@ export function useRound(room:string,token?:string){
 function TwoCards({state,role,field}:{state:Round;role:Role;field:Answer}){
  return <div className="duo-pair">
   {([role,other(role)] as const).map(who=><article key={who}>
-   <small><img alt="" src={media('./art/'+who+'.webp')}/>{names[who]}{who===role?' · 我':''}</small>
+   <small><img alt="" src={media('./art/'+who+'.webp')}/>{(state.names??names)[who]}{who===role?' · 我':''}</small>
    <p>{(who===role?state.mine:state.peer)[field]}</p>
   </article>)}
  </div>
@@ -160,14 +161,15 @@ export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state
  const input=phase==='event'||phase==='root'||phase==='light'?phase:null
  const prompt=input&&prompts[input]
  const inGarden=state.outing?.at[peer]
+ const peerName=(state.names??names)[peer]
  const status=error||(done?
   inGarden?'对方已去游园，正在等你。':
   submitted[peer]?'对方已选「另开共读」，正在等你。':
   !online[peer]?'对方暂时离开了，留言仍在这里。':
   sent?'已选「另开共读」，等对方加入。':'对方还在看留言。':
-  !both?'等'+names[peer]+'回到共读页，进度会保留。':
-  sent?'等'+names[peer]+(phase==='tide'?'读完。':'写好。'):
-  submitted[peer]?names[peer]+(phase==='tide'?'已读完。':'已写好。'):'')
+  !both?'等'+peerName+'回到共读页，进度会保留。':
+  sent?'等'+peerName+(phase==='tide'?'读完。':'写好。'):
+  submitted[peer]?peerName+(phase==='tide'?'已读完。':'已写好。'):'')
  const leave=()=>go('home')
  useLayoutEffect(()=>{if(!playing)focus.current?.focus({preventScroll:true})},[playing])
  useLayoutEffect(()=>{
@@ -216,7 +218,7 @@ export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state
        <TwoCards state={state} role={role} field="light"/>
        <KeepReading state={state} role={role} go={go}/>
        <div className="duo-reward"><strong>共读奖励 · 游园</strong><span>两人到齐，掷骰决定谁来选去处。</span></div>
-      </>:cards?<ReadingCards role={role} names={names} tide={phase==='tide'} sent={sent} sending={sending}
+      </>:cards?<ReadingCards role={role} names={state.names??names} tide={phase==='tide'} sent={sent} sending={sending}
         mine={state.mine.event??text} theirs={phase==='tide'?state.peer.event:undefined} peerStatus={peerStatus}
         opened={opened} showCard={showCard} write={write} prompt={prompts.event} animate={!quiet()&&!sent}/>
       :input&&prompt&&<>

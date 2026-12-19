@@ -69,6 +69,28 @@ function service(t){
  return {create,join,pair,race,snapshot}
 }
 
+test('公网昵称按实际席位更新，另一席与游园、收件箱看到同一份名字',async t=>{
+ const [a,b]=await service(t).pair()
+ assert.equal((await a.call('sync')).names,undefined)
+ assert.deepEqual((await b.call('sync',{name:'望舒'})).names,{a:'小满',b:'望舒'})
+ const names={a:'春晓',b:'望舒'}
+ const renamed=await a.call('rename',{name:names.a,role:'b',names:{b:'不生效'},session:undefined})
+ assert.deepEqual(renamed.names,names)
+ await b.call('rename',{name:'不生效',token:crypto.randomUUID()},403)
+ for(const seat of [a,b]){
+  assert.deepEqual((await seat.call('sync')).names,names)
+  assert.deepEqual((await seat.poll()).names,names)
+  assert.deepEqual((await seat.inbox()).names,names)
+ }
+})
+
+test('两个席位同时改名时，冲突重试保留彼此的昵称',async t=>{
+ const {pair,race}=service(t)
+ const [a,b]=await pair()
+ await race(()=>a.call('rename',{name:'行云'}),()=>b.call('rename',{name:'流水'}))
+ assert.deepEqual((await a.inbox()).names,{a:'行云',b:'流水'})
+})
+
 test('铃铛只允许已结伴的席位查询，不加入共读或游园，不续期也不改动房间',async t=>{
  let now=Date.now()
  t.mock.method(Date,'now',()=>now)

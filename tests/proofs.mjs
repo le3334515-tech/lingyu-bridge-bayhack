@@ -46,6 +46,7 @@ try{
  save('old')
  await s.tap('放上桥灯')
  await s.tap(s.q('.switch'))
+ await s.tap('切换角色')
  save('handoff')
  await s.tap(s.q('.handoff .primary'));await s.tap('放上茶盏')
  save('tea')

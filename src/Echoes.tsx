@@ -5,7 +5,7 @@ import {getVisits,publicVisit,useLive} from './connected'
 import {notices,useReadMarks,useRoomInbox} from './inbox'
 import {useBook} from './memory-store'
 import {publicSeat} from './publicRoom'
-import type {Props} from './shared'
+import {defaultNames,other,type Props} from './shared'
 import {Panel} from './ui'
 import './inbox.css'
 
@@ -22,7 +22,8 @@ export function useEchoes(p:Props){
  const excerpts=useBookExcerpts(p.role).items
  const scope=paired?'room.'+paired.room:member?'user.'+member.uid+'.'+(member.room||'-'):'local'
  const {seen,mark}=useReadMarks(scope+'.'+role,!!paired)
- const source=paired&&!member?remote:{...memories,visits:getVisits(),stories:p.stories,excerpts,reading:garden?.reading}
+ const roomNames=paired&&remote?remote.names??defaultNames:undefined
+ const source=paired&&!member?(remote&&{...remote,names:roomNames}):{...memories,visits:getVisits(),stories:p.stories,excerpts,reading:garden?.reading}
  const items=source?notices(source,role):[]
  if(offline||warning)items.push({
   key:'sync',page:paired?'duo':'connect',title:offline?'正在重新连接':'园中提示',
@@ -39,7 +40,7 @@ export function useEchoes(p:Props){
  // Opening the destination directly, including an in-app reminder, counts too.
  const visible=unread.filter(r=>r.id&&r.page===p.page&&r.id===p.id)
  useEffect(()=>{if(visible.length&&!document.hidden)mark(visible.map(v=>v.key))})
- return {rows,unread,mark}
+ return {rows,unread,mark,peerName:member?.peer||roomNames?.[other(role)]}
 }
 
 export default function Echoes(p:Props){

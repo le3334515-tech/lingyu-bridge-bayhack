@@ -24,13 +24,14 @@ export function service(t){
    catch(err){db.exec('ROLLBACK');throw err}
   }
  }
- return async(route='duo',storage)=>{
-  const calls=[],garden=[],seats=[],syncs=[]
+ return async(route='duo',storage,local)=>{
+  const calls=[],garden=[],seats=[],syncs=[],profileUpdates=[]
   const s=await screen(t,{base,async send(url,init){
    const req=new Request(url,init)
    req.headers.set('Origin',new URL(base).origin)
    const {action,room,token,session,...detail}=JSON.parse(init.body)
    calls.push(action)
+   if('name' in detail||'names' in detail)profileUpdates.push({action,name:detail.name,names:detail.names})
    if(action==='sync')syncs.push(detail)
    const res=await worker.fetch(req,{DB})
    assert.equal(res.headers.get('Access-Control-Allow-Origin'),new URL(base).origin)
@@ -46,8 +47,9 @@ export function service(t){
    w.TextEncoder=TextEncoder
    canvasForTests(w)
    for(const [key,value] of Object.entries(storage??{}))w.sessionStorage.setItem(key,value)
+   for(const [key,value] of Object.entries(local??{}))w.localStorage.setItem(key,value)
   }})
-  return {...s,calls,garden,seats,syncs}
+  return {...s,calls,garden,seats,syncs,profileUpdates}
  }
 }
 export const phase=(s,name)=>s.until(()=>s.q('.duo[data-phase="'+name+'"]'),name)

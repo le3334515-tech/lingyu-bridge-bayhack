@@ -20,8 +20,8 @@ export async function copyText(value:string){
 }
 function entryCode(code:string){return code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)}
 type Invite={code:string;expires:number}
-type Task='leave'|'delete'|'password'|'rename'
-const tasks={leave:'解除同行',delete:'删除账号',password:'换口令',rename:'改昵称'}
+type Task='leave'|'delete'|'password'
+const tasks={leave:'解除同行',delete:'删除账号',password:'换口令'}
 function Wait({inv,copy,close}:{inv:Invite;copy:(s:string)=>void;close:()=>void}){
  const [now,tick]=useState(Date.now())
  useEffect(()=>{const t=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(t)},[])
@@ -87,7 +87,7 @@ export default function Connect({go,toast,id,page}:Props){
  })
  const perform=()=>safely(async()=>{
   if(!action)return
-  await account(action,{room:member?.room,name,password,next})
+  await account(action,{room:member?.room,password,next})
   toast(tasks[action]+'成功')
   reset()
   if(action==='delete')go('home')
@@ -143,14 +143,13 @@ export default function Connect({go,toast,id,page}:Props){
      <button className="btn ghost small" aria-expanded={displayMenu} onClick={()=>{menu(!displayMenu);reset()}}><KeyRound size={15}/>账号管理</button>
      <button className="btn ghost small" disabled={busy||!!pending} onClick={()=>safely(async()=>{await account('logout');go('home')})}><LogOut size={15}/>退出登录</button>
     </div>
-    {displayMenu&&!action&&<div className="actions">{(['rename','password','leave','delete'] as Task[]).map(t=>t==='leave'&&!member.room?null:
-     <button key={t} className="btn small" onClick={()=>{choose(t);nick(member.name)}}>{tasks[t]}</button>)}</div>}
+    {displayMenu&&!action&&<div className="actions">{(['password','leave','delete'] as Task[]).map(t=>t==='leave'&&!member.room?null:
+     <button key={t} className="btn small" onClick={()=>{choose(t)}}>{tasks[t]}</button>)}</div>}
     {action&&<form className="join-stack" onSubmit={e=>{e.preventDefault();void perform()}}>
      <h3>{tasks[action]}</h3>
      {counter&&<label className="confirm-loss"><input type="checkbox" checked={confirmed} onChange={e=>agree(e.target.checked)}/>
      我知道{member.room?'两人的共读、桥灯、信笺、信件草稿、照片和小景都将清除。':''}{action==='delete'?'我的账号和自卷也会删除，无法恢复。':'各自的自卷会保留。'}</label>}
-     {action==='rename'?<label>园中昵称<input className="field" required maxLength={10} value={name} onChange={e=>nick(e.target.value)}/></label>:
-      <Password label="当前口令" value={password} set={pass} existing/>}
+     <Password label="当前口令" value={password} set={pass} existing/>
      {action==='password'&&<Password label="新口令" value={next} set={newPass}/>}
      <div className="actions"><button className="btn small" type="button" onClick={reset}>取消</button><button className="btn small primary" disabled={busy||counter&&!confirmed}>确认{tasks[action]}</button></div>
     </form>}
