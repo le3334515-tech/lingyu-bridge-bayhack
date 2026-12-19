@@ -15,7 +15,7 @@
 .hb-topright{text-align:right}
 .hb-top h1{flex:0 1 auto;min-width:0;text-wrap:balance;font:400 clamp(31px,2.75vw,45px)/1.2 var(--brush);letter-spacing:.1em;padding-left:.1em;text-align:center;white-space:normal}
 .hb-progress,.hb-toc-title,.hb-nav a,.hb-search,.hb-faq h3,.hb-faq summary{display:flex;align-items:center;gap:9px}
-.hb-top button{display:inline-block;white-space:nowrap;font:600 16px/1.5 var(--serif);min-height:44px;min-width:60px;color:#682d20;width:auto}
+.hb-top button{display:inline-block;white-space:nowrap;overflow-wrap:normal;font:600 16px/1.5 var(--serif);min-height:44px;min-width:60px;color:#682d20;width:max-content}
 .hb-back{text-align:left}
 .hb-top .hb-contents{display:none;text-align:right}
 .hb-top button svg,.handbook .btn.primary svg,.hb-plain svg{margin-right:6px;vertical-align:-.18em}
@@ -110,7 +110,8 @@
  .hb-top .hb-contents{display:inline-block}
  .hb-top{min-height:68px;gap:6px;padding:10px 0}
  .hb-top h1{font-size:30px}
- .hb-top button{font-size:15px}
+ .hb-topleft,.hb-topright{min-width:max-content;flex-shrink:0}
+ .hb-top button{font-size:15px;min-width:max(60px,calc(2em + 25px))}
  .hb-top button svg{margin-right:4px}
  .hb-columns{display:block}
  .hb-sidebar{position:relative;top:auto;max-height:none;gap:8px;margin-bottom:14px}
@@ -166,7 +167,7 @@
  .hb-nav a{padding-inline:6px;font-size:14px;letter-spacing:0}
  .hb-nav .hb-number{display:none}
  .hb-practice .journey .j-card .j-way{font-size:12px;line-height:1.1;padding-block:3px}
- .hb-top button{font-size:14px;min-width:52px}
+ .hb-top button{font-size:14px;min-width:max(52px,calc(2em + 22px))}
  .hb-top button svg{width:16px}
  .hb-top h1{letter-spacing:.06em}
  .hb-nav.is-shown{display:block}

@@ -79,6 +79,8 @@
  .mast .tools .join{padding-inline:10px;min-width:0;font:600 14px/1.4 var(--serif);min-height:42px}
  .mast .tools .song,.mast .tools .nav-trigger,.mast .tools .bell{min-width:42px;width:42px}
  .mast .nav-menu button{font-size:16px;letter-spacing:.03em}
+ .mast .nav-menu.is-open{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;padding-inline:12px}
+ .mast .nav-menu.is-open button{white-space:normal;word-break:normal;text-wrap:balance;line-height:1.45;min-height:44px}
  .nav-menu.is-open .demo-change{grid-column:span 2}
  .intro{padding-top:0}
  .panel>.panel-head{padding-bottom:14px;margin-bottom:16px;gap:10px}
@@ -111,6 +113,7 @@
  .mast .account span{display:none}
  .mast .tools .join{padding-inline:8px;letter-spacing:0}
  .mast .tools .switch{font-size:13px}
+ .mast .nav-menu.is-open button{font-size:15px;letter-spacing:0}
  .panel .sy .sy-row,.panel .mix-row{gap:5px}
  .panel .sy-stack:has(.one-page) .sy-foot>button{font-size:15px;gap:4px}
  .panel .lyp-opts button{padding-inline:10px;gap:9px}
@@ -193,7 +196,10 @@
 .journey .j-focus :is(.lyp-hint,.muted,.one-thought small){color:#69432e}
 .journey .j-focus .exchange article+article small{color:#31554e}
 @media(max-width:740px) and (orientation:portrait){
- .at-home .hero{height:calc(125vw + env(safe-area-inset-top))}
+ .at-home .hero{
+  /* Reserve room for the three entries, the account row and the bottom dock on short phones. */
+  height:clamp(calc(102vw + env(safe-area-inset-top)),calc(100svh - 31.2vw - 148px - env(safe-area-inset-bottom)),calc(125vw + env(safe-area-inset-top)))
+ }
  .at-home .hero-art{top:env(safe-area-inset-top)}
  .at-home .hero-art:after{background:linear-gradient(#fff4deaa,transparent 19%),radial-gradient(ellipse 54% 9% at 29% 34%,#ffebc7d4,#ffebc77a 62%,transparent 98%)}
  .garden .intro p{color:#4c2d20;font-weight:500;text-shadow:0 1px 4px #fff1db,0 0 11px #ffebc2}

@@ -55,7 +55,7 @@ async function review(engine,kind){
      '.hb-nav a,.hb-toc-title','.hb-actions button','.hb-index a','.hb-faq details',
      '.at-home .brand,.at-home .tools,.at-home .nav-menu,.intro h1,.intro p,.intro-actions button,.hb-home,.entries .entry,.garden-foot',
      '.hb-target,.hb-leave,.hb-practice .j-tools>div>button','.hb-cue,.hb-practice .voice-field,.hb-practice .quiet-lock',
-     '.j-card','.j-head h1,.j-exit'
+     '.j-card','.j-head h1,.j-exit','.mast .tools button','.nav-menu.is-open button','.dock button'
     ]
     for(const sel of peers){
      const els=$(sel)
@@ -66,7 +66,7 @@ async function review(engine,kind){
        message.add('collision '+label(el)+' / '+label(other))
      }
     }
-    const picked=$('.handbook :is(h1,h2,h3,p,summary,strong,button,a,.hb-word,.hb-result>small,.hb-result>span),.hb-target,.hb-leave,.at-home .brand,.at-home .tools,.at-home .join,.at-home .entry,.entry strong,.entry small,.garden-foot,.intro h1,.intro p,.hb-home,.j-card strong,.j-card .j-way,.j-card .j-sub,.hb-cue,.hb-cue span,.j-exit')
+    const picked=$('.handbook :is(h1,h2,h3,p,summary,strong,button,a,.hb-word,.hb-result>small,.hb-result>span),.hb-target,.hb-leave,.mast .brand,.mast .tools,.mast .join,.mast .nav-menu button,.at-home .entry,.entry strong,.entry small,.garden-foot,.intro h1,.intro p,.hb-home,.j-card strong,.j-card .j-way,.j-card .j-sub,.hb-cue,.hb-cue span,.j-exit')
     for(const el of picked){
      const rect=el.getBoundingClientRect()
      if(rect.left< -2||rect.right>innerWidth+2)message.add('outside '+label(el))
@@ -77,8 +77,17 @@ async function review(engine,kind){
      const rect=el.getBoundingClientRect(),card=el.closest('.entry').getBoundingClientRect()
      if(rect.right>card.right+1||rect.left<card.left-1||rect.height>parseFloat(getComputedStyle(el).lineHeight)*1.6)message.add('entry label '+label(el))
     }
+    if($('main.garden').length){
+     const dock=$('.at-home .dock')[0]?.getBoundingClientRect()
+     if(dock&&innerWidth<=450&&innerHeight/innerWidth>=1.73&&$('.entry strong').some(el=>el.getBoundingClientRect().bottom>dock.top+1))message.add('dock covers entry')
+    }
+    for(const el of $('.shell main :is(h1,h2,h3,p,button,textarea,summary),.shell .nav-menu.is-open button')){
+     const rect=el.getBoundingClientRect()
+     if(el.closest('.j-shade,.at-cards,.j-front,.handbook,.rolling,.j-finale'))continue
+     if(rect.left < -3||rect.right>innerWidth+3)message.add('edge '+label(el))
+    }
     const words=[]
-    for(const el of $('.handbook,.at-home .mast,.garden .intro,.garden .home-footer,.hb-practice .j-tools,.hb-practice .j-card,.hb-practice .j-focus')){
+    for(const el of $('.handbook,.shell:not(.full-scene) .mast,.panel,.garden .intro,.garden .home-footer,.hb-practice .j-tools,.hb-practice .j-card,.hb-practice .j-focus')){
      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
      while(walker.nextNode()){
       const node=walker.currentNode,owner=node.parentElement
@@ -114,6 +123,19 @@ async function review(engine,kind){
    await page.setViewportSize({width:390,height:844})
   }
   await across('home')
+  for(const [width,height] of [[320,568],[375,667],[390,844],[667,375],[844,390]]){
+   await page.setViewportSize({width,height})
+   await click('.nav-trigger')
+   await find('.nav-menu.is-open').waitFor()
+   const menu=await page.evaluate(()=>{
+    const nav=document.querySelector('.nav-menu.is-open')
+    return {width:nav.clientWidth,scroll:nav.scrollWidth}
+   })
+   if(menu.scroll>menu.width+2)errors.push([kind,width,'menu overflow',menu])
+   if(width===320||width===844)await shot('menu-'+width,false)
+   await click('.nav-trigger')
+  }
+  await page.setViewportSize({width:390,height:844})
   await click('.hb-home')
   await find('.hb-first').waitFor()
   await across('guide',true)
@@ -192,6 +214,55 @@ async function review(engine,kind){
   await click('.end-note .btn.primary')
   await find('.hb-first').waitFor()
   console.log(kind,'practice complete')
+  async function route(hash){
+   await page.evaluate(s=>{location.hash=s},hash)
+   await page.waitForTimeout(130)
+   await settle()
+  }
+  for(const screen of ['solo','profile','read','daily','lights','letters','album','visits','connect','settings','echoes']){
+   await route(screen)
+   for(const [w,h] of [[320,568],[390,844],[844,390],[1440,900]]){
+    await audit(screen,w,h,1,w===390&&kind==='chrome')
+   }
+   await page.setViewportSize({width:390,height:844})
+   if(screen==='solo'){
+    await find('textarea').fill('我有点在意今天的事。')
+    await click('.nav-trigger')
+    await page.locator('.nav-menu.is-open button').filter({hasText:'新手指南'}).click()
+    await find('.hb-cover').waitFor()
+    assert.equal(await find('.hb-caption').textContent(),'观心')
+    await click('.hb-back')
+    assert.equal(await find('textarea').inputValue(),'我有点在意今天的事。')
+    await click('.mic-key')
+    await shot('microphone')
+    await click('[aria-label="取消语音输入"]')
+   }
+  }
+  await page.setViewportSize({width:844,height:390})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await route('scroll')
+  await find('.drop-action').waitFor({timeout:22000})
+  await shot('throw',false)
+  await find('.drop-action').tap()
+  await find('.j-card').waitFor({timeout:11000})
+  await page.waitForTimeout(620)
+  await click('.j-card.j-0')
+  await find('.j-focus').waitFor()
+  await page.waitForTimeout(520)
+  await shot('first-stone',false)
+  await click('.j-exit')
+  await find('.j-focus').waitFor({state:'hidden'})
+  await route('story/cards')
+  for(const [index,title] of ['落子','听潮','寻根','结灯'].entries()){
+   await click('.j-card.j-'+index)
+   await find('.j-focus').waitFor()
+   assert.equal(await find('.j-focus').getAttribute('aria-label'),title)
+   await page.waitForTimeout(360)
+   await shot('open-'+index,false)
+   await click('.j-exit')
+   await find('.j-focus').waitFor({state:'hidden'})
+  }
+  console.log(kind,'page tour, draft, microphone UI, stone and four cards complete')
   await context.close()
  }finally{await browser.close()}
 }

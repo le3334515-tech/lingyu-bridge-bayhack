@@ -106,7 +106,7 @@ export default function Handbook({go,start,back}:{
  return <main className="handbook">
   <header className="hb-top">
    <div className="hb-topleft"><button type="button" onClick={back} className="hb-back"><ArrowLeft size={19}/>返回</button></div>
-   <h1>新手指南</h1>
+   <h1>新手<wbr/>指南</h1>
    <div className="hb-topright"><button type="button" className="hb-contents" aria-controls="hb-nav" aria-expanded={drawer} onClick={()=>{search('');expand(!drawer)}}><List size={19}/>目录</button>
    <span className="hb-progress" role="status">{practiced&&<><CheckCheck size={16}/>练习已完成</>}<span>已读 {finished} / {topics.length}</span></span></div>
   </header>
