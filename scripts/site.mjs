@@ -56,9 +56,13 @@ const html=original.replace('<html lang="zh-CN">','<html lang="zh-CN" data-editi
  .replace('<div id="root"></div>','<div id="root"></div><noscript>请用开启 JavaScript 的浏览器打开灵语桥。</noscript>')
 const chunks=[...html.matchAll(/\.\/assets\/([\w-]+\.(?:js|css))/g)].map(m=>m[1])
 assert.equal(chunks.length,2)
+for(const name of readdirSync(resolve(source,'assets'))){
+ if(/^Self-[\w-]+\.js$/.test(name))chunks.push(name)
+}
+assert.equal(chunks.length,3,'Expected the deferred personal journal')
 for(const n of chunks)copy('assets/'+n)
 for(const s of readdirSync(resolve(destination,'assets'))){
- if(!chunks.includes(s)&&/^(?:index|style)-[\w-]+\.(?:js|css)$/.test(s))unlinkSync(resolve(destination,'assets',s))
+ if(!chunks.includes(s)&&/^(?:index|Self|style)-[\w-]+\.(?:js|css)$/.test(s))unlinkSync(resolve(destination,'assets',s))
 }
 for(const file of ['mark.svg','app.webmanifest','sound/river.mp3','sound/stone.wav'])copy(file)
 for(const n of readdirSync(resolve(source,'art'))){

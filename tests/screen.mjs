@@ -1,8 +1,8 @@
 import {JSDOM,VirtualConsole} from 'jsdom'
-import {readFileSync} from 'node:fs'
+import {standalone} from '../art/standalone.mjs'
 import assert from 'node:assert/strict'
 import {fireEvent} from '@testing-library/dom'
-const js=readFileSync('dist/'+readFileSync('dist/index.html','utf8').match(/src="(.+?\.js)"/)[1],'utf8')
+const js=standalone()
 export const wait=(n=40)=>new Promise(resolve=>setTimeout(resolve,n))
 export async function screen(t,person,route='home',opts={}){
  const errors=[],v=new VirtualConsole()

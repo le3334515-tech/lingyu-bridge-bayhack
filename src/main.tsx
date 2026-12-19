@@ -10,7 +10,6 @@ import {live,useLive,putStory,retry,clearWarning,publicVisit,enterGarden,gather}
 import './style.css'
 import Pair,{seedStories} from './Pair'
 import Memories from './Memories'
-import Self from './Self'
 import Experience from './Experience'
 import Journey from './Journey'
 import Duo from './Duo'
@@ -26,6 +25,26 @@ import './finish.css'
 import './handbook.css'
 import Handbook,{topicFor} from './Handbook'
 import {closeVoice} from './Voice'
+
+// Show an already bundled offline journal immediately, without the minimum
+// Suspense fallback delay. Only the component is cached, never its user's data.
+let journal:React.ComponentType<Props>|undefined
+function Self(props:Props){
+ const [Page,show]=useState(()=>journal)
+ const [failed,fail]=useState(false)
+ useLayoutEffect(()=>{
+  if(Page)return
+  let open=true
+  import('./Self').then(module=>{
+   journal=module.default
+   if(open)show(()=>module.default)
+  },()=>{if(open)fail(true)})
+  return ()=>{open=false}
+ },[Page])
+ if(Page)return <Page {...props}/>
+ if(failed)return <main className="loading">手记页面暂时没有加载成功。<button className="btn" onClick={()=>location.reload()}>重新加载</button></main>
+ return <main className="loading">正在翻开手记…</main>
+}
 
 const routes:[Page,string][]=[
  ['home','园子'],['single','单人灵语'],['duo','双人灵语'],['read','共读邀请'],['visits','游园'],['lights','桥灯'],

@@ -1,5 +1,6 @@
 import {readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs'
 import {extname} from 'node:path'
+import {standalone} from './standalone.mjs'
 const read=key=>readFileSync('dist/'+key,'utf8')
 const mime={'.wav':'audio/wav','.mp3':'audio/mpeg','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml'}
 const files={}
@@ -8,7 +9,7 @@ for (const name of ['mark.svg',...readdirSync('dist/sound').map(s=>'sound/'+s),.
  if(type&&(extname(name)!=='.svg'||name==='mark.svg')) files['./'+name]='data:'+type+';base64,'+readFileSync('dist/'+name).toString('base64')
 }
 const doc=read('index.html')
-const js=read(doc.match(/src="(.+?\.js)"/)[1])
+const js=standalone()
 const css=read(doc.match(/href="(.+?\.css)"/)[1])
 const license=[read('art/font-OFL.txt'),readFileSync('licenses/NotoSerifSC-OFL.txt','utf8'),readFileSync('THIRD-PARTY.txt','utf8')].join('\n').replace(/-->/g,'-- >')
 if (js.includes('import.meta') || js.includes('</script>')) throw new Error('Unexpected script syntax')

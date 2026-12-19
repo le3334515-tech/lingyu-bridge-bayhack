@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {standalone} from '../art/standalone.mjs'
 import {setTimeout as wait} from 'node:timers/promises'
 import {JSDOM,VirtualConsole} from 'jsdom'
 import {fireEvent} from '@testing-library/dom'
 import {motion} from '../src/scene.ts'
 import {listenTime,tideCue} from '../src/tide.ts'
 
-const script=readFileSync('dist/'+readFileSync('dist/index.html','utf8').match(/src="(.+?\.js)"/)[1],'utf8')
+const script=standalone()
 const titles=['落子','听潮','寻根','结灯']
 
 test('听潮全程沿用寻根捧信时的留白侧脸、鬓发与耳坠',()=>{
