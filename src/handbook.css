@@ -11,9 +11,9 @@
 .handbook a{color:inherit;text-decoration:none}
 .handbook :is(button,a,summary,span,p,h2,h3,small,strong){white-space:normal;overflow-wrap:anywhere}
 .hb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;min-height:clamp(78px,10dvh,102px)}
-.hb-topleft,.hb-topright{flex:1 1 0;min-width:0}
+.hb-topleft,.hb-topright{flex:1 1 0;min-width:min-content}
 .hb-topright{text-align:right}
-.hb-top h1{flex:none;font:400 clamp(31px,2.75vw,45px)/1.2 var(--brush);letter-spacing:.1em;padding-left:.1em;text-align:center;white-space:nowrap}
+.hb-top h1{flex:0 1 auto;min-width:0;text-wrap:balance;font:400 clamp(31px,2.75vw,45px)/1.2 var(--brush);letter-spacing:.1em;padding-left:.1em;text-align:center;white-space:normal}
 .hb-progress,.hb-toc-title,.hb-nav a,.hb-search,.hb-faq h3,.hb-faq summary{display:flex;align-items:center;gap:9px}
 .hb-top button{display:inline-block;white-space:nowrap;font:600 16px/1.5 var(--serif);min-height:44px;min-width:60px;color:#682d20;width:auto}
 .hb-back{text-align:left}
@@ -25,7 +25,7 @@
 .hb-sidebar{position:sticky;top:max(14px,env(safe-area-inset-top));min-width:0;max-height:calc(100dvh - 32px - env(safe-area-inset-top));display:flex;flex-direction:column;gap:12px}
 .hb-search{padding:0 4px 0 16px;border:1px solid #a268383d;background:#fffbefea;border-radius:6px;min-height:50px;width:100%;min-width:0;color:var(--sub);box-shadow:0 3px 9px #53240807;flex:none}
 .hb-search:focus-within{border-color:#b16640;box-shadow:0 0 0 2px #a34b1a15}
-.hb-search input{background:transparent;min-width:0;width:100%;font:500 16px/1.65 var(--serif);color:#402519;appearance:none;border:0;outline:0;height:45px;padding:0;scroll-margin:15px}
+.hb-search input{background:transparent;min-width:0;width:100%;font:500 16px/1.65 var(--serif);color:#402519;appearance:none;border:0;outline:0;min-height:45px;height:2.8em;padding:0;scroll-margin:15px}
 .hb-search input:focus-visible{outline:0}
 .hb-search input::placeholder{color:#7b593f;opacity:1}
 .hb-search input::-webkit-search-cancel-button{display:none}
@@ -66,7 +66,7 @@
 .hb-paths li{padding:0}
 .hb-paths li>a{padding:17px 0}
 .hb-steps strong{display:block;font-size:clamp(18px,1.36vw,21px);font-weight:640;line-height:1.65;color:#44251b}
-.hb-step-mark{width:30px;height:30px;display:inline-block;vertical-align:middle;margin-right:11px;text-align:center;border:1px solid #ae68475c;border-radius:50%;font:400 20px/28px var(--brush);color:#91301e;background:#ffebc975;box-shadow:inset 0 0 0 2px #fff9eb}
+.hb-step-mark{width:1.55em;height:1.55em;display:inline-block;vertical-align:middle;margin-right:11px;text-align:center;border:1px solid #ae68475c;border-radius:50%;font:400 20px/1.44 var(--brush);color:#91301e;background:#ffebc975;box-shadow:inset 0 0 0 2px #fff9eb}
 .hb-word,.hb-faq p{display:block;color:#654229;font-size:clamp(16px,1.22vw,19px);line-height:1.83}
 .hb-word{margin-top:7px}
 .hb-paths strong svg,.hb-result b svg{margin-left:7px;vertical-align:-.12em;color:#9d4a2b}
@@ -78,6 +78,7 @@
 .hb-faq{margin-top:24px}
 .hb-faq h3{margin-bottom:7px}
 .hb-faq summary{cursor:pointer;list-style:none;justify-content:space-between;font-weight:600;min-height:53px;color:#623727;padding:9px 0}
+.hb-faq details:not([open])>p{display:none}
 .hb-faq details+details{border-top:1px solid var(--rule)}
 .hb-faq summary::-webkit-details-marker{display:none}
 .hb-faq summary svg{transition:transform .2s}
@@ -114,7 +115,7 @@
  .hb-columns{display:block}
  .hb-sidebar{position:relative;top:auto;max-height:none;gap:8px;margin-bottom:14px}
  .hb-nav:not(.is-shown){display:none}
- .hb-nav.is-shown{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+ .hb-nav.is-shown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
  .hb-toc-title{grid-column:1/-1}
  .hb-nav a{gap:8px;font-size:15px;min-height:44px;padding:5px 8px}
  .hb-nav a>svg:not([aria-label]){display:none}
@@ -126,7 +127,7 @@
  .hb-cover>div:last-child{padding-block:23px}
  .hb-steps li{padding-block:16px}
  .hb-paths li{padding:0}
- .hb-step-mark{width:28px;height:28px;font-size:18px;line-height:26px;margin-right:9px}
+ .hb-step-mark{font-size:18px;margin-right:9px}
  .hb-aside{font-size:15px;padding:12px 14px}
  .hb-actions{gap:8px}
  .hb-next{margin-left:auto}
@@ -177,6 +178,20 @@
  .hb-practice .one-thought,.hb-practice .piece-choice{gap:9px}
  .hb-cue{font-size:15px;padding:5px 9px;gap:8px}
  .hb-practice .journey .j-card .j-way{padding-block:2px;font-size:12px}
+}
+@media(orientation:portrait) and (max-height:640px){
+ .hb-practice .journey .j-focus.j-edit{grid-template-rows:clamp(82px,18dvh,112px) minmax(0,1fr)}
+ .hb-practice .j-front .j-heading{margin-top:28px;gap:0}
+ .hb-practice .journey .j-edit .j-inside{padding-block:6px 10px}
+ .hb-practice .journey .j-edit :is(.one-thought,.piece-choice){gap:8px}
+ .hb-practice .hb-cue{padding:5px 9px;line-height:1.48}
+ .hb-practice .j-focus .one-thought textarea.field{min-height:84px;max-height:18dvh}
+}
+.hb-practice .journey .j-edit .exchange{padding-bottom:30px}
+.hb-practice .exchange .echo-rings{height:24px}
+@media(orientation:landscape) and (max-height:510px){
+ .hb-practice .journey .j-edit .exchange{padding-bottom:22px}
+ .hb-practice .exchange .echo-rings{height:17px}
 }
 .typing .hb-practice .hb-cue{display:none}
 @media(prefers-reduced-motion:reduce){.hb-sheet,.hb-results{animation:none}.hb-faq summary svg{transition:none}}

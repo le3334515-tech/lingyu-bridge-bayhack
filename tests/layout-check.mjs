@@ -23,7 +23,7 @@ async function review(engine,kind){
   const settle=async()=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))})
   const shot=async(name,full=true)=>{
    await settle()
-   await page.screenshot({path:folder+kind+'-'+name+'.png',fullPage:full,animations:'disabled',timeout:12000})
+   await page.screenshot({path:folder+kind+'-'+name+'.jpg',type:'jpeg',quality:86,fullPage:full,animations:'disabled',timeout:12000})
   }
   await page.goto(url,{waitUntil:'networkidle',timeout:30000})
   await find('.hb-home').waitFor()
@@ -41,7 +41,10 @@ async function review(engine,kind){
     await settle()
    }
    const issues=await page.evaluate(()=>{
-    const $=s=>Array.from(document.querySelectorAll(s)).filter(el=>el.getClientRects().length)
+    // A closed details element can expose layout boxes for its unpainted answer.
+    // The cards underneath a reading panel are inert until the user closes it.
+    const visible=el=>!!el.getClientRects().length&&!el.closest('[hidden],[inert],details:not([open]) > :not(summary)')&&getComputedStyle(el).visibility==='visible'
+    const $=s=>Array.from(document.querySelectorAll(s)).filter(visible)
     const message=new Set()
     const label=el=>el.tagName.toLowerCase()+'.'+(el.getAttribute('class')||'')+':'+el.textContent.trim().slice(0,12)
     if(document.documentElement.scrollWidth>innerWidth+2)message.add('page overflow')
@@ -63,19 +66,23 @@ async function review(engine,kind){
        message.add('collision '+label(el)+' / '+label(other))
      }
     }
-    const picked=$('.handbook :is(h1,h2,h3,p,summary,strong,button,a,.hb-word,.hb-result>small,.hb-result>span),.hb-target,.hb-leave,.at-home .brand,.at-home .tools,.at-home .join,.intro h1,.intro p,.hb-home,.j-card strong,.j-card .j-way,.j-card .j-sub,.hb-cue,.hb-cue span,.j-exit')
+    const picked=$('.handbook :is(h1,h2,h3,p,summary,strong,button,a,.hb-word,.hb-result>small,.hb-result>span),.hb-target,.hb-leave,.at-home .brand,.at-home .tools,.at-home .join,.at-home .entry,.entry strong,.entry small,.garden-foot,.intro h1,.intro p,.hb-home,.j-card strong,.j-card .j-way,.j-card .j-sub,.hb-cue,.hb-cue span,.j-exit')
     for(const el of picked){
      const rect=el.getBoundingClientRect()
      if(rect.left< -2||rect.right>innerWidth+2)message.add('outside '+label(el))
      if(rect.width&&el.clientWidth&&el.scrollWidth>el.clientWidth+3)message.add('wider '+label(el)+' '+el.scrollWidth+'/'+el.clientWidth)
      if(el.clientHeight&&el.scrollHeight>el.clientHeight+4&&['hidden','clip'].includes(getComputedStyle(el).overflowY))message.add('clipped '+label(el))
     }
+    for(const el of $('.entry strong')){
+     const rect=el.getBoundingClientRect(),card=el.closest('.entry').getBoundingClientRect()
+     if(rect.right>card.right+1||rect.left<card.left-1||rect.height>parseFloat(getComputedStyle(el).lineHeight)*1.6)message.add('entry label '+label(el))
+    }
     const words=[]
-    for(const el of $('.handbook,.hb-practice .j-tools,.hb-practice .j-card,.hb-practice .j-focus')){
+    for(const el of $('.handbook,.at-home .mast,.garden .intro,.garden .home-footer,.hb-practice .j-tools,.hb-practice .j-card,.hb-practice .j-focus')){
      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
      while(walker.nextNode()){
       const node=walker.currentNode,owner=node.parentElement
-      if(!node.nodeValue.trim()||!owner.getClientRects().length||owner.closest('[hidden],svg,style,script'))continue
+      if(!node.nodeValue.trim()||!visible(owner)||owner.closest('svg,style,script'))continue
       const range=document.createRange()
       range.selectNodeContents(node)
       for(const rect of range.getClientRects()){
@@ -89,14 +96,20 @@ async function review(engine,kind){
    })
    const id=[kind,name,width,height,factor].join('-')
    outcomes.push({id,...issues})
-   if(issues.issues.length)console.log(id,issues.issues.slice(0,3))
-   if(take||issues.issues.length&&outcomes.filter(i=>i.issues.length).length<9)await shot([name,width,factor].join('-'))
+   if(issues.issues.length)console.log(id,issues.issues.slice(0,5))
+   if(take||issues.issues.length&&outcomes.filter(i=>i.issues.length).length<9){
+    await shot([name,width,factor].join('-'))
+    if(factor===1&&width===390&&kind==='chrome'&&['home','guide','voice','search'].includes(name))await shot('phone-'+name,false)
+   }
    if(factor!==1)await page.evaluate(()=>document.querySelectorAll('[data-before]').forEach(el=>{el.style.fontSize=el.dataset.before;delete el.dataset.before}))
   }
   async function across(name,scale=false){
    for(const [w,h] of dims){
     await audit(name,w,h,1,screens.has(w))
-    if(scale&&[320,390,844,1440].includes(w))await audit(name,w,h,1.4,w===390)
+    if(scale&&[320,390,844,1440].includes(w)){
+     await audit(name,w,h,1.4,w===390)
+     await audit(name,w,h,2)
+    }
    }
    await page.setViewportSize({width:390,height:844})
   }
@@ -104,6 +117,21 @@ async function review(engine,kind){
   await click('.hb-home')
   await find('.hb-first').waitFor()
   await across('guide',true)
+  async function openFaq(name){
+   const summary=page.locator('.hb-faq summary')
+   assert.ok(await summary.count()>0)
+   for(const node of await summary.all())await node.click()
+   assert.equal(await page.locator('.hb-faq details[open]').count(),await summary.count())
+   for(const [w,h] of [[320,568],[390,844],[844,390],[1440,900]]){
+    await audit(name,w,h,1,w===390)
+    await audit(name,w,h,2)
+   }
+   await page.setViewportSize({width:390,height:844})
+   await page.locator('.hb-actions .hb-next').scrollIntoViewIfNeeded()
+   assert.ok(await page.locator('.hb-actions .hb-next').evaluate(el=>{const rect=el.getBoundingClientRect();return rect.bottom<=innerHeight+1&&rect.top>=-1}))
+   await page.evaluate(()=>window.scrollTo(0,0))
+  }
+  await openFaq('first-answers')
   await click('.hb-contents')
   await find('.hb-nav.is-shown').waitFor()
   for(const [w,h] of [[320,568],[375,667],[390,844],[768,1024]])await audit('toc',w,h,1,w===390)
@@ -111,12 +139,24 @@ async function review(engine,kind){
   await click('.hb-nav a[href="#guide/voice"]')
   await find('.hb-cover.hb-first').waitFor({state:'hidden'})
   await across('voice',true)
+  await openFaq('voice-answers')
   await find('.hb-search input').fill('撤回')
   assert.equal(await find('.hb-result').getAttribute('href'),'#guide/sharing')
   await across('search',true)
   await click('.hb-result')
   await find('.hb-faq summary').click()
   await shot('sharing-open')
+  for(const id of ['solo','cards','together','sharing','daily','lights','profile','memory','visits']){
+   await click('.hb-contents')
+   await click('.hb-nav a[href="#guide/'+id+'"]')
+   await find('.hb-sheet').waitFor()
+   await page.evaluate(()=>document.querySelectorAll('.hb-faq details').forEach(el=>el.open=true))
+   for(const [w,h] of [[320,568],[390,844],[844,390],[1440,900]]){
+    await audit('read-'+id,w,h,1,w===390&&kind==='chrome')
+    if(w===320)await audit('read-'+id,w,h,1.4)
+   }
+   await page.setViewportSize({width:390,height:844})
+  }
   await click('.hb-contents')
   await click('.hb-nav a[href="#guide/start"]')
   await click('.hb-first .primary')
@@ -125,7 +165,11 @@ async function review(engine,kind){
   await click('.hb-practice .j-0')
   await find('.hb-practice textarea').waitFor()
   await across('write')
-  await press('用改约示例')
+  await page.setViewportSize({width:320,height:568})
+  const example=page.getByRole('button',{name:'用改约示例',exact:true}).last()
+  await example.scrollIntoViewIfNeeded()
+  await example.click()
+  await page.setViewportSize({width:390,height:844})
   await press('选择分享片段')
   await click('.part')
   await shot('choose')

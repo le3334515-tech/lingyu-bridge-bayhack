@@ -83,7 +83,7 @@ export default function Experience({go,id,practice=false}:Props&{practice?:boole
     {input?preview?<Segments practice={practice} text={text} back={()=>show(false)} confirm={accept} label={second?'确认分享并揭晓':'确认分享，交给云舟'}/>:<>
      <small className="quiet-lock"><LockKeyhole size={15}/>观心 · 仅{pair[next]}可见，退出即清空</small>
      <h2>{prompt}</h2>
-     {practice&&<Cue step={second?3:1}>{text?'点「选择分享片段」，只挑愿意给对方看的话。':second?'代云舟回答。点「用改约示例」，两人选好后再揭晓。':'扮演小满。点「用改约示例」，或写一句虚构的小事。'}</Cue>}
+     {practice&&<Cue step={second?3:1}>{text?'点「选择分享片段」，只选想说的。':second?'替云舟选一句。也可以用改约示例。':'点「用改约示例」，也可以自己写。'}</Cue>}
      <div className="voice-field"><textarea className="field" rows={3} value={text} maxLength={600} aria-label={prompt} placeholder={second?'我也想见你……':'写一句，或用语音说。'} onChange={e=>write(e.target.value)}/>
       <Voice label="观心" max={600} text={text} write={write}/></div>
      <div className="actions">
