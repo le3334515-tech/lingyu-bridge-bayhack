@@ -17,7 +17,12 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
  const [error,report]=useState('')
  const active=useRef<AbortController|null>(null)
  useLayoutEffect(()=>()=>active.current?.abort(),[])
+ const feedback=useRef<HTMLDivElement>(null)
+ useLayoutEffect(()=>{
+  if(waiting||error||result)feedback.current?.scrollIntoView?.({block:'center',inline:'nearest',behavior:'instant'})
+ },[waiting,error,result])
  const issue=passages.some(text=>!text)?'每条记录至少保留一行。':
+  passages.length&&!passages.some(text=>text.length>=2)?'请至少保留两个字，再开始分析。':
   passages.some(text=>text.length>1200)?'每条最多 1200 字，请去掉几行。':
   new Set(passages).size!==passages.length?'请选择内容不同的记录。':''
  const valid=passages.length>=1&&passages.length<=4&&!issue
@@ -26,13 +31,13 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
   active.current=null
   busy(false)
  }
- async function ask(){
-  if(!valid||!consent||active.current)return
+ async function ask(retry=false){
+  if(!valid||!(consent||retry&&error)||active.current)return
   const ctrl=new AbortController()
   active.current=ctrl
   allow(false);busy(true);report('');show(undefined)
   try{
-   const answer=await consultPortrait(lens,passages,ctrl.signal)
+   const answer=await consultPortrait(lens,passages,ctrl.signal,retry)
    if(!ctrl.signal.aborted)show(answer)
   }catch(e){
    if(!ctrl.signal.aborted)report(e instanceof Error&&e.message||'暂时无法分析，仍可查看本机线索。')
@@ -42,6 +47,7 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
  }
  return <>
   {issue&&<small role="alert">{issue}</small>}
+  <div ref={feedback} className="hp-ai-feedback">
   <div className="hp-ai-actions">
    <label className="hp-ai-consent">
     <input type="checkbox" checked={consent} disabled={!valid||waiting} onChange={e=>{
@@ -49,10 +55,13 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
     }}/>
     <span>仅同意本次将勾选的原话和「{lens}」视角发送至阿里云百炼 DeepSeek，双路并行分析</span>
    </label>
-   {waiting?<div role="status">正在分析… <button type="button" className="sy-link hp-ai-cancel" onClick={cancel}>取消</button></div>:
-    <button type="button" className="btn small primary hp-ai-submit" onClick={ask} disabled={!valid||!consent}>开始分析</button>}
+   {waiting?<div role="status">正在分析，最多等 10 秒… <button type="button" className="sy-link hp-ai-cancel" onClick={cancel}>取消</button></div>:
+    <button type="button" className="btn small primary hp-ai-submit" onClick={()=>ask()} disabled={!valid||!consent}>开始分析</button>}
   </div>
-  {error&&<small role="alert">{error}</small>}
+  {error&&<div className="hp-ai-error">
+   <small role="alert">{error}</small>
+   <button type="button" className="btn small primary hp-ai-retry" onClick={()=>ask(true)}>同意再次发送并重试</button>
+  </div>}
   {result&&<div className="hp-ai-result" role="status">
    <header><strong>DeepSeek · {lens}</strong><small>仅供回看，不自动保存</small>
     <button type="button" className="sy-link hp-ai-clear" onClick={()=>show(undefined)}>清除结果</button></header>
@@ -60,6 +69,7 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
    <p>{result.thought}</p>
    <p>{result.question}</p>
   </div>}
+  </div>
  </>
 }
 

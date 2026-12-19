@@ -62,7 +62,7 @@ test('来源错误、未明确同意或输入无效时不请求模型',async()=>
  for(const body of ['{',null,[],{...input,lens:'other'}]){
   assert.equal((await request(body)).status,400)
  }
- for(const passages of [[],[' '],[42],input.passages[0],[...input.passages,...input.passages],['字'.repeat(1201)]]){
+ for(const passages of [[],['我'],[' '],[42],input.passages[0],[...input.passages,...input.passages],['字'.repeat(1201)]]){
   assert.equal((await request({...input,passages})).status,400)
  }
  for(const extra of [{book:{draft:'未确认'}},{model:'other'},{provider:'example.invalid'},{messages:[]}]){
@@ -147,4 +147,13 @@ test('无需等慢请求，第一份有效回应返回后终止剩余请求',{ti
  assert.equal(calls.length,2)
  assert.equal(cancelled,true)
  assert.deepEqual(await res.json(),{source:'remote',...answer})
+})
+
+test('可引用出现过的代词，但不能猜测另一人的想法或引入其他人物',async()=>{
+ const {request}=service()
+ const data={...input,passages:['我约他见面，他没有答应。']}
+ const respond=thought=>request(data,{respond:()=>reply({...answer,anchor:'我约他见面',thought})})
+ assert.equal((await respond('我约他见面时，可能在盼着早点定下安排。')).status,200)
+ assert.equal((await respond('我觉得他不愿意和我见面。')).status,502)
+ assert.equal((await respond('我想和她一起商量。')).status,502)
 })

@@ -19,11 +19,13 @@ export async function portraitRequest(request,env,send=(url,init)=>fetch(url,ini
   if(bytes.byteLength>maxBytes)throw Error()
   input=inputSchema.parse(JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes)))
  }catch{return reject(400,'请勾选并确认要分析的原话。')}
+ if(!input.passages.some(text=>text.length>=2))return reject(400,'请多写一点当时的事，再开始分析。')
  const url=env.LINGYU_LLM_URL
  if(!env.LINGYU_LLM_KEY||!/^https:\/\/ws-[a-z0-9-]+\.cn-beijing\.maas\.aliyuncs\.com\/compatible-mode\/v1\/chat\/completions$/.test(url))
   return reject(503,'深读暂不可用。')
  // Worker fetch supports manual redirects. Never follow a redirect with the model key.
  let stage='prepare'
+ let deadline
  async function dispatch(target,init){
   if(stage==='prepare')stage='network'
   const res=await send(target,{...init,redirect:'manual'})
@@ -35,11 +37,16 @@ export async function portraitRequest(request,env,send=(url,init)=>fetch(url,ini
   // Both readings use this single, confirmed selection. Only a validated
   // response can win. Closing the service cancels the outstanding fetch.
   const data={...input,kind:'perspective',provider:service.provider}
-  const result=await Promise.any([service.read(data,request.signal),service.read(data,request.signal,true)])
+  const limit=new Promise((_,rejectTimeout)=>{
+   deadline=setTimeout(()=>{stage='timeout';rejectTimeout(Error('timeout'))},7800)
+  })
+  const readings=Promise.any([service.read(data,request.signal),service.read(data,request.signal,true)])
+  const result=await Promise.race([readings,limit])
   return reply(result)
  }catch{
+  if(stage==='timeout')return reject(504,'深读响应超时。')
   const error=stage==='validation'?'未得到有原文依据的回应。':'暂时连不上深读服务。'
   return reply({error,issue:stage},502)
  }
- finally{service.close()}
+ finally{clearTimeout(deadline);service.close()}
 }
