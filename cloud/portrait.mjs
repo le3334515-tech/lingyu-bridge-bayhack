@@ -43,10 +43,13 @@ export async function portraitRequest(request,env,send=(url,init)=>fetch(url,ini
   const readings=Promise.any([service.read(data,request.signal),service.read(data,request.signal,true)])
   const result=await Promise.race([readings,limit])
   return reply(result)
- }catch{
+ }catch(failure){
   if(stage==='timeout')return reject(504,'深读响应超时。')
   const error=stage==='validation'?'未得到有原文依据的回应。':'暂时连不上深读服务。'
-  return reply({error,issue:stage},502)
+  // Only return the failed check, never model text or the selected passages.
+  const checks=['format','focus','anchor','thought','question','content']
+  const check=failure?.errors?.map(e=>e?.reason).find(reason=>checks.includes(reason))
+  return reply({error,issue:stage,check},502)
  }
  finally{clearTimeout(deadline);service.close()}
 }

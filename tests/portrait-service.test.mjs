@@ -7,7 +7,7 @@ const endpoint='https://example.invalid/api/portrait'
 const upstream='https://ws-test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions'
 const input={consent:true,lens:'feeling',passages:['我在想哪天改期更合适。']}
 const answer={anchor:'改期',thought:'我可能更想早点定下时间。',question:'你当时最希望听到什么？'}
-const reply=value=>Response.json({choices:[{message:{content:JSON.stringify(value)}}]})
+const reply=value=>Response.json({choices:[{message:{content:JSON.stringify({focus:'emotion',...value})}}]})
 
 function service(){
  const env={
@@ -29,13 +29,13 @@ function service(){
  return {request,calls,env}
 }
 
-test('仅向指定模型发送确认片段，返回三项建议，不访问数据库',async()=>{
+test('仅向指定模型发送确认片段，返回对应视角、原话和建议，不访问数据库',async()=>{
  const {request,calls}=service()
  const res=await request()
  assert.equal(res.status,200)
  assert.equal(res.headers.get('Access-Control-Allow-Origin'),origin)
  assert.equal(res.headers.get('Cache-Control'),'no-store')
- assert.deepEqual(await res.json(),{source:'remote',...answer})
+ assert.deepEqual(await res.json(),{source:'remote',lens:'feeling',focus:'感受与需要',...answer})
  assert.equal(calls.length,2)
  const [out]=calls
  assert.equal(out.url,upstream)
@@ -125,7 +125,7 @@ test('同一地址的并发分析独立发出，回复顺序不同也只返回�
  assert.equal(sent,entries.length*2)
  for(const [i,res] of responses.entries()){
   assert.equal(res.status,200)
-  assert.deepEqual(await res.json(),{source:'remote',...answer,anchor:entries[i].anchor})
+  assert.deepEqual(await res.json(),{source:'remote',lens:'feeling',focus:'感受与需要',...answer,anchor:entries[i].anchor})
  }
  const sentTexts=await Promise.all(calls.map(async req=>JSON.parse((await req.json()).messages[1].content)))
  assert.deepEqual(sentTexts.sort(),entries.flatMap(e=>[e.passages,e.passages]).sort())
@@ -134,7 +134,7 @@ test('同一地址的并发分析独立发出，回复顺序不同也只返回�
 test('先到的无效引文不能胜出，另一份合格分析可以立即返回',async()=>{
  const {request,calls}=service()
  const res=await request(input,{respond:(_,n)=>reply(n===1?{...answer,anchor:'无关内容'}:answer)})
- assert.deepEqual(await res.json(),{source:'remote',...answer})
+ assert.deepEqual(await res.json(),{source:'remote',lens:'feeling',focus:'感受与需要',...answer})
  assert.equal(calls.length,2)
 })
 
@@ -146,7 +146,7 @@ test('无需等慢请求，第一份有效回应返回后终止剩余请求',{ti
  })})
  assert.equal(calls.length,2)
  assert.equal(cancelled,true)
- assert.deepEqual(await res.json(),{source:'remote',...answer})
+ assert.deepEqual(await res.json(),{source:'remote',lens:'feeling',focus:'感受与需要',...answer})
 })
 
 test('可引用出现过的代词，但不能猜测另一人的想法或引入其他人物',async()=>{
@@ -156,4 +156,38 @@ test('可引用出现过的代词，但不能猜测另一人的想法或引入�
  assert.equal((await respond('我约他见面时，可能在盼着早点定下安排。')).status,200)
  assert.equal((await respond('我觉得他不愿意和我见面。')).status,502)
  assert.equal((await respond('我想和她一起商量。')).status,502)
+})
+
+test('两条模型请求都聚焦当前视角。错误维度或泛泛追问不能抢先返回',async()=>{
+ for(const [lens,focus,title,topic] of [
+  ['feeling','interpretation','事实与猜测','情绪和可能需要'],
+  ['role','turns','谁在提问，谁能回应','话语权'],
+  ['mbti','JP','J / P · 确定与开放','对照两种具体做法'],
+  ['jung','Ti','Ti · 理清逻辑','心理过程']
+ ]){
+  const {request,calls}=service()
+  const res=await request({...input,lens},{respond:(_,n)=>reply({...answer,focus:n===1?'unrelated':focus})})
+  assert.equal(res.status,200)
+  assert.deepEqual(await res.json(),{source:'remote',lens,focus:title,...answer})
+  for(const call of calls){
+   const prompt=(await call.json()).messages[0].content
+   assert.ok(prompt.includes(topic)&&prompt.includes(title))
+   assert.ok(!prompt.includes('只谈我自己的感受或仍想弄清的问题'))
+  }
+  assert.equal((await request({...input,lens},{respond:()=>reply({...answer,focus,question:'你当时在想什么？'})})).status,502)
+ }
+})
+
+test('八维接受同一名称的大小写和对应中文，拒绝其他视角以及把短问句作者认作听者',async()=>{
+ const {request}=service()
+ const input={consent:true,lens:'jung',passages:['你准备做什么呀？']}
+ for(const focus of ['Ti','TI','ti','理清逻辑','Ti · 理清逻辑']){
+  const res=await request(input,{respond:()=>reply({...answer,anchor:'准备做什么',focus})})
+  assert.equal((await res.json()).focus,'Ti · 理清逻辑')
+ }
+ for(const bad of [{focus:'JP'},{question:'你听到这句问话时想到了什么？'},{thought:'我回答这个问题时有些不确定。'}]){
+  const res=await request(input,{respond:()=>reply({...answer,anchor:'准备做什么',focus:'Ti',...bad})})
+  assert.equal(res.status,502)
+  assert.doesNotMatch(await res.text(),/准备做什么|我回答|你听到/)
+ }
 })
