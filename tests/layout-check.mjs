@@ -12,6 +12,22 @@ async function review(engine,kind){
  const browser=await engine.launch({headless:true,...(kind==='chrome'?{channel:'chrome'}:{})})
  try{
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,locale:'zh-CN',reducedMotion:'reduce'})
+  // No real microphone or speech service on the runner. Check the two available
+  // layouts deterministically, including WebKit without a speech recognizer.
+  await context.addInitScript(voice=>{
+   class Recognition {
+    start(){this.onstart?.()}
+    stop(){
+     const result=Object.assign([{transcript:'我想把周日留给你。'}],{isFinal:true})
+     this.onresult?.({resultIndex:0,results:[result]})
+     this.onend?.()
+    }
+    abort(){this.onend?.()}
+   }
+   for(const name of ['SpeechRecognition','webkitSpeechRecognition']){
+    Object.defineProperty(window,name,{configurable:true,value:voice?Recognition:undefined})
+   }
+  },kind==='chrome')
   const page=await context.newPage()
   page.setDefaultTimeout(7000)
   page.on('pageerror',e=>errors.push([kind,'runtime',e.message]))
@@ -217,6 +233,27 @@ async function review(engine,kind){
   await press('点亮桥灯')
   await find('.end-note').waitFor()
   await shot('finished')
+  for(const [w,h] of [[320,568],[390,844],[568,320],[844,390],[1366,768],[1812,1244]]){
+   await page.setViewportSize({width:w,height:h})
+   await settle()
+   const reachable=await page.evaluate(async()=>{
+    const scene=document.querySelector('.j-finale')
+    scene.scrollTop=scene.scrollHeight
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    const lantern=scene.querySelector('[data-lamp="painted"]')
+    const note=scene.querySelector('.end-note')
+    const hit=[...note.querySelectorAll('button')].every(el=>{
+     const r=el.getBoundingClientRect()
+     return r.width>0&&r.top>=0&&r.bottom<=innerHeight+1&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+    })
+    const lit=!!lantern&&!!scene.querySelector('[data-lamp-reflection]')&&lantern.getBoundingClientRect().width>12
+    scene.scrollTop=0
+    return hit&&lit&&note.querySelector('h1').offsetHeight>0&&note.querySelector('p').offsetHeight>0
+   })
+   assert.ok(reachable,'lamp and buttons must be reachable at '+w+'x'+h)
+   if([320,390,568,844,1812].includes(w))await shot('finish-'+w,false)
+  }
+  await page.setViewportSize({width:390,height:844})
   await click('.end-note .btn.primary')
   await find('.hb-first').waitFor()
   console.log(kind,'practice complete')
@@ -252,6 +289,16 @@ async function review(engine,kind){
     await click('.hb-back')
     assert.equal(await find('textarea').inputValue(),'我有点在意今天的事。')
     await click('.mic-key')
+    await find('.speech.expanded').waitFor()
+    if(kind==='chrome'){
+     await press('说好了')
+     const review=find('[aria-label="校对语音文字"]')
+     await review.waitFor()
+     assert.equal(await review.inputValue(),'我想把周日留给你。')
+    }else{
+     assert.match(await find('.speech.expanded').textContent(),/键盘|输入法/)
+    }
+    assert.equal(await find('textarea').inputValue(),'我有点在意今天的事。')
     await shot('microphone')
     const reach=await page.evaluate(async()=>{
      const view=document.querySelector('.with-dock .page-flow')
@@ -262,6 +309,8 @@ async function review(engine,kind){
     assert.ok(reach,'voice controls must scroll above the navigation')
     await shot('voice-end',false)
     await click('[aria-label="取消语音输入"]')
+    await find('.mic-key').waitFor()
+    assert.equal(await find('textarea').inputValue(),'我有点在意今天的事。')
    }
   }
   await page.setViewportSize({width:844,height:390})
