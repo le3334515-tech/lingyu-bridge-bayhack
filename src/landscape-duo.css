@@ -75,6 +75,12 @@
  .journey.duo .duo-reward strong{font-size:17px}
  .journey.duo .duo-keep,.journey.duo .duo-reward span{font-size:14px}
 
+ /* Keep the first line reachable even if a long message overflows the paper. */
+ .journey.duo[data-phase=done] .j-focus .j-inside{justify-content:flex-start}
+ .journey.duo[data-phase=done] .one-thought{margin-block:auto}
+ .journey.duo[data-phase=done] .duo-keep{padding-block:2px}
+ .journey.duo[data-phase=done] .duo-reward{padding-block:5px}
+
  /* Use the full available width for the eight destinations and the game choices. */
  .panel:is(.visit,.connect,:has(.visiting-daily)){
   width:min(940px,calc(100% - 2 * max(12px,env(safe-area-inset-left),env(safe-area-inset-right))));
