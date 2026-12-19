@@ -1,0 +1,45 @@
+/* The body is the rotated viewport. Keeping its scroll container separate
+   lets fixed scenes, popovers and messages stay in place while a page scrolls. */
+html[data-landscape=rotated],html[data-landscape=rotated] body{
+ overflow:hidden;overscroll-behavior:none;min-width:0;
+ -webkit-text-size-adjust:100%;text-size-adjust:100%
+}
+html[data-landscape=rotated] body{
+ position:fixed;top:var(--turn-offset);left:100%;width:var(--turn-width);height:100vw;
+ transform-origin:0 0;transform:rotate(90deg)
+}
+html[data-landscape=rotated] #root{
+ height:100%;overflow:auto;overscroll-behavior:contain;scroll-padding:12px;
+ -webkit-overflow-scrolling:touch
+}
+/* Native modal dialogs occupy the top layer and escape the body's transform. */
+html[data-landscape=rotated] dialog:modal{
+ position:fixed;inset:calc(var(--turn-offset) + var(--turn-width)/2) auto auto 50%;
+ transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;margin:0;
+ max-width:calc(var(--turn-width) - 24px);max-height:calc(100vw - 16px);
+ animation:none
+}
+html[data-landscape=rotated] dialog.choice-overlay:modal{
+ width:var(--turn-width);height:100vw;max-width:none;max-height:none
+}
+html[data-landscape=rotated] dialog.evening:modal{width:min(90%,720px);max-height:92vw}
+html[data-landscape=rotated].typing .profile-menu{overflow:auto}
+@media(orientation:landscape) and (max-height:560px) and (max-width:1100px){
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ .shell.inside,.handoff,.profile-menu{font-family:var(--serif)}
+ .shell .sy-panel{margin-top:4px;padding:9px 16px 14px}
+ .shell .sy-panel .panel-head{gap:10px;padding-bottom:6px;margin-bottom:7px}
+ .sy-panel .panel-head>div{display:flex;gap:12px;align-items:center}
+ .sy-panel .panel-head h1{font-size:26px}
+ .sy-panel .sy[data-self-view=write] .sy-stack{gap:7px}
+ .sy-panel .sy .one-page textarea.field{
+  font-size:17px;line-height:1.7;height:clamp(98px,36dvh,168px);min-height:88px;
+  padding:8px 12px 40px;background-size:100% 1.7em;background-position:center 8px
+ }
+ .typing .sy-panel .sy .one-page textarea.field{height:clamp(88px, var(--vv) - 62px,150px)}
+ .shell :is(input:not([type=range]),textarea,select){font-size:max(16px,1em)}
+ .typing .shell.inside:not(.full-scene,.handbook-shell)>.page-flow{
+  height:var(--vv);overflow:auto;scroll-padding-block:14px;padding-bottom:28px
+ }
+ .typing .profile-menu{overflow:auto;top:calc(var(--vo) + 5px);max-height:calc(var(--vv) - 10px)}
+}

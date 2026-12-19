@@ -1,0 +1,157 @@
+/* The two entry cards and the footer take their natural height. On a very
+   short screen the painting yields space first, then the page scrolls. */
+@media (orientation:landscape) and (max-height:520px) and (max-width:1024px) {
+ .shell:not(.full-scene) {
+  --cap:clamp(46px,14dvh,60px);
+  --edge:max(3.5vw,env(safe-area-inset-left),env(safe-area-inset-right));
+ }
+ .shell .mast {
+  width:calc(100% - var(--edge) - var(--edge));
+  height:calc(var(--cap) + env(safe-area-inset-top));
+  gap:6px;
+ }
+ .mast .brand {min-height:44px;font-size:clamp(23px,3.8vw,30px);gap:5px}
+ .mast .brand img {width:1em;height:1em}
+ .mast .tools {min-width:0;gap:clamp(0px,1vw - 5px,5px);flex-shrink:1}
+ .mast .tools :is(.song,.bell,.tuning) {width:44px;min-width:44px;height:44px}
+ .mast .tools :is(.switch,.account) {
+  min-width:0;min-height:44px;height:44px;margin-left:3px;
+  gap:5px;padding:3px 9px 3px 4px;font-size:15px;
+ }
+ .mast .tools :is(.switch,.account) img {width:34px;height:34px}
+ .mast .tools :is(.switch,.account) span {min-width:0;max-width:5em}
+ .profile-menu {
+  top:max(8px,env(safe-area-inset-top));right:var(--edge);
+  max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
+  overflow-y:auto;overscroll-behavior:contain;
+ }
+ .profile-menu>div {padding:10px 16px 6px}
+ .profile-menu .profile-close {width:44px;height:44px;top:6px}
+ .profile-menu .profile-user {padding:0 32px 8px 0}
+ .profile-menu form {padding:6px 0}
+ .profile-menu form label {display:flex;align-items:center;gap:10px}
+ .profile-menu form input {min-width:0;flex:1;margin:0;min-height:44px;padding:6px 9px}
+ .profile-menu form p {margin:6px 0 10px}
+
+ .shell.at-home {padding-bottom:0}
+ .at-home .garden {min-height:100dvh}
+ .at-home .hero {
+  flex:1 0 auto;height:auto;min-height:0;max-height:none;
+  padding:calc(var(--cap) + env(safe-area-inset-top)) 0 2px;
+ }
+ .at-home .hero-art {
+  inset:0 0 auto auto;width:min(100%,250dvh);height:min(100dvh,55vw);
+  background:url(/art/garden-sm.webp) center / 100% 100% no-repeat;
+  mask-image:linear-gradient(#000 62%,transparent 98%);pointer-events:none;
+ }
+ .at-home .hero-art:after {
+  background:linear-gradient(90deg,#fcf5e8,transparent 16%),linear-gradient(#fff7e7b0,transparent 19%);
+ }
+ .at-home .hero-art .halo {top:41%;left:70.4%;width:7.2%}
+ .at-home .hero-art .sun-path {left:57%;top:76%;width:23%;height:16%}
+ .at-home .hero-art .float-line {left:76%;top:85%}
+ .at-home .intro {position:relative;inset:auto;margin:0 0 0 max(var(--edge),6vw);display:block}
+ .at-home .intro h1 {
+  font-size:clamp(25px,min(5.15vw,10.75dvh),52px);line-height:1.16;
+  letter-spacing:.015em;margin:0 0 clamp(3px,1.5dvh,8px) -.035em;
+ }
+ .at-home .intro p {font-size:clamp(14px,1.9vw,18px);letter-spacing:.025em;line-height:1.45}
+ .garden .intro .hb-home {min-height:44px;margin:0;padding:0;gap:6px;font-size:15px}
+ .at-home .home-footer {
+  --gutter:max(var(--edge),5vw);
+  width:calc(100% - var(--gutter) - var(--gutter));padding-top:0;gap:0;
+ }
+ .home-footer .entries {gap:clamp(10px,2vw,20px)}
+ .home-footer .entry {
+  flex-direction:row;justify-content:flex-start;min-height:clamp(64px,20dvh,110px);
+  gap:4px;padding:5px 3% 5px 44%;text-align:left;border-radius:10px;
+ }
+ .home-footer .entry-image {
+  width:43%;height:100%;mask-image:linear-gradient(90deg,#000 62%,transparent);
+ }
+ .home-footer .entry strong {font-size:clamp(18px,min(3.5vw,6.4dvh),30px);letter-spacing:.045em}
+ .home-footer .entry small {font-size:clamp(13px,1.8vw,16px);letter-spacing:.09em;margin-top:1px}
+ .home-footer .garden-foot {
+  min-height:44px;gap:6px;padding:0 0 env(safe-area-inset-bottom);font-size:14px;
+ }
+ .home-footer .garden-foot button {min-height:44px}
+
+ /* Both routes sit on the same spread, with the illustration facing the label. */
+ .shell .panel.single {
+  width:min(900px,calc(100% - var(--edge) - var(--edge)));
+  padding:clamp(10px,4dvh,20px) clamp(12px,2.5vw,26px);
+  margin-top:clamp(3px,3dvh,16px);
+ }
+ .panel.single>.panel-head {padding-bottom:6px;margin-bottom:clamp(8px,3dvh,16px)}
+ .panel.single>.panel-head h1 {font-size:clamp(25px,3.6vw,32px)}
+ .single-options {grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(9px,2vw,20px)}
+ .single-options button {
+  grid-template-columns:36% minmax(0,1fr) auto;gap:3%;padding-right:3%;
+  min-height:clamp(88px,34dvh,172px);
+ }
+ .single-options img {min-height:0;max-height:none}
+ .single-options strong {font-size:clamp(25px,4vw,38px);line-height:1.25}
+ .single-options small {display:block;font-size:clamp(14px,1.8vw,16px);line-height:1.45}
+ .panel.single+.page-guide {margin-top:4px}
+
+ /* Keep the guide in normal reading order, with room for larger text. */
+ .shell.handbook-shell {
+  padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
+  padding-bottom:max(16px,env(safe-area-inset-bottom));
+ }
+ .handbook {font-size:16px;line-height:1.55}
+ .hb-top {min-height:50px;padding:3px 0}
+ .hb-top h1 {font-size:clamp(24px,3.8vw,30px)}
+ .hb-columns {grid-template-columns:clamp(188px,23vw,230px) minmax(0,1fr);gap:14px}
+ .hb-sidebar {gap:7px;margin-bottom:8px}
+ .hb-search {min-height:46px;gap:7px;padding-left:10px}
+ .hb-search input {min-height:44px;height:auto}
+ .hb-nav {min-height:0;padding:4px}
+ .hb-nav a {gap:7px;min-height:44px;font-size:15px;padding:4px 8px}
+ .hb-toc-title {min-height:38px;margin:0 6px 3px;gap:6px}
+ .hb-sheet,.hb-results {--space:clamp(14px,2.3vw,22px)}
+ .hb-cover {display:flex}
+ .hb-cover>div:last-child,.hb-cover.hb-first>div:last-child {width:auto;padding:12px var(--space)}
+ .hb-cover.hb-first>div:last-child {padding-block:10px 2px}
+ .handbook .hb-cover .hb-art {width:32%;height:auto;min-height:100px}
+ .handbook .hb-cover h2,.hb-results h2 {font-size:clamp(22px,3.35vw,28px);margin:3px 0 5px}
+ .handbook .hb-first h2 {font-size:clamp(20px,3.1vw,25px);margin:0}
+ .hb-cover p,.hb-first p {line-height:1.5;font-size:15px;margin:0}
+ .hb-first p {margin-top:4px}
+ .hb-body,.hb-first+.hb-body,.hb-results {padding-block:12px}
+ .hb-body .orchard-map {margin-bottom:9px}
+ .hb-body .orchard-forks {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+ .hb-body .orchard-forks img {min-height:68px}
+ .hb-body .orchard-forks h3 {margin:0 6px}
+ .hb-body .orchard-forks p {font-size:15px;line-height:1.45;padding:0 8px 8px}
+ .hb-body .hb-steps li,.hb-body .hb-steps li:has(.hb-example) {
+  display:grid;grid-template-columns:clamp(136px,26%,160px) minmax(0,1fr);
+  align-items:baseline;column-gap:10px;padding-block:9px;
+ }
+ .hb-steps strong {font-size:17px;line-height:1.55}
+ .hb-step-mark {font-size:17px;margin-right:6px}
+ .hb-word,.hb-faq p,.hb-result small {font-size:16px;line-height:1.55;margin-top:0}
+ .hb-example {grid-column:2;margin-top:4px;padding-left:9px}
+ .hb-aside {margin:6px 0 12px;padding:8px 12px;line-height:1.55}
+ .hb-faq,.hb-actions {margin-top:12px}
+ .hb-faq summary {min-height:44px;padding:6px 0}
+ .hb-actions {padding-top:10px;gap:6px 14px}
+ .handbook .hb-actions .btn.primary {width:auto;min-height:44px;padding:7px 13px;font-size:16px}
+ .hb-result {padding:10px 0}
+}
+
+@media (orientation:landscape) and (max-height:520px) and (max-width:640px) {
+ .home-footer .entry {padding-left:40%}
+ .home-footer .entry-image {width:39%}
+ .single-options button {grid-template-columns:30% minmax(0,1fr) auto}
+ .hb-sheet:has(.orchard-map) .hb-first .hb-art {display:block;width:28%}
+ .hb-body .orchard-forks section {grid-template-columns:23% minmax(0,1fr)}
+}
+
+@media (orientation:landscape) and (max-height:320px) and (max-width:1024px) {
+ .at-home .intro h1 {font-size:clamp(24px,9dvh,29px);line-height:1.12;margin-bottom:2px}
+ .at-home .intro p {font-size:14px}
+ .panel.single+.page-guide {margin-top:0}
+ .shell .panel.single {margin-top:0;padding-block:8px}
+ .single-options button {min-height:86px}
+}

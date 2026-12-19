@@ -26,7 +26,8 @@ const preload=`<script>
  const matches=query=>matchMedia(query).matches
  let art
  if(!route||route==='#home'){
-  if(matches('(orientation:landscape) and (max-height:510px)')) art=matches('(max-width:1024px)')?'garden-sm':'garden'
+  if((navigator.maxTouchPoints>0||matches('(pointer:coarse)'))&&matches('(orientation:portrait) and (max-width:520px) and (max-height:1024px)')) art='garden-sm'
+  else if(matches('(orientation:landscape) and (max-height:520px)')) art=matches('(max-width:1024px)')?'garden-sm':'garden'
   else if(matches('(orientation:portrait) and (max-width:560px)')) art='phone-sm'
   else art=matches('(max-width:740px),(max-aspect-ratio:4/5)')?'phone':'garden'
  }else if(route==='#scroll'||route==='#story'||route==='#practice'){

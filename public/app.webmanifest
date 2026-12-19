@@ -6,7 +6,7 @@
   "start_url": "./",
   "id": "./",
   "scope": "./",
-  "orientation": "any",
+  "orientation": "landscape",
   "display": "standalone",
   "background_color": "#fbf4e7",
   "theme_color": "#fbf4e7",

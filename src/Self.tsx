@@ -1,3 +1,4 @@
+import {scrollPage} from './landscape'
 import {copyText} from './Connect'
 import {live,putBook,useLive} from './connected'
 import {useGuide,Think,Discover,Polisher,portraitRequest,type Reading} from './Guide'
@@ -73,7 +74,7 @@ function Reflection({ entry, book, finish, save }: {
   useLayoutEffect(()=>{
     const flow=document.querySelector<HTMLElement>('.inside>.page-flow')
     if(flow)flow.scrollTop=0
-    window.scrollTo({top:0,behavior:'instant'})
+    scrollPage()
   },[step])
   if(step<0)return <div className="sy-stack">
    <Notes title="你写下的事">{entry.fact}</Notes>
@@ -237,7 +238,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   useLayoutEffect(() => {
     const flow=document.querySelector<HTMLElement>('.inside>.page-flow')
     if(flow)flow.scrollTop=0
-    window.scrollTo({ top: 0, behavior: 'instant' })
+    scrollPage()
   }, [view])
 
   function store(next: Book,auto=false) {

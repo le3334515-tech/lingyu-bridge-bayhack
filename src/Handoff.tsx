@@ -1,8 +1,9 @@
+import {scrollPage} from './landscape'
 import {useEffect,useRef} from 'react'
 import {ArrowRight} from 'lucide-react'
 export default function Handoff({name,accept,cancel,practice=false}:{name:string;accept:()=>void;cancel?:()=>void;practice?:boolean}){
  const focus=useRef<HTMLButtonElement>(null)
- useEffect(()=>{focus.current?.focus({preventScroll:true});window.scrollTo(0,0)},[])
+ useEffect(()=>{focus.current?.focus({preventScroll:true});scrollPage()},[])
  return <main className="handoff">
   <div>
    <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">

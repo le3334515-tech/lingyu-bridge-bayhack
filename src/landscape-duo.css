@@ -1,0 +1,143 @@
+/* Short landscape displays. Keep the invitation, book and garden independently scrollable. */
+@media (orientation:landscape) and (max-height:550px) and (max-width:1024px){
+ /* The two round controls stay outside the QR code's quiet zone. */
+ .duo-wait{
+  grid-template-columns:minmax(0,1fr);min-height:0;height:100dvh;overflow-y:auto;
+  padding:max(8px,env(safe-area-inset-top)) calc(50px + max(10px,env(safe-area-inset-right)))
+   max(8px,env(safe-area-inset-bottom)) calc(50px + max(10px,env(safe-area-inset-left)));
+  scroll-padding-block:10px
+ }
+ .duo-wait section{padding:14px 16px;gap:7px;min-width:0}
+ .duo-wait h1{font-size:clamp(28px,8.6dvh,38px)}
+ .duo-wait p,.duo-wait small{font-size:14px;line-height:1.5}
+ .duo-seats{margin:12px 0}
+ .duo-public section:has(.duo-invite){
+  width:min(100%,700px);grid-template-columns:minmax(178px,43%) minmax(0,1fr);
+  grid-template-rows:auto auto auto auto auto;column-gap:clamp(10px,2.3vw,24px);align-content:center
+ }
+ .duo-public section:has(.duo-invite)>:not(.duo-invite){grid-column:2;min-width:0}
+ .duo-public .duo-invite{
+  grid-area:1/1/-1/2;align-self:center;min-width:0;flex-direction:column;gap:5px
+ }
+ .duo-public .duo-invite img{flex:none;width:min(100%,clamp(148px,47dvh,210px));height:auto;object-fit:contain}
+ .duo-public .duo-invite>div{width:100%;gap:0;line-height:1.35}
+ .duo-public .duo-invite strong{font-size:20px;line-height:1.35;white-space:nowrap}
+ .duo-public .duo-invite .actions{margin-top:2px}
+ .duo-public .actions{gap:4px}
+ .duo-public .btn.small{padding-inline:7px;gap:4px}
+ .duo-public form{padding-top:5px;gap:3px;font-size:15px}
+ .duo-public form>div{gap:6px}
+ .duo-public .field{padding:7px 8px;letter-spacing:.025em;font:17px/1.4 system-ui,var(--serif)}
+ .duo-public .field::placeholder{font:14px/1.4 var(--serif);letter-spacing:0}
+
+ /* The progress strip and toolbar share one row above the scrolling paper. */
+ .journey.duo .j-shade{
+  padding:max(7px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+   max(7px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
+ }
+ .journey.duo .j-focus.lypair{
+  --cover:26%;width:100%;height:100%;min-height:0;
+  grid-template-columns:var(--cover) minmax(0,1fr);grid-template-rows:minmax(0,1fr)
+ }
+ .journey.duo .j-focus .j-inside{
+  margin:46px 10px 11px 0;padding:1px 9px 6px 18px;overflow-y:auto;
+  gap:6px;scroll-padding-block:8px;scrollbar-gutter:auto
+ }
+ .journey.duo .duo-progress{position:absolute;top:14px;left:calc(var(--cover) + 18px);right:102px;line-height:1.5}
+ .journey.duo .j-focus .one-thought{gap:6px;font-size:16px;line-height:1.5}
+ .journey.duo .j-focus .one-thought>h2{font-size:18px;line-height:1.32}
+ .journey.duo .j-focus .one-thought>.actions{gap:5px 12px}
+ .journey.duo .j-focus .one-thought .btn:not(.round){font-size:15px;padding:6px 11px}
+ .journey.duo .j-focus .one-thought .btn.ghost{padding-inline:3px}
+ .journey.duo .duo-hand{
+  --height:clamp(142px,47dvh,230px);width:min(100%,clamp(336px,108dvh,460px));
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:12px
+ }
+ .journey.duo .duo-hand .card-owner{max-width:100%}
+ .journey.duo .card-stage .card-full{font-size:17px;--line-space:1.65em;max-height:36dvh}
+ .journey.duo .card-fold{min-height:40px}
+ .journey.duo .card-foot{gap:0 10px}
+ .journey.duo .one-thought .voice-field textarea.field{
+  --step:1.65em;display:block;font-size:17px;line-height:var(--step);
+  padding:6px 8px;background-position:center 6px;scroll-margin-block:8px
+ }
+ .journey.duo .one-thought .voice-field:has(>.speech.idle) textarea.field{padding-bottom:8px}
+ .journey.duo .card-stage .duo-editor .voice-field>textarea.field{
+  min-height:74px;height:clamp(78px,100dvh - 233px,168px);max-height:none
+ }
+ .journey.duo .j-focus .duo-pair:not(.duo-hand){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .journey.duo .duo-pair:not(.duo-hand) article{min-width:0;padding:8px 10px}
+ .journey.duo .duo-pair:not(.duo-hand) img{width:22px;height:22px}
+ .journey.duo .one-thought .duo-pair:not(.duo-hand) p,.journey.duo .one-thought>p.duo-written{
+  margin-top:5px;font-size:16px;line-height:1.55
+ }
+ .journey.duo .duo-reward{padding:8px 12px;gap:0}
+ .journey.duo .duo-reward strong{font-size:17px}
+ .journey.duo .duo-keep,.journey.duo .duo-reward span{font-size:14px}
+
+ /* Use the full available width for the eight destinations and the game choices. */
+ .panel:is(.visit,.connect,:has(.visiting-daily)){
+  width:min(940px,calc(100% - 2 * max(12px,env(safe-area-inset-left),env(safe-area-inset-right))));
+  margin-top:4px;padding:9px 14px 14px;gap:8px
+ }
+ .panel:is(.visit,.connect,:has(.visiting-daily))>.panel-head{gap:10px;margin:0 0 6px;padding-bottom:6px}
+ .panel.visit>.panel-head{margin:0}
+ .panel:is(.visit,.connect,:has(.visiting-daily))>.panel-head>div{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px
+ }
+ .panel:is(.visit,.connect,:has(.visiting-daily))>.panel-head h1{font-size:26px;letter-spacing:.04em}
+ .panel:is(.visit,.connect,:has(.visiting-daily))>.panel-head .panel-sub{font-size:14px;margin:0}
+ .panel.outing .outing-roll{padding:5px 12px;min-height:0;gap:6px 12px}
+ .outing .outing-roll strong{font-size:16px;line-height:1.4}
+ .outing .outing-roll small{font-size:13px;line-height:1.45}
+ .outing .garden-die,.outing .die-lift{width:50px;height:48px}
+ .outing .garden-arrival{width:44px;font:26px/38px var(--brush)}
+ .outing .garden-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+ .panel.wide.outing{
+  grid-template-columns:auto minmax(0,1fr);align-items:center;
+  gap:7px 12px;padding:6px 12px 10px
+ }
+ .panel.outing .panel-head{border:0;padding:0}
+ .panel.outing .panel-head:after,.panel.outing .panel-sub{display:none}
+ .panel.outing .outing-invite{justify-self:end}
+ .panel.outing .garden-presence{margin:0;justify-self:stretch}
+ .panel.outing .garden-tiles{grid-column:1/-1;gap:7px}
+ .outing .garden-art{height:clamp(48px,50dvh - 116px,112px)}
+ .outing .outing-caption{margin:5px 7px 7px;gap:1px}
+ .outing .outing-caption b{font-size:clamp(19px,3vw,25px);letter-spacing:.025em}
+ .outing .outing-caption small{font-size:13px;line-height:1.45}
+ .panel.visit h3,.panel .lypair .daily-heading h2{font-size:18px;line-height:1.5}
+ .panel.visit .visiting,.panel .visiting-daily{max-width:clamp(196px,60dvh,300px);margin-inline:auto}
+ .panel .lypair:has(.visiting-daily),.panel.connect .join-stack,.visit .visit-preview,.visit .game-finish{gap:8px}
+ .panel .daily-deck .choice-deck{margin:0}
+ .panel.visit .choice-deck:has(>.choice-face:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ :is(.panel.visit,.daily-deck) .choice-art{height:clamp(56px,17dvh,85px)}
+ :is(.panel.visit,.daily-deck) .choice-face strong{font-size:15px;padding:5px 4px 7px}
+ .panel.visit .visit-replies{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .panel.visit .visit-reply{padding:10px;gap:4px}
+ .panel.visit :is(.visit-reply p,.visit-echo,.visit-reply strong){font-size:17px;line-height:1.5}
+ .panel.visit .field{scroll-margin-block:12px;padding:7px 10px;font-size:17px}
+
+ /* The visual viewport can shrink to less than half the book with the keyboard open. */
+ .typing .duo-public{position:fixed;inset:var(--vo,0px) 0 auto;height:var(--vv,100dvh);align-items:start}
+ .typing .duo-public:not(:has(.duo-invite :focus)) section{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+ .typing .duo-public:not(:has(.duo-invite :focus)) section>*{grid-column:1}
+ .typing .duo-public:not(:has(.duo-invite :focus)) section>:is(h1,.duo-invite,[role=status]){display:none}
+ .typing .journey.duo .j-focus.j-edit{grid-template-columns:100px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .typing .journey.duo .j-edit .j-front{justify-content:center;padding:42px 0 0}
+ .typing .journey.duo .duo-tools{left:6px;right:auto}
+ .typing .journey.duo .j-edit .j-inside{margin-block:10px;padding:2px 8px}
+ .typing .journey.duo .card-writing .duo-editor{grid-template-columns:minmax(0,1fr) auto;padding:5px 8px}
+ .typing .journey.duo .card-writing .card-top{grid-area:1/2;flex-direction:column;justify-content:center;gap:4px;max-width:94px}
+ .typing .journey.duo .card-writing .card-owner{max-width:100%}
+ .typing .journey.duo .card-writing .voice-field{grid-area:1/1;min-width:0}
+ .typing .journey.duo .one-thought .voice-field>textarea.field{
+  height:clamp(56px,var(--vv,100dvh) - 100px,115px);min-height:56px;max-height:none
+ }
+ .typing .panel:is(.visit,.connect,:has(.visiting-daily)){padding-bottom:max(24px,100dvh - var(--vv,100dvh))}
+}
+@media (orientation:landscape) and (max-height:440px) and (max-width:1024px){
+ .outing .outing-caption small{display:none}
+ .outing .outing-caption{margin:4px 7px 5px}
+ .outing .outing-caption b{font-size:clamp(18px,3vw,22px)}
+}

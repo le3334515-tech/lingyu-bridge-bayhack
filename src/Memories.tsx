@@ -1,3 +1,4 @@
+import {gesturePoint} from './landscape'
 import Voice from './Voice'
 import {lastTrip} from './outing'
 import {getVisits,live,putDraft} from './connected'
@@ -359,9 +360,9 @@ function EditLeaf({ role, go, toast, leaf }: Props & { leaf?: Leaf }) {
         onDrop={e=>{e.preventDefault();drag(false);void upload(Array.from(e.dataTransfer.files))}}>
         {image&&<div className="lym-strip">
           <img className="lym-photo" src={media(image)} alt="已选的照片" draggable={false}
-            onPointerDown={e=>{finger.current=e.clientX;e.currentTarget.setPointerCapture?.(e.pointerId)}}
+            onPointerDown={e=>{finger.current=gesturePoint(e)[0];e.currentTarget.setPointerCapture?.(e.pointerId)}}
             onPointerCancel={()=>{finger.current=null}}
-            onPointerUp={e=>{const x=finger.current;finger.current=null;if(x!=null&&Math.abs(e.clientX-x)>32)slide(e.clientX<x?1:-1)}}/>
+            onPointerUp={e=>{const x=finger.current;finger.current=null;if(x!=null&&Math.abs(gesturePoint(e)[0]-x)>32)slide(gesturePoint(e)[0]<x?1:-1)}}/>
           {photos.length>1&&<div className="actions">
             <button className="btn small" aria-label="上一张照片" onClick={()=>slide(-1)}><ChevronLeft size={16}/></button>
             <span aria-live="polite">{index+1} / {photos.length}　左右滑动挑一张</span>

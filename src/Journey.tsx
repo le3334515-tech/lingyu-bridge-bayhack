@@ -1,3 +1,4 @@
+import {gesturePoint,layoutRect} from './landscape'
 import {useEffect,useRef,useState,useLayoutEffect,type ReactNode} from 'react'
 import {ChevronLeft,ChevronRight,Pause,Play,SkipForward,VolumeX,Volume2,X} from 'lucide-react'
 import {definitions,motion,times,impact,finale} from './scene'
@@ -188,8 +189,9 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   else if(!open)play('card')
  }
  function transform(){
-  const start=cells.current[current]?.getBoundingClientRect()
-  const end=panel.current?.getBoundingClientRect()
+  const cell=cells.current[current]
+  const start=cell&&layoutRect(cell)
+  const end=panel.current&&layoutRect(panel.current)
   if(!start||!end||!end.width||!end.height)return ''
   return 'translate('+(start.left-end.left+(start.width-end.width)/2)+'px,'+(start.top-end.top+(start.height-end.height)/2)+'px) scale('+(start.width/end.width)+','+(start.height/end.height)+')'
  }
@@ -267,10 +269,11 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   {player&&createPortal(<Stage first={current} complete={finishScene} leave={()=>player==='replay'?finishScene(current):close()}/>,document.body)}
   {open&&!entering&&<div className={'j-shade '+(closing?'closing':'')} onClick={e=>{if(e.target===e.currentTarget)close()}}>
    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={card.name} className={'j-focus lypair j-'+current+(demo?' j-display':' j-edit')}
-    onPointerDown={e=>{if(demo){dragged.current=false;gesture.current=[e.clientX,e.clientY]}}}
+    onPointerDown={e=>{if(demo){dragged.current=false;gesture.current=gesturePoint(e)}}}
     onPointerUp={e=>{if(!gesture.current||!demo)return
      const [x,y]=gesture.current;gesture.current=null
-     if(Math.abs(e.clientX-x)>55&&Math.abs(e.clientY-y)<55){dragged.current=true;choose((current+(e.clientX<x?1:3))%4)}
+     const [px,py]=gesturePoint(e)
+     if(Math.abs(px-x)>55&&Math.abs(py-y)<55){dragged.current=true;choose((current+(px<x?1:3))%4)}
     }}
     onClick={e=>{
      const target=e.target as HTMLElement

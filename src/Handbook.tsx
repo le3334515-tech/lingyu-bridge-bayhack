@@ -1,3 +1,4 @@
+import {scrollPage} from './landscape'
 import {GardenMap} from './GardenMap'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeft,BookOpenText,Check,CheckCheck,ChevronDown,ChevronRight,Feather,HelpCircle,Info,List,RotateCcw,Search,X} from 'lucide-react'
@@ -60,7 +61,7 @@ export default function Handbook({go,start,back}:{
  function open(id:string){
   feedback('paper');expand(false);search('')
   if(id!==chapter.key)go('guide',id)
-  else{heading.current?.focus({preventScroll:true});window.scrollTo(0,0)}
+  else{heading.current?.focus({preventScroll:true});scrollPage()}
  }
  function change(value:string){
   search(value)
@@ -75,7 +76,7 @@ export default function Handbook({go,start,back}:{
  }
  useLayoutEffect(()=>{
   expand(false);search('')
-  window.scrollTo(0,0)
+  scrollPage()
   if(article.current)article.current.scrollTop=0
   heading.current?.focus({preventScroll:true})
  },[start])

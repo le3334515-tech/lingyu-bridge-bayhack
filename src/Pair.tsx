@@ -1,3 +1,4 @@
+import {gesturePoint} from './landscape'
 import Voice from './Voice'
 import {ChoiceDeck} from './ChoiceDeck'
 import {VisitScene} from './VisitScene'
@@ -226,8 +227,8 @@ function Views({p,lamp=false}:{p:Active;lamp?:boolean}){
   const open=()=>{feedback('reveal');put({...s,revealed:true})}
   if(!s.revealed && !lamp) return <div className="lyp-reveal">
     <button className="lyp-backs" onClick={open} aria-label="滑开两岸的牌"
-      onPointerDown={e=>{origin.current=e.clientX;e.currentTarget.setPointerCapture?.(e.pointerId)}}
-      onPointerUp={e=>{if(origin.current!==null && Math.abs(e.clientX-origin.current)>30) open();origin.current=null}}
+      onPointerDown={e=>{origin.current=gesturePoint(e)[0];e.currentTarget.setPointerCapture?.(e.pointerId)}}
+      onPointerUp={e=>{if(origin.current!==null && Math.abs(gesturePoint(e)[0]-origin.current)>30) open();origin.current=null}}
       onPointerCancel={()=>{origin.current=null}}>
       {([s.author,other(s.author)]).map(r=><span key={r}>{art('chao')}{names[r]}</span>)}
     </button>

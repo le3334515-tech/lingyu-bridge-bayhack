@@ -1,3 +1,4 @@
+import {installLandscape,pageY,scrollPage} from './landscape'
 import {ProfileMenu} from './GardenMap'
 import {MusicShelf} from './MusicShelf'
 import {media} from './media'
@@ -25,6 +26,9 @@ import './finish.css'
 import './handbook.css'
 import Handbook,{topicFor} from './Handbook'
 import {closeVoice} from './Voice'
+import './landscape.css'
+import './landscape-home.css'
+import './landscape-duo.css'
 
 // Show an already bundled offline journal immediately, without the minimum
 // Suspense fallback delay. Only the component is cached, never its user's data.
@@ -206,7 +210,7 @@ function App(){
    const next=parse(),guide=next.page==='guide'||next.page==='practice'
    if(guide){
     closeVoice()
-    if(!spot.current)spot.current={y:window.scrollY,scroll:flow.current?.scrollTop||0,button:document.activeElement as HTMLElement|null}
+    if(!spot.current)spot.current={y:pageY(),scroll:flow.current?.scrollTop||0,button:document.activeElement as HTMLElement|null}
    }else{
     const old=spot.current
     spot.current=null
@@ -214,29 +218,22 @@ function App(){
      requestAnimationFrame(()=>{
       old.button?.focus?.({preventScroll:true})
       if(flow.current)flow.current.scrollTop=old.scroll
-      window.scrollTo(0,old.y)
+      scrollPage(old.y)
      })
     }
    }
    if(!guide&&flow.current)flow.current.scrollTop=0
    enterGarden(next.page)
-   show(next);window.scrollTo(0,0);setNotice('')
+   show(next);scrollPage();setNotice('')
   }
   const refresh=(event:StorageEvent)=>{if(event.key===storageKey)setStories(load())}
   const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&live().busy===false&&parse().page==='settings')go('home')}
   const audioIssue=()=>toast('乐声未能开启，请点喇叭重试或在设置里换一首。')
-  const viewport=()=>{
-   const v=window.visualViewport
-   const keyboard=!!v&&window.innerHeight-v.height>120
-   document.documentElement.classList.toggle('typing',keyboard)
-   if(v){document.documentElement.style.setProperty('--vv',v.height+'px');document.documentElement.style.setProperty('--vo',v.offsetTop+'px')}
-  }
-  viewport()
-  window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport)
+  const stopLandscape=installLandscape()
   window.addEventListener('hashchange',move);window.addEventListener('storage',refresh)
   window.addEventListener('keydown',key);window.addEventListener('lingyu:audio-issue',audioIssue)
   return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('storage',refresh);window.removeEventListener('keydown',key);window.removeEventListener('lingyu:audio-issue',audioIssue)
-   window.visualViewport?.removeEventListener('resize',viewport);window.visualViewport?.removeEventListener('scroll',viewport)}
+   stopLandscape()}
  },[go,toast])
  useEffect(()=>{document.title='灵语桥 · '+(route.page==='home'?'先读懂自己，再读懂彼此':route.page==='duo'?'双人灵语':routes.find(n=>n[0]===route.page)?.[1])},[route.page])
  const followed=useRef('')
@@ -273,7 +270,7 @@ function App(){
   setRole(handoff);cover(null)
   try{sessionStorage.setItem('lingyu.role',handoff)}catch{}
   if(['letters','album','solo','profile'].includes(page))go(page)
-  window.scrollTo(0,0)
+  scrollPage()
  }
  const p={role,page,id,go,switchRole,toast,stories,put}
  const shared=['read','daily','visits','letters','album','lights'].includes(page)
