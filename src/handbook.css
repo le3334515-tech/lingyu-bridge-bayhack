@@ -83,14 +83,32 @@
 .hb-steps strong{display:block;font-size:clamp(18px,1.36vw,21px);font-weight:640;line-height:1.65;color:#44251b}
 .hb-step-mark{width:1.55em;height:1.55em;display:inline-block;vertical-align:middle;margin-right:11px;text-align:center;border:1px solid #ae68475c;border-radius:50%;font:400 20px/1.44 var(--brush);color:#91301e;background:#ffebc975;box-shadow:inset 0 0 0 2px #fff9eb}
 .hb-word,.hb-faq p{display:block;color:#654229;font-size:clamp(16px,1.22vw,19px);line-height:1.83}
-.hb-word{margin-top:7px}
+.hb-word{margin-top:4px}
+.hb-example{display:block;padding-left:12px;margin-top:6px;border-left:2px solid #c8915b;color:#843b27;font-size:15px;line-height:1.6}
+.hb-steps li:has(.hb-example){padding-block:12px}
 .hb-paths strong svg,.hb-result b svg{margin-left:7px;vertical-align:-.12em;color:#9d4a2b}
 .hb-aside{display:flex;gap:10px;align-items:flex-start;padding:14px 18px;margin:4px 0 18px;background:#f2dfc479;color:#673823;font-size:15px;line-height:1.86;border-radius:5px}
 .hb-aside svg{margin-top:5px}
 /* Guide overview: two entry points and the four shared steps. */
 .hb-first .hb-art{min-height:110px}
-.hb-first>div:last-child{padding-block:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
-.hb-first h2{margin:0;font-size:clamp(25px,2.2vw,34px)}
+.hb-first>div:last-child{padding-block:20px 10px}
+.hb-first p{margin:7px 0 4px;text-wrap:pretty;font-size:16px}
+.hb-first .hb-art{width:37%;mask-image:linear-gradient(90deg,transparent,#000 36%)}
+.hb-shortcuts,.hb-intro-row{display:flex;align-items:center;flex-wrap:wrap;gap:0 18px}
+.hb-intro-row{justify-content:space-between;margin:-6px 0 2px}
+.handbook :is(.hb-shortcuts,.hb-intro-row) a{display:inline-flex;align-items:center;gap:3px;min-height:44px;font-size:15px;font-weight:600;color:#853823}
+.handbook :is(.hb-shortcuts,.hb-intro-row) a:hover{text-decoration:underline}
+.handbook .hb-first .btn.primary svg{margin-right:5px}
+.handbook .hb-first h2{font-size:clamp(23px,2.1vw,34px);margin:0}
+@media(max-width:640px){
+ .hb-cover.hb-first>div:last-child{padding-block:16px 6px}
+ .hb-first .hb-shortcuts{gap:0 12px}
+ .handbook .hb-first h2{font-size:clamp(21px,6.4vw,28px)}
+ .hb-first p{margin:6px 0 0;font-size:15px;line-height:1.65}
+ .hb-first+.hb-body{padding-top:14px}
+ .hb-first+.hb-body .orchard-forks{gap:9px}
+ .hb-first+.hb-body .hb-steps li{column-gap:10px}
+}
 .handbook .hb-first .btn.primary{margin:0;padding:6px 0;min-height:44px;border:0;background:transparent;color:#853823;box-shadow:none;font-size:15px}
 .handbook .hb-first .btn.primary:hover{text-decoration:underline}
 .hb-body .orchard-map{margin-bottom:18px}

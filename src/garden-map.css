@@ -30,6 +30,5 @@
 @media(max-width:780px){.orchard-forks{grid-template-columns:1fr;padding:0 0 0 9px;gap:11px;border-left:1px solid #9e5d38ab;margin-left:4px}.orchard-origin{display:flex;justify-content:start;margin-left:-3px;margin-bottom:8px}.orchard-forks:before,.orchard-forks:after{display:none}.orchard-forks section{display:grid;grid-template-columns:30% 1fr;align-items:center;border-radius:5px}.orchard-forks img{grid-row:1 / span 2;height:100%;min-height:82px;mask-image:linear-gradient(90deg,#000 70%,transparent)}.hb-body .orchard-forks h3{text-align:left;margin:8px 0 0 7px}.orchard-forks section div{justify-content:flex-start;padding:0 0 2px}.orchard-forks button{font-size:15px;gap:1px;min-height:40px}}
 .at-home .hero .petal:nth-last-child(-n+3){animation-duration:16s;filter:blur(.7px);width:clamp(8px,.9vw,16px);height:clamp(5px,.55vw,10px);background:#bb382e}
 .at-home .hero .petal:nth-last-child(n+4){animation-duration:10.8s;background:#eea18d}
-.hb-sheet:has(.orchard-map) .hb-cover p{display:none}
 @media(max-width:640px){.hb-sheet:has(.orchard-map) .hb-first .hb-art{display:none}.hb-sheet:has(.orchard-map) .hb-first{min-height:0}}
 

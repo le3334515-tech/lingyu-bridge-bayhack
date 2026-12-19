@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import {BookOpenText,PenLine,ChevronRight,X,ArrowLeftRight} from 'lucide-react'
+import {PenLine,ChevronRight,X,ArrowLeftRight} from 'lucide-react'
 import {names,type Props,type Go} from './shared'
 import {publicVisit,renameSelf,useLive} from './connected'
 import {feedback} from './sound'
@@ -58,17 +58,14 @@ export function ProfileMenu({role,go,switchRole,close,peerName}:Pick<Props,'role
 
 export function GardenMap({go,duoHint}:{go:Go;duoHint:string}){
  const lanes=[
-  {title:'单人灵语',pic:'solo',target:'single',hint:'用「观心」记事，在「自卷」回看。'},
+  {title:'单人灵语',pic:'solo',target:'single',hint:'在「观心」写下感受，到「自卷」回看。'},
   {title:'双人灵语',pic:'together',target:'duo',hint:duoHint}
  ] as const
- return <>
-  <section className="orchard-map" aria-label="选择灵语">
+ return <section className="orchard-map" aria-label="选择灵语">
    <div className="orchard-forks">{lanes.map(({title,pic,target,hint})=><section key={target}>
     <img src={media('./art/guide-'+pic+'.webp')} loading="lazy" alt=""/>
     <h3><button type="button" onClick={()=>{feedback('paper');go(target)}}>{title}<ChevronRight size={17}/></button></h3>
     <p>{hint}</p>
    </section>)}</div>
-  </section>
-  <h3 className="orchard-origin"><BookOpenText size={18}/>桃花共读</h3>
- </>
+ </section>
 }

@@ -22,9 +22,9 @@ export function markPractice(){
  progress([...new Set([...readMarks(),'practice'])])
 }
 const searching=(s:string)=>s.trim().length>0
-const names:Partial<Record<Page,string>>={single:'start',duo:'cards',solo:'solo',read:'sharing',lights:'lights',profile:'profile',visits:'visits',letters:'memory',album:'memory',connect:'together',daily:'daily',settings:'voice',echoes:'visits'}
+const names:Partial<Record<Page,string>>={single:'solo',duo:'cards',solo:'solo',read:'sharing',lights:'lights',profile:'profile',visits:'visits',letters:'memory',album:'memory',connect:'together',daily:'daily',settings:'voice',echoes:'echoes'}
 export const topicFor=(page:Page)=>names[page]
-const linkNames=['观心','同行码','语音','撤回','桥灯']
+const linkNames=['扫码','改名','观心','撤回','游园']
 function Illustration({chapter}:{chapter:Chapter}){
  const {art}=chapter
  const cover=art==='lake'?'lake-sm':'guide-'+chapter.key
@@ -44,13 +44,16 @@ export default function Handbook({go,start,back}:{
  const field=useRef<HTMLInputElement>(null)
  const article=useRef<HTMLElement>(null)
  const heading=useRef<HTMLHeadingElement>(null)
+ const pendingFaq=useRef<{id:string;question:string}|null>(null)
  const index=Math.max(0,topics.findIndex(c=>c.key===start))
  const chapter=topics[index]
  const first=index===0
  const done=read.includes(chapter.key)
  const finished=topics.filter(c=>read.includes(c.key)).length
- const results=topics.filter(c=>matches(c,query)).sort((a,b)=>
-  Number(b.title.includes(query.trim()))-Number(a.title.includes(query.trim())))
+ const needle=query.trim()
+ const rank=(c:Chapter)=>c.title.includes(needle)?3:
+  c.steps.some(([t,v])=>(t+v).includes(needle))?2:c.faq.some(([q])=>q.includes(needle))?1:0
+ const results=topics.filter(c=>matches(c,query)).sort((a,b)=>rank(b)-rank(a))
  const searchingNow=searching(query)
  const practiced=read.includes('practice')
  const next=topics[(index+1)%topics.length]
@@ -76,6 +79,16 @@ export default function Handbook({go,start,back}:{
   if(article.current)article.current.scrollTop=0
   heading.current?.focus({preventScroll:true})
  },[start])
+ useLayoutEffect(()=>{
+  const target=pendingFaq.current
+  if(searchingNow||target?.id!==chapter.key)return
+  pendingFaq.current=null
+  const item=Array.from(article.current?.querySelectorAll('details')??[]).find(el=>el.dataset.question===target.question)
+  if(!item)return
+  item.open=true
+  item.querySelector('summary')?.focus({preventScroll:true})
+  item.scrollIntoView?.({block:'nearest'})
+ },[chapter.key,searchingNow])
  useEffect(()=>{
   const key=(e:KeyboardEvent)=>{
    if(e.key!=='Escape'||e.isComposing)return
@@ -93,11 +106,13 @@ export default function Handbook({go,start,back}:{
   feedback('paper')
   go(p,item)
  }
- const link=(id:string)=>({
+ const link=(id:string,question?:string)=>({
   href:'#guide/'+id,
   onClick:(event:React.MouseEvent<HTMLAnchorElement>)=>{
    if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return
-   event.preventDefault();open(id)
+   event.preventDefault()
+   pendingFaq.current=question?{id,question}:null
+   open(id)
   }
  })
  const items=topics.map((c,i)=><a key={c.key} {...link(c.key)}
@@ -115,7 +130,7 @@ export default function Handbook({go,start,back}:{
   <div className="hb-columns">
    <aside className="hb-sidebar">
     <div className="hb-search" role="search"><Search aria-hidden="true" size={18}/>
-     <input ref={field} type="search" value={query} onChange={e=>change(e.currentTarget.value)} placeholder="搜联机、寻根、游园…" maxLength={80} aria-label="搜索新手指南" autoComplete="off"/>
+     <input ref={field} type="search" value={query} onChange={e=>change(e.currentTarget.value)} placeholder="搜扫码、改名、游园…" maxLength={80} aria-label="搜索新手指南" autoComplete="off"/>
      {query&&<button type="button" onClick={clear} aria-label="清空搜索"><X size={17}/></button>}
     </div>
     <nav className={'hb-nav'+(drawer?' is-shown':'')} id="hb-nav" aria-label="指南目录">
@@ -128,8 +143,10 @@ export default function Handbook({go,start,back}:{
     {!results.length&&<p>试试短一点的词，或从下面选一个常见问题。</p>}
     {!results.length&&<div className="hb-suggestions">{linkNames.map(label=><button key={label} type="button" onClick={()=>change(label)}>{label}</button>)}</div>}
     {results.map(c=>{
-     const answer=[...c.faq,...c.steps].find(pair=>pair.join('').includes(query.trim()))
-     return <a className="hb-result" key={c.key} {...link(c.key)}>
+     const step=c.steps.find(pair=>pair.join('').includes(needle))
+     const faq=step?undefined:c.faq.find(pair=>pair.join('').includes(needle))
+     const answer=step??faq
+     return <a className="hb-result" key={c.key} {...link(c.key,faq?.[0])}>
       <b>{c.title}<ChevronRight size={17}/></b>
       <span>{answer?.[0]||c.headline}</span>
       <small>{answer?.[1]||c.summary}</small>
@@ -142,24 +159,34 @@ export default function Handbook({go,start,back}:{
      <div>
       {!first&&<span className="hb-caption">{chapter.title}</span>}
       <h2 tabIndex={-1} ref={heading}>{chapter.headline}</h2>
-      {!first&&<p>{chapter.summary}</p>}
-      {first&&<button type="button" className="btn primary" onClick={startPractice}>
-       {practiced?<RotateCcw size={17}/>:<Feather size={18}/>}{practiced?'再练习一遍':'同机练习'}
-      </button>}
+      <p>{chapter.summary}</p>
+      {first&&<div className="hb-shortcuts">
+       <button type="button" className="btn primary" onClick={startPractice}>
+        {practiced?<RotateCcw size={17}/>:<Feather size={18}/>}{practiced?'再练习一遍':'同机练习'}
+       </button>
+       <a {...link('together')}>两台手机怎么连<ChevronRight size={15}/></a>
+      </div>}
      </div>
     </header>
     <div className="hb-body">
-     {first&&<GardenMap go={go} duoHint={chapter.summary}/>}
+     {first&&<>
+      <GardenMap go={go} duoHint={chapter.duoHint??chapter.summary}/>
+      <div className="hb-intro-row">
+       <h3 className="orchard-origin"><BookOpenText size={18}/>桃花共读</h3>
+       <a {...link('cards')}>看改约示例<ChevronRight size={15}/></a>
+      </div>
+     </>}
      <ol className="hb-steps">
-      {chapter.steps.map(([title,text],i)=><li key={title}>
+      {chapter.steps.map(([title,text,example],i)=><li key={title}>
        <strong><span className="hb-step-mark" aria-hidden="true">{['一','二','三','四'][i]}</span>{title}</strong>
        <span className="hb-word">{text}</span>
+       {example&&<span className="hb-example">{example}</span>}
       </li>)}
      </ol>
      <div className="hb-aside">{first||chapter.key==='cards'?<CheckCheck size={17}/>:<Info size={16}/>}<p>{chapter.aside}</p></div>
      <section className="hb-faq" aria-label="常见问题">
       <h3><HelpCircle size={19}/>常见问题</h3>
-      {chapter.faq.map(([q,a])=><details key={q}><summary>{q}<ChevronDown size={17}/></summary><p>{a}</p></details>)}
+      {chapter.faq.map(([q,a])=><details key={q} data-question={q}><summary>{q}<ChevronDown size={17}/></summary><p>{a}</p></details>)}
      </section>
      <footer className="hb-actions">
       {!first&&<button className="btn primary" onClick={startChapter}>{chapter.action[0]}</button>}
