@@ -95,7 +95,7 @@ function Preferences({go,toast}:Props){
    }}>{quiet?'已开启':'已关闭'}</button></div>
   <div className="mix-row"><div><strong>园中提醒</strong><small>关闭弹出提醒后，仍可点铃铛查看收件箱。</small></div>
     <button className="btn small" role="switch" aria-label="园中提醒" aria-checked={arrivals} onClick={()=>{notify(!arrivals);rememberArrivals(!arrivals)}}>{arrivals?'已开启':'已关闭'}</button></div>
-  <div className="mix-row"><div><strong>{member?'我的账号':'本机体验'}</strong><small>{member?member.name+' · '+(member.peer?'与'+member.peer+'同行':'尚未结伴'):'不同角色共用浏览器，交接时隐藏内容。'}</small></div>
+  <div className="mix-row"><div><strong>{member?'我的账号':'本机体验'}</strong><small>{member?member.name+' · '+(member.peer?'与'+member.peer+'同行':'尚未结伴'):'点头像切换本机角色，手记分开保存。'}</small></div>
    <button className="btn small" onClick={()=>go('connect')}>{member?'管理账号':'两人同游'}</button></div>
   <p className="muted">{host?.model.available?'观心由园子主机上的 Qwen3-4B 辅助。':'观心可使用示例或自己写。'}{host?.voice?'录音由园子主机上的 SenseVoice 转写。':publicVisit?'浏览器听写可能联网，也可以用输入法听写。':'设备支持时可用本机听写，也可以用输入法听写。'}</p>
  </Panel>

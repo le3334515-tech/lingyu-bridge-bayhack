@@ -29,6 +29,7 @@ export function chapters({publicVisit,online,member,paired,voice,model,external}
    duoHint:start,steps:overview,aside:reward,
    faq:[
     ['怎么改名？','点右上角头像，选「修改昵称」，填好自己的名字，再点「保存」。'+(publicVisit||member?'联机时会显示对方的昵称。':'')],
+    member?['怎么管理账号？',publicVisit?'点头像，选「返回双人灵语」。':'点右上角头像，选「管理账号」。']:['怎么切换角色？','点头像，选「切换角色」，再点另一个头像。标有「使用中」的是当前角色。'],
     ['只有一部手机？',practice]
    ],action:['同机练习','practice'],tags:'入门 新手 教程 体验 头像 用户名 昵称'},
   {key:'solo',title:'观心',art:'study',headline:'先写给自己',

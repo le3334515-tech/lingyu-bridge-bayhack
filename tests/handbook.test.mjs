@@ -203,13 +203,13 @@ test('导读直达扫码帮助和改约示例，搜索改名与扫码能找到�
  assert.equal(s.w.location.hash,'#guide/cards')
  assert.equal(s.all('.hb-steps .hb-example').length,4)
  assert.match(s.q('.hb-steps').textContent,/都行.*早点休息.*失落.*下次改时间/)
- for(const [word,hash,answer] of [['改名','#guide/start',/头像.*修改昵称.*保存/],['扫码','#guide/together',/同行码.*加入/]]){
+ for(const [word,hash,answer] of [['改名','#guide/start',/头像.*修改昵称.*保存/],['切换角色','#guide/start',/头像.*切换角色.*使用中/],['扫码','#guide/together',/同行码.*加入/]]){
   await s.set(word,'.hb-search input')
   const first=s.q('.hb-result')
   assert.equal(first.hash,hash)
   assert.match(first.textContent,answer)
   await s.tap(first)
-  if(word==='改名')assert.match(s.q('.hb-faq details[open]').textContent,answer)
+  if(hash==='#guide/start')assert.match(s.q('.hb-faq details[open]').textContent,answer)
  }
  assert.deepEqual(calls,[])
 })
