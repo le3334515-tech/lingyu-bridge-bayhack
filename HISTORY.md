@@ -2,6 +2,10 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.7 · 2026-12-20
+
+[双人邀请](./src/PublicDuo.tsx)在后台建房期间保留正在输入的同行码，主动加入优先。[横屏适配](./src/landscape.ts)处理手机键盘同时压缩页面和可视区的情况。可复核[测试](./tests/join-code.test.mjs)与[画面和联机记录](./evidence/v1.5.7/README.md)。
+
 ## v1.5.6 · 2026-12-20
 
 [横屏适配](./src/landscape.ts)在同一页面内切换方向，保留共读和输入状态。可复核[界面测试](./tests/landscape.test.mjs)、[资源加载检查](./tests/mobile-load.test.mjs)与[云端浏览器记录](./evidence/v1.5.6/README.md)。
