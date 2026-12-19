@@ -8,6 +8,8 @@ v1.3.0 的合牌界面保存在原标签。随后在 [40e5f8b](https://github.co
 
 v1.2.2 四张牌与「连看四幕」共用同一套动画。「听潮」沿用捧信时的留白侧脸，坐姿、手势和离水距离保持原样。[测试](./tests/chapter-action.test.mjs)比对六个时刻的侧脸和发饰，保留头部转动和耳坠摆动。点牌和连续播放都由 [Journey.tsx](./src/Journey.tsx) 中的 Stage 驱动。见[关键帧和浏览器截图](./evidence/v1.2.2/README.md)。
 
+v1.2.3 [语音输入](./src/Voice.tsx)支持手动结束，浏览器识别接续与主机分段转写分别由[听写测试](./tests/voice.test.mjs)和[录音测试](./tests/input.test.mjs)核对。点一张牌，只播放对应的桥景动画。动作结束时，牌面与正文一起出现。点击牌面左上角可重播，草稿仍在。「连看四幕」保留字幕和底部选幕按钮。[动作时序](./src/Journey.tsx)和[出牌测试](./tests/chapter-action.test.mjs)可一起核对。「落子」加快走近和蹲下的节奏，石子飞行与入水保持原速。「寻根」里，女主慢慢展开信笺。花瓣从笺边飘向水面，涟漪散开，浅水中的桃树根在波光中显现。[浮花](./src/peachDrift.ts)和[树根](./src/rootWater.ts)只在第三幕绘制。见[截图与测试记录](./evidence/v1.2.3/README.md)。
+
 ## 早期原型
 
 [五步导览](./STEPS.md)串起两次早期网页发布、五个源码阶段和对应测试。仓库中的 `stage-01-core` 到 `stage-05-garden` 均为回顾标签。查看提交时间可用 `git log -1 --format="%h %aI %s" stage-01-core`。

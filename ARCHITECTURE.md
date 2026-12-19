@@ -6,7 +6,7 @@
 
 ### 画中人和纸牌
 
-[scene.ts](./src/scene.ts) 计算人物、石子和水面在当前时刻的位置。[Journey.tsx](./src/Journey.tsx) 组织取景、动作和牌组，按原牌位置放大或收回。[LeafPainting.tsx](./src/LeafPainting.tsx) 为大牌和小牌复用图案和动效。[sound.ts](./src/sound.ts) 播放配乐和动作声，录音时降低音量。
+[scene.ts](./src/scene.ts) 计算人物、石子和水面在当前时刻的位置。[Journey.tsx](./src/Journey.tsx) 组织取景、动作和牌组，单卡动作结束后弹出正文，连看保留字幕和选幕按钮。[LeafPainting.tsx](./src/LeafPainting.tsx) 为大牌和小牌复用图案和动效。[sound.ts](./src/sound.ts) 播放配乐和动作声，录音时降低音量。
 
 ### 两人何时能看见对方的文字
 
@@ -16,7 +16,7 @@
 
 ### 模型边界
 
-[语音入口](./src/Voice.tsx) 处理授权、听写、取消与校对。主机语音识别与文本推理分别从 [speech.mjs](./api/speech.mjs) 和 [mind.mjs](./api/mind.mjs) 进入。可选模型的获取与逐文件校验由 [models.mjs](./scripts/models.mjs) 执行。无模型可用时保留打字和示例。自卷的可选联网请求由 [perspective.mjs](./api/perspective.mjs) 执行，必须带上本次授权和当前服务域名。连接设置见 [README](./README.md)。
+[语音入口](./src/Voice.tsx) 处理授权、听写、取消与校对。浏览器在自然停顿后重启识别并保留同一次听写的上文。用户手动停止后，主机版通过[分段转写](./src/voiceAudio.ts)按顺序发送短波形，最后再一起校对。主机语音识别与文本推理分别从 [speech.mjs](./api/speech.mjs) 和 [mind.mjs](./api/mind.mjs) 进入。可选模型的获取与逐文件校验由 [models.mjs](./scripts/models.mjs) 执行。无模型可用时保留打字和示例。自卷的可选联网请求由 [perspective.mjs](./api/perspective.mjs) 执行，必须带上本次授权和当前服务域名。连接设置见 [README](./README.md)。
 
 ### 新增交互
 

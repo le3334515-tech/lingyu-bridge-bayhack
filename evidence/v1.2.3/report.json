@@ -1,0 +1,2634 @@
+{
+  "outcomes": [
+    {
+      "key": "chrome-320-568",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-320-568",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "scene-0",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "scene-1",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "scene-2",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "scene-3",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "automatic-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reopen-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-390-844",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-667-375",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "scene-0",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "scene-1",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "scene-2",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "scene-3",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "automatic-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reopen-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-844-390",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "scene-0",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "scene-1",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "scene-2",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "scene-3",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "automatic-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reopen-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "chrome-1440-900",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-320-568",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "scene-0",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "scene-1",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "scene-2",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "scene-3",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "automatic-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reopen-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-390-844",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-667-375",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "scene-0",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "scene-1",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "scene-2",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "scene-3",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "automatic-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reopen-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-844-390",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "garden",
+      "scope": "garden",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "scene-0",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "scene-1",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "scene-2",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "scene-3",
+      "scope": "journey rolling is-film chapter-action",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "automatic-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reopen-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "skip-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-deck",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-opened-0",
+      "scope": "j-focus lypair j-0 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-returned-0",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-opened-1",
+      "scope": "j-focus lypair j-1 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-returned-1",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-opened-2",
+      "scope": "j-focus lypair j-2 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-returned-2",
+      "scope": "j-cards",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-opened-3",
+      "scope": "j-focus lypair j-3 j-edit",
+      "issues": []
+    },
+    {
+      "key": "webkit-1440-900",
+      "stage": "reduced-returned-3",
+      "scope": "j-cards",
+      "issues": []
+    }
+  ],
+  "motions": [
+    {
+      "key": "chrome-390-844",
+      "index": 0,
+      "title": "落子",
+      "elapsed": 4879,
+      "views": "两人走到桥边，女子蹲下，指间捏着一粒小石子",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-390-844",
+      "index": 1,
+      "title": "听潮",
+      "elapsed": 3529,
+      "views": "女子在岸边拢手听潮，水面泛起细浪",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-390-844",
+      "index": 2,
+      "title": "寻根",
+      "elapsed": 7227,
+      "views": "女子打开掌中窄笺，浅水映出细根",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-390-844",
+      "index": 3,
+      "title": "结灯",
+      "elapsed": 3180,
+      "views": "两人在桥心悬灯，暖光落在水面",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-844-390",
+      "index": 0,
+      "title": "落子",
+      "elapsed": 4878,
+      "views": "两人走到桥边，女子蹲下，指间捏着一粒小石子",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-844-390",
+      "index": 1,
+      "title": "听潮",
+      "elapsed": 3528,
+      "views": "女子在岸边拢手听潮，水面泛起细浪",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-844-390",
+      "index": 2,
+      "title": "寻根",
+      "elapsed": 7227,
+      "views": "女子打开掌中窄笺，浅水映出细根",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-844-390",
+      "index": 3,
+      "title": "结灯",
+      "elapsed": 3157,
+      "views": "两人在桥心悬灯，暖光落在水面",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-1440-900",
+      "index": 0,
+      "title": "落子",
+      "elapsed": 4884,
+      "views": "两人走到桥边，女子蹲下，指间捏着一粒小石子",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-1440-900",
+      "index": 1,
+      "title": "听潮",
+      "elapsed": 3524,
+      "views": "女子在岸边拢手听潮，水面泛起细浪",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-1440-900",
+      "index": 2,
+      "title": "寻根",
+      "elapsed": 7225,
+      "views": "女子打开掌中窄笺，浅水映出细根",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "chrome-1440-900",
+      "index": 3,
+      "title": "结灯",
+      "elapsed": 3182,
+      "views": "两人在桥心悬灯，暖光落在水面",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-390-844",
+      "index": 0,
+      "title": "落子",
+      "elapsed": 4904,
+      "views": "两人走到桥边，女子蹲下，指间捏着一粒小石子",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-390-844",
+      "index": 1,
+      "title": "听潮",
+      "elapsed": 3530,
+      "views": "女子在岸边拢手听潮，水面泛起细浪",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-390-844",
+      "index": 2,
+      "title": "寻根",
+      "elapsed": 7232,
+      "views": "女子打开掌中窄笺，浅水映出细根",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-390-844",
+      "index": 3,
+      "title": "结灯",
+      "elapsed": 3219,
+      "views": "两人在桥心悬灯，暖光落在水面",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-844-390",
+      "index": 0,
+      "title": "落子",
+      "elapsed": 4913,
+      "views": "两人走到桥边，女子蹲下，指间捏着一粒小石子",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-844-390",
+      "index": 1,
+      "title": "听潮",
+      "elapsed": 3528,
+      "views": "女子在岸边拢手听潮，水面泛起细浪",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-844-390",
+      "index": 2,
+      "title": "寻根",
+      "elapsed": 7231,
+      "views": "女子打开掌中窄笺，浅水映出细根",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-844-390",
+      "index": 3,
+      "title": "结灯",
+      "elapsed": 3175,
+      "views": "两人在桥心悬灯，暖光落在水面",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-1440-900",
+      "index": 0,
+      "title": "落子",
+      "elapsed": 4962,
+      "views": "两人走到桥边，女子蹲下，指间捏着一粒小石子",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-1440-900",
+      "index": 1,
+      "title": "听潮",
+      "elapsed": 3578,
+      "views": "女子在岸边拢手听潮，水面泛起细浪",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-1440-900",
+      "index": 2,
+      "title": "寻根",
+      "elapsed": 7296,
+      "views": "女子打开掌中窄笺，浅水映出细根",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    },
+    {
+      "key": "webkit-1440-900",
+      "index": 3,
+      "title": "结灯",
+      "elapsed": 3263,
+      "views": "两人在桥心悬灯，暖光落在水面",
+      "gap": 0,
+      "sameMutation": true,
+      "contentVisible": true,
+      "contentOpacity": 1,
+      "contentDelayMs": 0
+    }
+  ],
+  "timings": [
+    {
+      "key": "chrome-320-568",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 180
+    },
+    {
+      "key": "chrome-320-568",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 71
+    },
+    {
+      "key": "chrome-320-568",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 70
+    },
+    {
+      "key": "chrome-320-568",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 54
+    },
+    {
+      "key": "chrome-390-844",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 79
+    },
+    {
+      "key": "chrome-390-844",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 58
+    },
+    {
+      "key": "chrome-390-844",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 57
+    },
+    {
+      "key": "chrome-390-844",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 56
+    },
+    {
+      "key": "chrome-667-375",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 119
+    },
+    {
+      "key": "chrome-667-375",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 55
+    },
+    {
+      "key": "chrome-667-375",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 76
+    },
+    {
+      "key": "chrome-667-375",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 57
+    },
+    {
+      "key": "chrome-844-390",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 104
+    },
+    {
+      "key": "chrome-844-390",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 60
+    },
+    {
+      "key": "chrome-844-390",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 72
+    },
+    {
+      "key": "chrome-844-390",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 66
+    },
+    {
+      "key": "chrome-1440-900",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 40
+    },
+    {
+      "key": "chrome-1440-900",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 39
+    },
+    {
+      "key": "chrome-1440-900",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 47
+    },
+    {
+      "key": "chrome-1440-900",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 34
+    },
+    {
+      "key": "webkit-320-568",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 723
+    },
+    {
+      "key": "webkit-320-568",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 97
+    },
+    {
+      "key": "webkit-320-568",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 92
+    },
+    {
+      "key": "webkit-320-568",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 924
+    },
+    {
+      "key": "webkit-390-844",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 101
+    },
+    {
+      "key": "webkit-390-844",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 110
+    },
+    {
+      "key": "webkit-390-844",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 141
+    },
+    {
+      "key": "webkit-390-844",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 94
+    },
+    {
+      "key": "webkit-667-375",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 196
+    },
+    {
+      "key": "webkit-667-375",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 138
+    },
+    {
+      "key": "webkit-667-375",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 104
+    },
+    {
+      "key": "webkit-667-375",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 92
+    },
+    {
+      "key": "webkit-844-390",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 92
+    },
+    {
+      "key": "webkit-844-390",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 119
+    },
+    {
+      "key": "webkit-844-390",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 114
+    },
+    {
+      "key": "webkit-844-390",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 110
+    },
+    {
+      "key": "webkit-1440-900",
+      "mode": "skip",
+      "index": 0,
+      "elapsed": 214
+    },
+    {
+      "key": "webkit-1440-900",
+      "mode": "skip",
+      "index": 1,
+      "elapsed": 247
+    },
+    {
+      "key": "webkit-1440-900",
+      "mode": "skip",
+      "index": 2,
+      "elapsed": 204
+    },
+    {
+      "key": "webkit-1440-900",
+      "mode": "skip",
+      "index": 3,
+      "elapsed": 219
+    }
+  ],
+  "screens": [
+    "chrome-390-844-deck.jpg",
+    "chrome-390-844-scene-0.jpg",
+    "chrome-390-844-scene-1.jpg",
+    "chrome-390-844-scene-2.jpg",
+    "chrome-390-844-scene-3.jpg",
+    "chrome-844-390-deck.jpg",
+    "chrome-844-390-scene-0.jpg",
+    "chrome-844-390-scene-1.jpg",
+    "chrome-844-390-scene-2.jpg",
+    "chrome-844-390-scene-3.jpg",
+    "chrome-1440-900-deck.jpg",
+    "chrome-1440-900-scene-0.jpg",
+    "chrome-1440-900-scene-1.jpg",
+    "chrome-1440-900-scene-2.jpg",
+    "chrome-1440-900-scene-2-drift.jpg",
+    "chrome-1440-900-scene-3.jpg",
+    "webkit-390-844-deck.jpg",
+    "webkit-390-844-scene-0.jpg",
+    "webkit-390-844-scene-1.jpg",
+    "webkit-390-844-scene-2.jpg",
+    "webkit-390-844-scene-3.jpg"
+  ],
+  "errors": [],
+  "dims": [
+    [
+      320,
+      568
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      667,
+      375
+    ],
+    [
+      844,
+      390
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
+  "voice": [
+    {
+      "key": "chrome-1440-900",
+      "route": "#solo",
+      "mock": true,
+      "engine": "SpeechRecognition",
+      "passed": true,
+      "review": {
+        "sessions": [
+          {
+            "lang": "zh-CN",
+            "continuous": true,
+            "active": false,
+            "reason": "pause"
+          },
+          {
+            "lang": "zh-CN",
+            "continuous": true,
+            "active": false,
+            "reason": "stop"
+          }
+        ],
+        "bothSegments": true,
+        "automaticInsertion": false
+      },
+      "afterCancel": [
+        {
+          "lang": "zh-CN",
+          "continuous": true,
+          "active": false,
+          "reason": "pause"
+        },
+        {
+          "lang": "zh-CN",
+          "continuous": true,
+          "active": false,
+          "reason": "stop"
+        },
+        {
+          "lang": "zh-CN",
+          "continuous": true,
+          "active": false,
+          "reason": "abort"
+        }
+      ],
+      "micRequests": 0,
+      "faults": []
+    },
+    {
+      "key": "webkit-390-844",
+      "route": "#solo",
+      "mock": true,
+      "engine": "webkitSpeechRecognition",
+      "passed": true,
+      "review": {
+        "sessions": [
+          {
+            "lang": "zh-CN",
+            "continuous": true,
+            "active": false,
+            "reason": "pause"
+          },
+          {
+            "lang": "zh-CN",
+            "continuous": true,
+            "active": false,
+            "reason": "stop"
+          }
+        ],
+        "bothSegments": true,
+        "automaticInsertion": false
+      },
+      "afterCancel": [
+        {
+          "lang": "zh-CN",
+          "continuous": true,
+          "active": false,
+          "reason": "pause"
+        },
+        {
+          "lang": "zh-CN",
+          "continuous": true,
+          "active": false,
+          "reason": "stop"
+        },
+        {
+          "lang": "zh-CN",
+          "continuous": true,
+          "active": false,
+          "reason": "abort"
+        }
+      ],
+      "micRequests": 0,
+      "faults": []
+    }
+  ]
+}
