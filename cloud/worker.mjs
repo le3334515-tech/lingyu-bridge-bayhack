@@ -22,7 +22,16 @@ function update(game,role,input,now){
  const {action,session}=input,peer=role==='a'?'b':'a'
  check(typeof session==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(session),'请重新进入共读。',400)
  const tab=game.tabs[role]
- if(action==='sync'&&(!tab||tab.id!==session||now-tab.at>=4000))game.tabs[role]={id:session,at:now}
+ const signal=input.writing!==undefined
+ check(!signal||action==='sync'&&typeof input.writing==='boolean','书写状态无效。',400)
+ if(action==='sync'){
+  check(input.text===undefined&&input.draft===undefined,'同步状态无需正文。',400)
+  if(!signal||input.round===game.round&&input.phase==='event'&&game.phase==='event'){
+   // Persist changes immediately, but keep throttling unchanged heartbeats.
+   const writing=input.writing&&!game.submitted[role]?game.round:undefined
+   if(!tab||tab.id!==session||tab.writing!==writing||now-tab.at>=4000)game.tabs[role]={id:session,at:now,writing}
+  }
+ }
  if(action==='leave'&&tab?.id===session)delete game.tabs[role]
  const online=empty()
  for(const who of ['a','b'])online[who]=now-game.tabs[who]?.at<lapse
@@ -43,15 +52,20 @@ function update(game,role,input,now){
    }
   }
   tab.at=now
+  delete tab.writing
   submitted[role]=true
   if(submitted.a&&submitted.b){
    if(action==='again')Object.assign(game,fresh(),{tabs:game.tabs,phase:'event'})
    else{game.phase=next[phase];game.submitted=empty()}
   }
  }
+ const writing=empty()
+ if(game.phase==='event')for(const who of ['a','b']){
+  writing[who]=online[who]&&!game.submitted[who]&&game.tabs[who].writing===game.round
+ }
  const mine=game.answers[role],revealed={}
  for(const key of Object.keys(mine))if(game.answers[peer][key])revealed[key]=game.answers[peer][key]
- return {phase:game.phase,round:game.round,submitted:game.submitted,online,mine,peer:revealed}
+ return {phase:game.phase,round:game.round,submitted:game.submitted,online,writing,mine,peer:revealed}
 }
 async function run(db,input){
  const now=Date.now(),action=input?.action

@@ -6,7 +6,7 @@
 
 **现在的联机流程**　手机打开[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)，无需登录或开电脑。页面自动显示二维码和 10 位同行码。对方扫码，或打开同一入口输入你的码并点「加入」。两人都在线就自动开始。同行码 10 分钟内有效，只能用一次。
 
-[公网共读](./src/PublicDuo.tsx)里，两人依次写经过、互读、写原因、互留一句话。双方点「去游园」后沿用同一房间，试试「一起玩」。各选一张牌，再猜对方的选择，双方确认后揭晓。可对照[两端操作](./tests/public-garden.test.mjs)、[游园服务](./cloud/garden.mjs)与[原有规则](./api/room.mjs)查看实现。自建账号版使用[独立服务](./api/duo.mjs)。验证范围见[本版记录](./evidence/v1.5.0/README.md)。
+[公网共读](./src/PublicDuo.tsx)里，两人依次写经过、互读、写原因、互留一句话。双方点「去游园」后沿用同一房间，试试「一起玩」。各选一张牌，再猜对方的选择，双方确认后揭晓。可对照[两端操作](./tests/public-garden.test.mjs)、[游园服务](./cloud/garden.mjs)与[原有规则](./api/room.mjs)查看实现。自建账号版使用[独立服务](./api/duo.mjs)。验证范围见[本版记录](./evidence/v1.5.1/README.md)。
 
 ## 原型留存 · 0.5.0
 

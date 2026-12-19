@@ -21,9 +21,16 @@ async function phase(s,key){
 const status=(s,text)=>s.until(()=>s.q('.duo-status')?.textContent.includes(text),text)
 function pair(s,own,other){
  assert.deepEqual(s.all('.duo-pair article p').map(p=>p.textContent),[own,other])
- assert.match(s.q('.duo-pair article small').textContent,/· 我/)
+ assert.match(s.q('.duo-pair article small,.duo-pair .mine .card-owner').textContent,/· 我/)
+}
+async function openEvent(s){
+ assert.equal(s.q('.duo textarea'),null)
+ assert.equal(s.btn('写好了'),undefined)
+ await s.tap(s.q('.duo-card.mine .card-open'))
+ await s.until(()=>s.q('.duo-editor textarea'),'展开我的落子牌')
 }
 async function write(s,words,button='写好了'){
+ if(s.q('.duo[data-phase=event]'))await openEvent(s)
  assert.equal(s.q('.duo textarea').maxLength,500)
  assert.ok(s.btn(button).disabled)
  await s.set(words)
@@ -121,6 +128,8 @@ test('自建账号首次结伴自动开场，四幕依次等待与揭晓，两�
  A.signal()
  await phase(A,'event')
  for(const s of [A,B]){
+  assert.equal(s.q('.duo-card.peer').dataset.face,'back')
+  await openEvent(s)
   assert.equal(s.q('.duo textarea').value,'')
   assert.doesNotMatch(s.body(),/下次约在亭子里|我带上那本书/)
  }
@@ -135,6 +144,7 @@ test('只有共读页算到场，断网、切后台和退出都会暂停，回�
  await Promise.all([phase(A,'event'),phase(B,'event')])
  await write(A,'我带了两杯茶。')
  await A.until(()=>A.q('.duo-written'),'已提交')
+ await openEvent(B)
  await B.set('我买了桃花糕。')
  B.offline(true)
  B.signal()

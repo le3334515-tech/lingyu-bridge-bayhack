@@ -8,8 +8,8 @@ export type Chapter={
 type Environment={publicVisit:boolean;online:boolean;member:boolean;paired:boolean;voice:boolean;model:boolean;external:boolean}
 
 const duoSteps:Chapter['steps']=[
- ['落子','各自写下当时发生的事。'],
- ['听潮','读完对方的牌，两人都点「下一步」。'],
+ ['落子','点开左牌，写下发生的事。右牌显示对方进度。'],
+ ['听潮','右牌翻开后互读。两人都点「下一步」。'],
  ['寻根','各自写下当时为什么会这样做。'],
  ['结灯','读完彼此的原因，给对方留一句话或约定。']
 ]

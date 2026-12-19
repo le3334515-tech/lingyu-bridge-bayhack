@@ -1,6 +1,11 @@
-# 灵语桥 · v1.5.0
+# 灵语桥 · v1.5.1
 
 项目采用 [MIT License](./LICENSE)。外部材料、修改说明及获取方式见[材料清单](./MATERIALS.md)。原有记录的保存方式见[技术说明](./ARCHITECTURE.md)。[开发溯源](./HISTORY.md)列出不同阶段可复核的证据。
+
+## v1.5.1 · 落子与听潮 · 2026-12-19
+
+- 两人都在左牌上写经过，右牌背面显示对方进度。点开与收起只同步书写状态，未提交的文字保留在当前页面。
+- 双方完成落子，听潮时右牌翻开。两张牌都可以展开阅读全文。两幕的印章移至插画左下角，保留原有动画、语音输入和减少动态设置。
 
 ## v1.5.0 · 公网联机游园 · 2026-12-19
 
@@ -26,6 +31,6 @@
 
 ## 核验
 
-使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm run build:worker`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。详见[本版验证记录](./evidence/v1.5.0/README.md)、[v1.4.0 验证记录](./evidence/v1.4.0/README.md)和[v1.2.3 浏览器画面](./evidence/v1.2.3/README.md)。
+使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm run build:worker`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。详见[本版验证记录](./evidence/v1.5.1/README.md)、[v1.4.0 验证记录](./evidence/v1.4.0/README.md)和[v1.2.3 浏览器画面](./evidence/v1.2.3/README.md)。
 
-在带历史和标签的完整克隆中，用 `git rev-parse "v1.5.0^{commit}"` 核对提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。
+在带历史和标签的完整克隆中，用 `git rev-parse "v1.5.1^{commit}"` 核对提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。

@@ -1,6 +1,70 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {base,service,scanInvitation,phase,enterText} from './public-service.mjs'
+
+test('落子各自左牌正面、右牌背面，收起保留草稿且只同步状态，听潮翻开右牌并能逐张展开读完',async t=>{
+ const visit=service(t)
+ const a=await visit()
+ await a.until(()=>a.q('.duo-invite img'),'专属邀请二维码')
+ const b=await visit(await scanInvitation(a))
+ const sides=[a,b]
+ await Promise.all(sides.map(s=>phase(s,'event')))
+ const own=s=>s.q('.duo-card.mine .card-open')
+ const partner=s=>s.q('.duo-card.peer')
+ const faces=s=>s.all('.duo-hand article.duo-card').map(el=>el.dataset.face)
+ for(const s of sides){
+  assert.deepEqual(faces(s),['front','back'])
+  assert.ok(own(s))
+  assert.equal(partner(s).querySelector('.card-open:enabled'),null)
+  assert.equal(s.q('.duo textarea,.duo-written,.duo-editor'),null)
+  assert.doesNotMatch(partner(s).textContent,/书写中|已完成/)
+ }
+ const first='那天桥上有风。\n'+'我记得从西岸过来，沿石阶上桥。'.repeat(23)+'岸边有一丛紫藤。'
+ const second='我在东岸等到天黑了。'
+ await a.tap(own(a))
+ assert.equal(a.w.document.activeElement,a.q('.duo-editor textarea'))
+ await a.set(first,'.duo-editor textarea')
+ // Rely on the ordinary two-device heartbeats rather than forcing a refresh.
+ await b.until(()=>partner(b)?.textContent.includes('书写中'),'右牌显示对方正在写',8500)
+ assert.equal(partner(b).dataset.face,'back')
+ assert.doesNotMatch(b.body(),/桥上有风|岸边有一丛紫藤/)
+ assert.ok(a.syncs.some(sync=>sync.phase==='event'&&sync.writing===true))
+ await a.tap(a.q('.card-fold'))
+ assert.equal(a.q('.duo textarea'),null)
+ assert.equal(a.w.document.activeElement,own(a))
+ await b.until(()=>!partner(b).textContent.includes('书写中'),'对方收牌后不再显示书写中',8500)
+ assert.ok(!a.calls.includes('submit'))
+ assert.doesNotMatch(JSON.stringify(a.syncs),/桥上有风|岸边有一丛紫藤/)
+ assert.doesNotMatch(b.body(),/桥上有风|岸边有一丛紫藤/)
+ await a.tap(own(a))
+ assert.equal(a.q('.duo-editor textarea').value,first)
+ a.w.dispatchEvent(new a.w.KeyboardEvent('keydown',{key:'Escape'}))
+ await a.until(()=>!a.q('.duo-editor'),'Esc 只收起我的牌')
+ assert.ok(a.q('.duo[data-phase=event]'))
+ await a.tap(own(a))
+ assert.equal(a.q('.duo-editor textarea').value,first)
+ await a.tap('写好了')
+ await b.until(()=>partner(b)?.textContent.includes('已完成'),'右牌只显示对方已完成',8500)
+ assert.deepEqual(faces(b),['front','back'])
+ assert.doesNotMatch(b.body(),/桥上有风|岸边有一丛紫藤/)
+ await enterText(b,second)
+ await Promise.all(sides.map(s=>phase(s,'tide')))
+ for(const [s,mine,theirs] of [[a,first,second],[b,second,first]]){
+  assert.deepEqual(faces(s),['front','front'])
+  assert.equal(s.q('.card-turn.reveal'),null,'减少动态效果时直接显示正面')
+  assert.deepEqual(s.all('.duo-hand article p').map(p=>p.textContent),[mine,theirs])
+  for(const [who,words] of [['mine',mine],['peer',theirs]]){
+   await s.tap(s.q('.duo-card.'+who+' .card-open'))
+   assert.equal(s.q('.duo-editor .card-full').textContent,words)
+   assert.equal(s.q('.duo textarea'),null)
+   await s.tap(s.q('.card-fold'))
+   assert.deepEqual(faces(s),['front','front'])
+   assert.equal(s.w.document.activeElement,s.q('.duo-card.'+who+' .card-open'))
+  }
+  assert.ok(s.btn('下一步'))
+ }
+})
+
 test('公网双人灵语扫码直接加入，同行码只用一次，四幕互看与游园奖励可用',async t=>{
  const visit=service(t)
  const a=await visit('home')

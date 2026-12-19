@@ -1,10 +1,10 @@
 # 灵语桥
 
-BayHack 参赛开源版　·　[v1.5.0](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.5.1](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **一座两个人之间不用猜的桥**
 
-[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/#guide)　·　[本版验证记录](./evidence/v1.5.0/README.md)
+[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/#guide)　·　[本版验证记录](./evidence/v1.5.1/README.md)
 
 > 周五的晚饭改到了周日。我回了句「都行」，其实挺期待今晚见你。
 
@@ -18,8 +18,8 @@ BayHack 参赛开源版　·　[v1.5.0](./VERSION.md)　·　[五步看开发过
 
 | 画牌 | 各自要做的事 | 什么时候能互看 |
 | --- | --- | --- |
-| 落子 | 写下记忆里的经过，点「写好了」。 | 两人提交后，听潮时互看经过。 |
-| 听潮 | 读完两张牌，点「下一步」。 | 两人都读完才进入寻根。 |
+| 落子 | 点开左牌写下经过，点「写好了」。收起卡牌可以稍后接着写。 | 右牌显示对方的书写状态，双方提交前看不到对方的正文。 |
+| 听潮 | 右牌翻到正面，点任意一张可展开全文。读完点「下一步」。 | 两人都读完才进入寻根。 |
 | 寻根 | 写下当时为什么这样做，点「写好了」。 | 两人提交后，结灯时互看原因。 |
 | 结灯 | 读完彼此的原因，留一句话或约定，点「点亮桥灯」。 | 双方都点灯后互看留言。 |
 

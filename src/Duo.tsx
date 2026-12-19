@@ -8,13 +8,14 @@ import {media} from './media'
 import {names as localNames,other,uid,type Props,type Role} from './shared'
 import Voice from './Voice'
 import './duo.css'
+import {ReadingCards} from './ReadingCards'
 
 const names=publicVisit?{a:'小满',b:'云舟'}:localNames
 type Answer='event'|'root'|'light'
 type Phase=Answer|'tide'|'waiting'|'done'
 type Round={
  round:string; phase:Phase
- online:Record<Role,boolean>; submitted:Record<Role,boolean>
+ online:Record<Role,boolean>; submitted:Record<Role,boolean>; writing?:Record<Role,boolean>
  mine:Partial<Record<Answer,string>>; peer:Partial<Record<Answer,string>>
 }
 const steps={event:0,tide:1,root:2,light:3,done:3}
@@ -31,9 +32,11 @@ export function useRound(room:string,token?:string){
  const [sending,setSending]=useState(false)
  const [expired,expire]=useState(false)
  const send=useRef<(snapshot:Round,text?:string)=>void>(()=>{})
+ const signal=useRef<(round:string,writing:boolean)=>void>(()=>{})
  useEffect(()=>{
   if(!room||expired)return
   let session=uid(),timer=0,active=true,busy=false
+  let editor:{round:string;phase:'event';writing:boolean}|undefined
   let pending:AbortController|undefined
   async function request(snapshot?:Round,text?:string){
    if(!active||document.hidden||busy)return
@@ -44,9 +47,12 @@ export function useRound(room:string,token?:string){
    const action=!snapshot?'sync':snapshot.phase==='done'?'again':'submit'
    if(snapshot){busy=true;setSending(true)}
    try{
-    const body={room,session,action,round:snapshot?.round,phase:snapshot?.phase,text}
+    const body={room,session,action,...(snapshot?{round:snapshot.round,phase:snapshot.phase,text}:editor)}
     const result=token?await publicCall<Round>({...body,token},ctrl.signal):await api<Round>('duo',body,ctrl.signal)
-    if(!ctrl.signal.aborted){setState(result);report('')}
+    if(!ctrl.signal.aborted){
+     if(result.phase!=='event'||editor?.round!==result.round||snapshot)editor=undefined
+     setState(result);report('')
+    }
    }catch(err){
     if(!ctrl.signal.aborted){
      report((err as Error).message)
@@ -80,6 +86,11 @@ export function useRound(room:string,token?:string){
    void request()
   }
   send.current=request
+  // Send only a flag when the card opens or closes. The next heartbeat renews it.
+  signal.current=(round,writing)=>{
+   editor={round,phase:'event',writing}
+   void request()
+  }
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('pagehide',leave)
   window.addEventListener('pageshow',resume)
@@ -93,7 +104,7 @@ export function useRound(room:string,token?:string){
    leave()
   }
  },[room,token,expired])
- return {state,error,sending,expired,send:(snapshot:Round,text?:string)=>send.current(snapshot,text)}
+ return {state,error,sending,expired,signal:signal.current,send:(snapshot:Round,text?:string)=>send.current(snapshot,text)}
 }
 
 function TwoCards({state,role,field}:{state:Round;role:Role;field:Answer}){
@@ -106,7 +117,7 @@ function TwoCards({state,role,field}:{state:Round;role:Role;field:Answer}){
 }
 
 type Live=ReturnType<typeof useRound>
-export function Chapter({state,role,go,send,sending,error,newRoom}:{state:Round;newRoom?:()=>void}&Pick<Props,'role'|'go'>&Omit<Live,'state'>){
+export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state:Round;newRoom?:()=>void}&Pick<Props,'role'|'go'>&Omit<Live,'state'>){
  const [text,write]=useState('')
  const {phase,online,submitted}=state
  const done=phase==='done',index=phase==='waiting'?0:steps[phase]
@@ -114,6 +125,16 @@ export function Chapter({state,role,go,send,sending,error,newRoom}:{state:Round;
  const focus=useRef<HTMLDivElement>(null)
  const peer=other(role),both=online.a&&online.b&&!error
  const sent=submitted[role]
+ const cards=phase==='event'||phase==='tide'
+ const [open,expand]=useState<Role|'draft'>()
+ const editing=open==='draft'&&!sent
+ const opened=open==='draft'?(editing?role:undefined):open
+ const previous=useRef<Role>(undefined)
+ function showCard(who?:Role){
+  if(sending)return
+  expand(phase==='event'&&!sent&&who===role?'draft':who)
+  if(phase==='event'&&!sent)signal(state.round,who===role)
+ }
  const input=phase==='event'||phase==='root'||phase==='light'?phase:null
  const prompt=input&&prompts[input]
  const status=error||(!both?'等'+names[peer]+'回到共读页，进度会保留。':
@@ -121,36 +142,55 @@ export function Chapter({state,role,go,send,sending,error,newRoom}:{state:Round;
   submitted[peer]?names[peer]+(done?'想再读一次。':phase==='tide'?'已读完。':'已写好。'):'')
  const leave=()=>go('home')
  useLayoutEffect(()=>{if(!playing)focus.current?.focus({preventScroll:true})},[playing])
+ useLayoutEffect(()=>{
+  const el=focus.current
+  if(!el||!cards)return
+  if(opened||previous.current){
+   const target=opened?(editing?'.duo-editor textarea':'.card-fold'):
+    (previous.current===role?'.mine .card-open':'.peer .card-open')
+   const inside=el.querySelector('.j-inside')
+   if(inside)inside.scrollTop=0
+   el.querySelector<HTMLElement>(target)?.focus({preventScroll:true})
+  }
+  previous.current=opened
+ },[opened,editing,role,cards])
  useEffect(()=>{
   if(playing)return
-  const back=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('.speech.expanded'))leave()}
+  const back=(e:KeyboardEvent)=>{
+   if(e.key!=='Escape'||e.isComposing||document.querySelector('.speech.expanded'))return
+   if(opened)showCard()
+   else leave()
+  }
   window.addEventListener('keydown',back)
   return ()=>window.removeEventListener('keydown',back)
- },[playing,go])
+ },[playing,go,opened,sending,signal,sent])
  if(playing)return <Stage first={index} complete={()=>play(false)} leave={leave}/>
  const chapter=chapters[index]
+ const seal=<span className="j-seal" aria-hidden="true">{'壹贰叁肆'[index]}</span>
+ const peerStatus=error?'连接中':!online[peer]?'暂时离开':submitted[peer]?'已完成':state.writing?.[peer]?'书写中':'待书写'
  return <main className="journey duo" aria-label="桃花共读" data-phase={phase}>
   <div className="j-shade">
    <div className={'j-focus lypair j-edit j-'+index} ref={focus} tabIndex={-1} role="group" aria-labelledby="duo-title">
     <div className="j-front">
-     <LeafPainting name={chapter.name} onReplay={done?undefined:()=>play(true)}/>
+     <LeafPainting name={chapter.name} onReplay={done?undefined:()=>{if(opened)showCard();play(true)}}/>
      <div className="j-heading">
-      <div className="j-name"><h1 id="duo-title">{chapter.name}</h1><span className="j-seal" aria-hidden="true">{'壹贰叁肆'[index]}</span></div>
-      <p>{done?'桥灯已亮':chapter.sub}</p>
+      <div className="j-name"><h1 id="duo-title">{chapter.name}</h1>{!cards&&seal}</div>
+      {!cards&&<p>{done?'桥灯已亮':chapter.sub}</p>}
      </div>
+     {cards&&seal}
     </div>
     <div className="duo-tools"><SoundButton/><button onClick={leave} aria-label="退出共读"><X size={19}/></button></div>
     <div className="j-inside">
      <div className="duo-progress" role="group" aria-label="共读进度">{chapters.map((c,i)=>
       <span key={c.name} aria-current={i===index?'step':undefined}>{c.name}</span>)}</div>
-     <div className="one-thought">
+     <div className={'one-thought'+(cards?' card-stage':'')+(editing?' card-writing':'')}>
       {done?<><h2>留给彼此的话</h2>
        <TwoCards state={state} role={role} field="light"/>
        <div className="duo-reward"><strong>共读奖励 · 游园</strong><span>围炉、归舟、赠玉、重逢，还有一起玩和桥边抽题。</span></div>
-      </>:phase==='tide'?<>
-       <h2>同一件事，两个人的记忆</h2>
-       <TwoCards state={state} role={role} field="event"/>
-      </>:input&&prompt&&<>
+      </>:cards?<ReadingCards role={role} names={names} tide={phase==='tide'} sent={sent} sending={sending}
+        mine={state.mine.event??text} theirs={phase==='tide'?state.peer.event:undefined} peerStatus={peerStatus}
+        opened={opened} showCard={showCard} write={write} prompt={prompts.event} animate={!quiet()&&!sent}/>
+      :input&&prompt&&<>
        {phase==='light'&&<><h2>当时，我们各自在意什么</h2><TwoCards state={state} role={role} field="root"/></>}
        <h2>{prompt[0]}</h2>
        {sent?<p className="duo-written">{state.mine[input]}</p>:<>
@@ -162,11 +202,11 @@ export function Chapter({state,role,go,send,sending,error,newRoom}:{state:Round;
         <small id="duo-note">{prompt[2]}</small>
        </>}
       </>}
-      {(!done||sent||submitted[peer])&&<div className="duo-status" role="status">{status}</div>}
+      {(!done||sent||submitted[peer])&&<div className="duo-status" hidden={phase==='event'&&both&&!sent} role="status">{status}</div>}
       <div className="actions">
        {done?<><button className="btn primary" onClick={()=>go('visits','reward')}>去游园<ChevronRight size={18}/></button>
         {both&&!sent&&<button className="btn" disabled={sending} onClick={()=>send(state)}>再读一次</button>}</>:
-        !sent&&<button className="btn primary" disabled={!both||sending||!!input&&!text.trim()} onClick={()=>send(state,input?text.trim():undefined)}>
+        !sent&&(phase!=='event'||editing)&&<button className="btn primary" disabled={!both||sending||!!input&&!text.trim()} onClick={()=>send(state,input?text.trim():undefined)}>
          {sending?'正在同步…':prompt?prompt[3]:'下一步'}<ChevronRight size={18}/>
         </button>}
        {newRoom&&(done||!both)&&<button className="btn ghost" disabled={sending} onClick={newRoom}>另开共读</button>}

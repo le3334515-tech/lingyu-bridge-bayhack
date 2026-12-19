@@ -31,9 +31,19 @@ test('两人到齐自动开场，四幕按顺序播放动画，展示牌面前�
   tick(25)
   assert.equal(s.q('.duo').dataset.phase,phase)
   assert.equal(s.q('.duo-progress [aria-current]').textContent,name)
+  if(phase==='event'||phase==='tide'){
+   assert.equal(s.q('.duo textarea,.j-heading p,.j-heading .j-seal'),null)
+   assert.equal(s.q('.j-front > .j-seal').textContent,phase==='event'?'壹':'贰')
+   assert.equal(s.q('.duo-card.peer').dataset.face,phase==='event'?'back':'front')
+   if(phase==='tide'){
+    assert.ok(s.q('.duo-card.peer .card-turn.reveal .card-before[aria-hidden=true]'))
+    assert.deepEqual(s.all('.duo-hand article p').map(p=>p.textContent),['我写下落子','对方写下落子'])
+   }
+  }
   await peer('submit',{round,phase,text:phase==='tide'?undefined:'对方写下'+name})
+  if(phase==='event')await s.tap(s.q('.duo-card.mine .card-open'))
   if(phase!=='tide')await s.set('我写下'+name)
-  await s.tap(s.q('.duo .actions .primary'))
+  await s.tap(phase==='tide'?'下一步':phase==='light'?'点亮桥灯':'写好了')
  }
  await s.until(()=>s.q('.duo[data-phase=done]'),'共同留言')
  assert.deepEqual(s.all('.duo-pair p').map(node=>node.textContent),['我写下结灯','对方写下结灯'])

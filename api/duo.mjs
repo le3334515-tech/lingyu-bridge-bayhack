@@ -9,6 +9,7 @@ const request=z.object({
  session:z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/),
  round:z.string().min(1).max(64).optional(),
  phase:z.enum(['waiting','event','tide','root','light','done']).optional(),
+ writing:z.boolean().optional(),
  text:z.string().trim().max(500).optional()
 }).strict()
 const timeout=10000
@@ -25,11 +26,16 @@ function presence(game,now){
 }
 function view(game,role,online){
  const {round,phase,submitted,answers}=game
+ const writing=empty()
+ // A second tab may be reading while the first one has an open editor.
+ if(phase==='event')for(const tab of game.tabs.values()){
+  if(tab.writing===round&&!submitted[tab.role])writing[tab.role]=true
+ }
  const mine=answers[role],other=answers[role==='a'?'b':'a']
  // A field is public only after both sides have sealed it.
  const peer={}
  for(const key of Object.keys(mine))if(other[key])peer[key]=other[key]
- return {round,phase,online,submitted:{...submitted},mine:{...mine},peer}
+ return {round,phase,online,writing,submitted:{...submitted},mine:{...mine},peer}
 }
 function submit(game,role,input){
  const {phase,submitted,answers}=game
@@ -64,6 +70,7 @@ export function createDuos(){
   insist(room&&role&&room===raw.room,'请先确认你们仍在同一个园子。')
   const input=request.parse(raw)
   const {action,session}=input
+  insist(action==='sync'?input.text===undefined:input.writing===undefined,'同步状态无需正文。',400)
   const key=login+':'+session
   const now=Date.now()
   let game=rooms.get(room)
@@ -78,8 +85,10 @@ export function createDuos(){
    return view(game,role,presence(game,now))
   }
   if(action==='sync'){
+   if(input.writing!==undefined&&(input.round!==game.round||input.phase!=='event'||game.phase!=='event'))return view(game,role,online)
    insist(game.tabs.has(key)||game.tabs.size<64,'请关闭多余的共读页面。',429)
-   game.tabs.set(key,{role,uid,login,seen:now})
+   const writing=input.writing&&!game.submitted[role]?game.round:undefined
+   game.tabs.set(key,{role,uid,login,seen:now,writing})
    online[role]=true
    if(game.phase==='waiting'&&online.a&&online.b)game.phase='event'
   }else{

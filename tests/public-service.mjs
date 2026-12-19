@@ -25,12 +25,13 @@ export function service(t){
   }
  }
  return async(route='duo',storage)=>{
-  const calls=[],garden=[],seats=[]
+  const calls=[],garden=[],seats=[],syncs=[]
   const s=await screen(t,{base,async send(url,init){
    const req=new Request(url,init)
    req.headers.set('Origin',new URL(base).origin)
-   const {action,room}=JSON.parse(init.body)
+   const {action,room,token,session,...detail}=JSON.parse(init.body)
    calls.push(action)
+   if(action==='sync')syncs.push(detail)
    const res=await worker.fetch(req,{DB})
    assert.equal(res.headers.get('Access-Control-Allow-Origin'),new URL(base).origin)
    // Keep the server projection so a hidden field cannot pass a DOM-only check.
@@ -46,11 +47,12 @@ export function service(t){
    canvasForTests(w)
    for(const [key,value] of Object.entries(storage??{}))w.sessionStorage.setItem(key,value)
   }})
-  return {...s,calls,garden,seats}
+  return {...s,calls,garden,seats,syncs}
  }
 }
 export const phase=(s,name)=>s.until(()=>s.q('.duo[data-phase="'+name+'"]'),name)
 export async function enterText(s,value,label='写好了'){
+ if(s.q('.duo[data-phase=event]')&&!s.q('.duo-editor textarea'))await s.tap(s.q('.duo-card.mine .card-open'))
  await s.set(value,'.duo textarea')
  await s.tap(label)
 }
