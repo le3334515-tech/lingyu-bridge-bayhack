@@ -35,7 +35,7 @@
 
 联机顺序为 `waiting → event → tide → root → light → done`。听潮才互看经过，结灯才互看原因，结束页才互看留言。四幕复用 [Stage](./src/Journey.tsx)，结束后「去游园」打开 [Visits](./src/Visits.tsx) 的 `#visits/reward`。
 
-自建账号共读的四幕文字只存于服务进程内存，开启新轮次、解除结伴或重启服务会清空。测试见[服务端规则](./tests/duo-server.test.mjs)、[两个客户端](./tests/duo-ui.test.mjs)和[动画时序](./tests/duo-animation.test.mjs)。
+自建服务在进程内存中维护四幕记录，开启新轮次、解除结伴或重启服务会清空。用户主动保存到自卷的副本独立存放在个人浏览器中。测试见[服务端规则](./tests/duo-server.test.mjs)、[两个客户端](./tests/duo-ui.test.mjs)和[动画时序](./tests/duo-animation.test.mjs)。
 
 ### 同机交接与手记邀请
 
@@ -43,9 +43,23 @@
 
 手记邀请、桥边抽题和收藏走独立的记录流程。[connected.ts](./src/connected.ts) 同步账号数据，[room.mjs](./api/room.mjs) 根据登录身份、房间成员和操作状态处理确认、揭晓、撤回、收藏和共创。测试见 [server.test.mjs](./tests/server.test.mjs) 和 [paired-ui.test.mjs](./tests/paired-ui.test.mjs)。自建服务的持久数据目录为 `.private/`，请勿随源码发布或将它作为公共静态站点根目录。
 
+### 自卷画像与本机共读记录
+
+[自卷](./src/Self.tsx)按当前身份整理来源。「单人灵语」取已保存的[观心手记](./src/self-book.ts)，排除草稿和演示样例。「双人灵语」取本人主动保存的联机共读记录，以及双方已确认的共读和同题旧页中本人未撤回的文字。「全部」合看两类来源。
+
+[portrait.ts](./src/portrait.ts) 的 `historyItems` 先筛选可用字段。例如，同题旧页仅取本人写的原因，跳过预设选项。随后 `portrait` 按心理学、社会学、MBTI 或荣格八维的词句规则匹配线索。同一条记录中的同一类线索只计一次。用户可展开依据，核对来自哪一条记录、哪一段原话。
+
+联机结灯完成后，用户点「存入我的自卷」，[共读页面](./src/Duo.tsx)从本轮的 `mine` 取出 `event`、`root` 和 `light`。[本机存储](./src/duoHistory.ts)只写入这三段文字、轮次编号和保存时间。同一轮保存一次。公网版按本机角色区分，自建登录版按账号区分，每轮各用一条浏览器 `localStorage` 记录。
+
+移除本机记录只删除对应副本，房间中的原始提交和对方的副本不受影响。清除网站数据也会清除本机副本。浏览器按当前来源和本地规则生成画像，无需调用模型。结果只供回顾，不提供人格测评或心理诊断。
+
 ### 模型边界
 
-[语音入口](./src/Voice.tsx) 处理授权、听写、取消与校对。浏览器在自然停顿后重启识别并保留同一次听写的上文。用户手动停止后，主机版通过[分段转写](./src/voiceAudio.ts)按顺序发送短波形，最后再一起校对。主机语音识别与文本推理分别从 [speech.mjs](./api/speech.mjs) 和 [mind.mjs](./api/mind.mjs) 进入。可选模型的获取与逐文件校验由 [models.mjs](./scripts/models.mjs) 执行。无模型可用时保留打字和示例。自卷的可选联网请求由 [perspective.mjs](./api/perspective.mjs) 执行，必须带上本次授权和当前服务域名。连接设置见 [README](./README.md)。
+自卷的短语规则用于检索和回看原文，线索条数只表示该种说法出现过的记录数量。[方法与资料](./evidence/v1.5.3/README.md)列出四个视角的研究背景与局限。
+
+[语音入口](./src/Voice.tsx) 处理授权、听写、取消与校对。浏览器在自然停顿后重启识别并保留同一次听写的上文。用户手动停止后，主机版通过[分段转写](./src/voiceAudio.ts)按顺序发送短波形，最后再一起校对。主机语音识别与文本推理分别从 [speech.mjs](./api/speech.mjs) 和 [mind.mjs](./api/mind.mjs) 进入。可选模型的获取与逐文件校验由 [models.mjs](./scripts/models.mjs) 执行。无模型可用时保留打字和示例。
+
+原有的手记联网视角分析保留单独的授权流程。本人选择原文并逐次预览确认后，[perspective.mjs](./api/perspective.mjs) 才可执行请求。请求必须带上本次授权和当前服务域名。查看自卷画像不会触发此请求。连接设置见 [README](./README.md)。
 
 ### 新增交互
 

@@ -32,7 +32,7 @@ export function chapters({publicVisit,online,member,paired,voice,model,external}
  return [
   {key:'start',title:'初次入园',art:'garden',headline:'第一次用灵语桥',
    summary:start,
-   steps:duoSteps,aside:reward,
+   steps:duoSteps,aside:reward+' 想留底，点「存入我的自卷」。',
    faq:[
     ['两台手机怎么开始？',joinHelp],
     ['只有一部手机怎么办？',practice]
@@ -103,15 +103,15 @@ export function chapters({publicVisit,online,member,paired,voice,model,external}
    ],aside:'一方撤回收藏同意，桥灯就会收起。',
    faq:[['联机结灯后去哪里？','互看留言后点「去游园」。联机结灯不会自动加入桥灯收藏。'],['手机上怎么存图？','若不能直接下载，可长按预览图保存。']],
    action:['去看桥灯','lights'],tags:'图片 纪念 下载 点灯 结灯 小桌 照片 导出 分享 回看 保存'},
-  {key:'profile',title:'自卷与手记',art:'study',headline:'回看自己的手记',
+  {key:'profile',title:'自卷与手记',art:'study',headline:'回看自己的表达',
    summary:'打开「单人灵语」，选「自卷」。',
    steps:[
-    ['找手记','点「私人手记」，打开想看的那一页。'],
-    ['核对记录','查看相似的选择，也看看自己做过的不同选择。'],
-    ['记入自卷','点「修改或确认」，改好后点「确认记入自卷」。']
-   ],aside:'在自卷里可关闭历史引用。',
-   faq:[['为什么有没写过的内容？','演示角色带有标明「示例」的记录。'],['可以删除吗？','打开手记详情，点「删除这页」。']],
-   action:['查看自卷','profile'],tags:'单人灵语 画像 观察 历史 记录 反例 私藏 手记 日记 删除'},
+    ['留记录','私存观心手记，或在结灯后点「存入我的自卷」。'],
+    ['选范围','选全部、单人灵语或双人灵语。'],
+    ['看原话','切换四个视角，点开线索核对依据。']
+   ],aside:'只分析本人记录。新存的双人记录只留在这台设备。',
+   faq:[['能关闭历史引用吗？','在自卷关闭「观心可引用历史」。'],['可以删除吗？','打开手记点「删除这页」，或在「管理双人记录」移除共读。']],
+   action:['查看自卷','profile'],tags:'单人灵语 双人灵语 画像 观察 历史 记录 反例 私藏 手记 日记 删除 心理学 社会学 MBTI 荣格八维'},
   {key:'memory',title:'传笺与拾景',art:'table',headline:'写信或留照片',
    summary:'在「游园」选「西窗传笺」或「同游拾景」。',
    steps:[
