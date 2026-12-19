@@ -1,0 +1,31 @@
+Public Pages, Chrome, isolated mobile contexts, reduced motion
+PASS home, single and visits share the brand and four controls with no extra navigation or dock
+PASS host waits alone and renders an invitation
+PASS rendered QR 376x378 decodes to the public invitation and matches the displayed code
+PASS both devices show personal and hidden partner cards automatically after B opens the decoded URL
+PASS third device rejected with HTTP 410 and a consumed invitation notice
+PASS opening and folding changes peer writing status and keeps the draft private
+PASS event stays hidden until both submit, then both see the correct own and peer cards in tide
+PASS both readers must confirm before reflection starts
+PASS root stays hidden until both submit, then both see the correct own and peer cards in light
+PASS light stays hidden until both submit, then both see the correct own and peer cards in done
+PASS A explicitly saves their own event, reason and message, B has no automatic save
+PASS both devices open the garden with four places and two activities
+PASS paired garden keeps both identities online and has no local handoff controls
+PASS one tap opens 一起玩 on both devices
+PASS both players confirm their choices and guesses before matching results appear on both devices
+PASS a single replay tap opens a fresh second question on both devices
+PASS one tap opens 围炉 on both devices
+PASS hearth notes stay hidden until both confirm and then match on both devices
+PASS one tap opens 桥边抽题 on both devices
+PASS both devices see the daily question and only reveal the two answers after flipping
+PASS A polls the shared inbox from home with a clean badge after earlier garden replies
+PASS the paired host receives a bell badge on home only after B sends the letter
+PASS the unread row contains only a notification and marking all read clears the badge
+PASS only an explicit unseal displays the letter, and returning to the bell creates no unread items
+PASS the saved reading remains in A’s personal profile with no peer text
+PASS public pairing, four reading stages, garden, replay, tea, daily question, inbox and private records
+A HTTP 200 responses 37
+B HTTP 200 responses 35
+C HTTP 410 responses 1
+Page errors 0

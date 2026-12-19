@@ -27,3 +27,9 @@
 新手指南说明如何保存、筛选和核对原话。方法页列出各视角的参考资料和适用范围。完整记录包含每个可单独验证的改动及其测试结果。
 
 云端 Chrome 和 WebKit 共 10 种浏览器与窗口组合均能切换四个视角、展开依据和管理双人记录。
+
+### 5. chore: 发布灵语桥 v1.5.3 自卷画像版
+
+[在线自卷](https://le3334515-tech.github.io/lingyu-bridge/?v=153#profile) · [方法与验证记录](https://github.com/le3334515-tech/lingyu-bridge-bayhack/tree/v1.5.3/evidence/v1.5.3) · [下载 v1.5.3](https://github.com/le3334515-tech/lingyu-bridge-bayhack/releases/tag/v1.5.3)
+
+开发环境通过 153 项。全新安装通过 152 项，跳过可选语音模型测试 1 项。公网双端使用测试文字验证扫码、四幕共读、单方主动保存和个人记录隔离。
