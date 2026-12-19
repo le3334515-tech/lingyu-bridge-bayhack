@@ -4,7 +4,9 @@
 
 ## 游园版后续修改
 
-v1.3.0 的合牌界面保存在原标签。随后在 [40e5f8b](https://github.com/le3334515-tech/lingyu-bridge-bayhack/commit/40e5f8b) 恢复了 v1.2.0 的源码和材料。v1.2.1 从该回退点继续，保留每张画牌打开前的动画，沿用游园版流程。可运行 `git diff v1.2.0 v1.2.1 -- src tests` 查看改动。听潮的关节动作在 [figures.ts](./src/figures.ts)，水波和镜头在 [tide.ts](./src/tide.ts)，入场时序在 [ChapterAction.tsx](./src/ChapterAction.tsx)。
+v1.3.0 的合牌界面保存在原标签。随后在 [40e5f8b](https://github.com/le3334515-tech/lingyu-bridge-bayhack/commit/40e5f8b) 恢复了 v1.2.0 的源码和材料。v1.2.1 从该回退点继续，保留每张画牌打开前的动画，沿用游园版流程。可运行 `git diff v1.2.0 v1.2.1 -- src tests` 查看改动。听潮的关节动作在 [figures.ts](./src/figures.ts)，水波和镜头在 [tide.ts](./src/tide.ts)，当时的短版入场时序保存在 [v1.2.1](https://github.com/le3334515-tech/lingyu-bridge-bayhack/blob/v1.2.1/src/ChapterAction.tsx)。
+
+v1.2.2 四张牌与「连看四幕」共用同一套动画。「听潮」沿用捧信时的留白侧脸，坐姿、手势和离水距离保持原样。[测试](./tests/chapter-action.test.mjs)比对六个时刻的侧脸和发饰，保留头部转动和耳坠摆动。点牌和连续播放都由 [Journey.tsx](./src/Journey.tsx) 中的 Stage 驱动。见[关键帧和浏览器截图](./evidence/v1.2.2/README.md)。
 
 ## 早期原型
 
