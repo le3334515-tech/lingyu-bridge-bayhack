@@ -36,7 +36,7 @@ svg,img{vertical-align:middle;max-width:100%}
 .switch img{border-radius:50%;width:36px;height:36px}
 .switch svg{color:var(--muted)}
 /* Keep the garden and its shared header in the same lettering. */
-.at-home,.mast,.loading{--serif:GardenSong,"Songti SC","STSong","SimSun",serif;--brush:GardenBrush,"Kaiti SC","KaiTi",var(--serif)}
+.at-home,.mast,.loading{--serif:GardenSong,"Songti SC","STSong","SimSun",LingSong,LingBody,serif;--brush:GardenBrush,"Kaiti SC","KaiTi",var(--serif)}
 .at-home{display:flex;flex-direction:column;
  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,GardenSong,sans-serif}
 .tools .switch,.tools .account,.at-home .garden-foot button{font-family:var(--serif)}
