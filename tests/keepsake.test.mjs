@@ -17,7 +17,7 @@ test('先放灯再回来，保留小桌与等候进度，添茶后可跳过走�
  await s.go('lights/old')
  assert.ok(s.q('.phase-1 [data-tea-lamp]'))
  assert.ok(!s.q('.skip-terrace'))
- await s.tap(s.q('.switch'));await s.tap('切换角色');await s.tap(s.q('.handoff .primary'))
+ await s.tap(s.q('.switch'));await s.tap('切换角色');await s.tap(s.q('.profile-role:not([aria-current="true"])'))
  await s.tap(s.q('.set-tea'))
  assert.ok(s.q('.phase-3 [data-terrace="meeting"]'))
  await s.tap(s.q('.skip-terrace'))
@@ -30,7 +30,7 @@ test('先放灯再回来，保留小桌与等候进度，添茶后可跳过走�
 test('灯下小桌能先添茶再放灯，生成画笺时共同约定默认不选',async t=>{
  const {a}=await runServer(t)
  const s=await screen(t,a,'lights/old',{configure:canvasForTests})
- const switchTo=async()=>{await s.tap(s.q('.switch'));await s.tap('切换角色');await s.tap(s.q('.handoff .primary'))}
+ const switchTo=async()=>{await s.tap(s.q('.switch'));await s.tap('切换角色');await s.tap(s.q('.profile-role:not([aria-current="true"])'))}
  assert.ok(s.q('.night-window.phase-0'))
  await switchTo();await s.tap('放上茶盏');assert.ok(s.q('.night-window.phase-2'))
  assert.ok(s.q('.phase-2 .night-heat'))

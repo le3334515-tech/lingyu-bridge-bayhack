@@ -19,7 +19,7 @@ async function edit(s,previous,next,save=true){
  await s.until(()=>!s.q(field)&&avatar(s)?.textContent===(save?next:previous),'头像更新')
 }
 
-test('头像仅编辑当前本机角色，取消不写入，交接后另一人的昵称独立保存',async t=>{
+test('头像仅编辑当前本机角色，取消不写入，切换后另一人的昵称独立保存',async t=>{
  const {a}=await runServer(t)
  const initial={a:'南枝',b:'北辰'}
  const s=await screen(t,a,'home',{configure(w){w.localStorage.setItem(key,JSON.stringify(initial))}})
@@ -30,11 +30,52 @@ test('头像仅编辑当前本机角色，取消不写入，交接后另一人�
  assert.deepEqual(local(s),{a:'青禾',b:'北辰'})
  if(!s.q('.profile-menu'))await s.tap(avatar(s))
  await s.tap('切换角色')
- assert.equal(s.q('.mast'),null)
- await s.tap(s.q('.handoff .primary'))
+ const roles=s.all('.profile-role')
+ assert.equal(roles.length,2)
+ assert.match(roles[0].textContent,/青禾/)
+ assert.match(roles[1].textContent,/北辰/)
+ assert.equal(roles[0].getAttribute('aria-current'),'true')
+ await s.tap(roles[1])
+ assert.equal(avatar(s).textContent,'北辰')
+ assert.equal(s.q('.profile-menu,.handoff'),null)
  await edit(s,'北辰','秋月')
  assert.deepEqual(local(s),{a:'青禾',b:'秋月'})
  assert.equal(s.changes,0)
+})
+
+test('公网头像列表展示当前角色和两个头像，返回或关闭不换人，直接选中后记录本次选择',async t=>{
+ const visit=service(t)
+ const s=await visit('single',{'lingyu.role':'b'},{[key]:JSON.stringify({a:'青禾',b:'秋月'})})
+ const open=async()=>{
+  await s.tap(avatar(s))
+  await s.tap('切换角色')
+  assert.ok(s.q('.profile-switcher'))
+  assert.equal(s.q('.handoff'),null)
+  assert.equal(s.all('.profile-role[aria-current="true"]').length,1)
+  const current=s.q('.profile-role[aria-current="true"]')
+  assert.ok(current.textContent.includes(avatar(s).textContent))
+  assert.equal(current.querySelector('img').src,avatar(s).querySelector('img').src)
+  assert.equal(new Set(s.all('.profile-role img').map(img=>img.src)).size,2)
+ }
+ assert.equal(avatar(s).textContent,'秋月')
+ await open()
+ await s.tap(s.q('.profile-back'))
+ assert.equal(s.q('.profile-switcher'),null)
+ assert.ok(s.btn('修改昵称'))
+ await s.tap('切换角色')
+ await s.tap(s.q('.profile-close'))
+ assert.equal(s.q('.profile-menu'),null)
+ assert.equal(avatar(s).textContent,'秋月')
+ assert.equal(s.w.sessionStorage.getItem('lingyu.role'),'b')
+ await open()
+ await s.tap(s.q('.profile-role:not([aria-current="true"])'))
+ assert.equal(s.q('.profile-menu,.handoff'),null)
+ assert.equal(s.w.location.hash,'#single')
+ assert.equal(avatar(s).textContent,'青禾')
+ assert.equal(s.w.sessionStorage.getItem('lingyu.role'),'a')
+ await open()
+ assert.deepEqual(local(s),{a:'青禾',b:'秋月'})
+ assert.deepEqual(s.calls,[])
 })
 
 test('自建账号从头像更名，同行人同步新昵称，指定其他用户也只能修改本人',async t=>{

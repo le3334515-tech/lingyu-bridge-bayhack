@@ -5,14 +5,23 @@
 .profile-menu::backdrop{background:#351b0e18}
 .profile-menu>div{padding:18px 20px 10px;background:linear-gradient(150deg,#fffcf5c9,#fff5e7e6),url(/art/paper-sm.webp) center/cover}
 .profile-user{display:flex;align-items:center;gap:12px;padding:0 26px 14px 0;border-bottom:1px solid #ccaa795e;overflow-wrap:anywhere}
-.profile-user img{border-radius:50%;flex-shrink:0}
-.profile-user h2{margin:0;font:600 19px/1.45 var(--serif)}
+.profile-menu img{border-radius:50%;flex-shrink:0}
+.profile-menu h2{margin:0;font:600 19px/1.45 var(--serif)}
 .profile-user small,.profile-menu p{color:#795844;font-size:14px}
-.profile-close{position:absolute;right:6px;top:8px;width:42px;height:42px;display:grid;place-items:center;color:#74503d}
+.profile-close,.profile-back{position:absolute;right:6px;top:8px;width:44px;height:44px;display:grid;place-items:center;color:#74503d}
+.profile-back{left:6px;right:auto}
+.profile-switcher h2{text-align:center;line-height:44px;margin:0 30px 10px}
+.profile-menu>div:has(.profile-switcher){padding:8px 14px 14px}
+.profile-role{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px;border:1px solid transparent;border-radius:10px}
+.profile-role+.profile-role{margin-top:6px}
+.profile-role strong{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.profile-role span{margin-left:auto;display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:14px;color:#953522}
+.profile-role:disabled{background:#f9e8d4;border-color:#d9ae86;opacity:1}
+.profile-role:enabled:hover{background:#f5e6d380}
 .profile-action{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;font-weight:500}
 .profile-action svg:first-child{color:var(--red)}
 .profile-action svg:last-child{margin-left:auto;color:var(--muted)}
-.profile-action:hover,.profile-close:hover{color:var(--red)}
+.profile-action:hover,.profile-close:hover,.profile-back:hover{color:var(--red)}
 .profile-menu form{padding:14px 0 8px}
 .profile-menu input{width:100%;margin-top:6px;font:18px/1.45 var(--serif)}
 .profile-menu p{margin:8px 0 16px}

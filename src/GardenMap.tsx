@@ -1,15 +1,15 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import {PenLine,ChevronRight,X,ArrowLeftRight} from 'lucide-react'
-import {names,type Props,type Go} from './shared'
+import {PenLine,ChevronLeft,ChevronRight,Check,X,ArrowLeftRight} from 'lucide-react'
+import {names,type Props,type Go,type Role} from './shared'
 import {publicVisit,renameSelf,useLive} from './connected'
 import {feedback} from './sound'
 import {media} from './media'
 import './garden-map.css'
 
-export function ProfileMenu({role,go,switchRole,close,peerName}:Pick<Props,'role'|'go'|'switchRole'>&{close:()=>void;peerName?:string}){
+export function ProfileMenu({role,go,selectRole,close,peerName}:Pick<Props,'role'|'go'>&{selectRole:(next:Role)=>void;close:()=>void;peerName?:string}){
  const {member,garden}=useLive()
  const account=member&&!garden
- const [editing,edit]=useState(false)
+ const [view,show]=useState<'menu'|'edit'|'roles'>('menu')
  const [value,change]=useState(names[role])
  const [issue,error]=useState('')
  const [busy,lock]=useState(false)
@@ -20,7 +20,11 @@ export function ProfileMenu({role,go,switchRole,close,peerName}:Pick<Props,'role
   if(el.showModal)el.showModal();else el.setAttribute('open','')
   return()=>el.close?.()
  },[])
- useLayoutEffect(()=>{if(editing)box.current?.querySelector('input')?.select()},[editing])
+ useLayoutEffect(()=>{
+  const el=box.current!
+  if(view==='edit')el.querySelector('input')?.select()
+  else el.querySelector<HTMLButtonElement>(view==='roles'?'.profile-role:enabled':'.profile-action')?.focus({preventScroll:true})
+ },[view])
  async function save(){
   const name=value.trim()
   if(busy)return
@@ -33,12 +37,25 @@ export function ProfileMenu({role,go,switchRole,close,peerName}:Pick<Props,'role
   onCancel={e=>{e.preventDefault();if(!busy)close()}} onClick={e=>{if(!busy&&e.target===box.current)close()}}>
   <div>
    <button className="profile-close" aria-label="关闭" disabled={busy} onClick={close}><X size={18}/></button>
+   {view==='roles'&&!member?<section className="profile-switcher">
+    <button className="profile-back" aria-label="返回个人菜单" onClick={()=>show('menu')}><ChevronLeft size={20}/></button>
+    <h2 id="profile-title">切换本机角色</h2>
+    {(['a','b'] as const).map(id=>{
+     const active=id===role
+     return <button className="profile-role" key={id} aria-current={active} disabled={active}
+      onClick={()=>{close();selectRole(id)}}>
+      <img alt="" src={media('./art/'+id+'.webp')} width="44" height="44"/>
+      <strong>{names[id]}</strong>
+      <span>{active?<><Check size={16}/>使用中</>:<>切换<ChevronRight size={16}/></>}</span>
+     </button>
+    })}
+   </section>:<>
    <div className="profile-user">
     <img alt="" src={media('./art/'+role+'.webp')} width="44" height="44"/>
     <div><h2 id="profile-title">{names[role]}</h2>
      {peerName&&<small>同行人 · {peerName}</small>}</div>
    </div>
-   {editing?<form onSubmit={e=>{e.preventDefault();void save()}}>
+   {view==='edit'?<form onSubmit={e=>{e.preventDefault();void save()}}>
     <label>我的昵称<input className="field" aria-label="我的昵称" autoComplete="nickname" maxLength={limit}
      value={value} disabled={busy} onChange={e=>{change(e.target.value);error('')}}/></label>
     <p role="status">{issue||(publicVisit||account?'联机时，对方会看到这个昵称。':'昵称保存在本机。')}</p>
@@ -47,10 +64,11 @@ export function ProfileMenu({role,go,switchRole,close,peerName}:Pick<Props,'role
      <button type="submit" className="btn small primary" disabled={busy||!value.trim()}>{busy?'保存中…':'保存'}</button>
     </div>
    </form>:<>
-    <button className="profile-action" onClick={()=>edit(true)}><PenLine size={16}/>修改昵称<ChevronRight size={15}/></button>
-    <button className="profile-action" onClick={()=>{close();if(member)go(garden?'duo':'connect');else switchRole()}}>
+    <button className="profile-action" onClick={()=>show('edit')}><PenLine size={16}/>修改昵称<ChevronRight size={15}/></button>
+    <button className="profile-action" onClick={()=>{if(member){close();go(garden?'duo':'connect')}else show('roles')}}>
      <ArrowLeftRight size={16}/>{member?garden?'返回双人灵语':'管理账号':'切换角色'}<ChevronRight size={15}/>
     </button>
+   </>}
    </>}
   </div>
  </dialog>

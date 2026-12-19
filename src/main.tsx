@@ -101,8 +101,8 @@ function Preferences({go,toast}:Props){
  </Panel>
 }
 
-function Header(p:Props){
- const {role,go,switchRole,toast}=p
+function Header(p:Props&{selectRole:(next:Role)=>void}){
+ const {role,go,selectRole,toast}=p
  const [playing,tune]=useState(enabled)
  const {member}=useLive()
  const [opened,open]=useState(false)
@@ -126,7 +126,7 @@ function Header(p:Props){
     <img alt="" src={media('./art/'+role+'.webp')}/><span>{names[role]}</span><ChevronDown size={15}/>
    </button>
   </div>
-  {opened&&<ProfileMenu role={role} go={go} switchRole={switchRole} close={()=>open(false)} peerName={peerName}/>}
+  {opened&&<ProfileMenu role={role} go={go} selectRole={selectRole} close={()=>open(false)} peerName={peerName}/>}
  </header>
 }
 function Single({go}:Props){
@@ -226,7 +226,7 @@ function App(){
    show(next);scrollPage();setNotice('')
   }
   const refresh=(event:StorageEvent)=>{if(event.key===storageKey)setStories(load())}
-  const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&live().busy===false&&parse().page==='settings')go('home')}
+  const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!live().busy&&parse().page==='settings'&&!document.querySelector('dialog[open]'))go('home')}
   const audioIssue=()=>toast('乐声未能开启，请点喇叭重试或在设置里换一首。')
   const stopLandscape=installLandscape()
   window.addEventListener('hashchange',move);window.addEventListener('storage',refresh)
@@ -259,16 +259,23 @@ function App(){
    setStories(updated)
    try{localStorage.setItem(storageKey,JSON.stringify(updated))}catch{toast('本机空间不足，交流仅保留至刷新前')}
  }
- function switchRole(){
-  if(online.member){go('connect');return}
+ function prepareSwitch(){
   if(history.state?.lyqLeaf)history.replaceState(null,'',location.href)
-  forgetMusic();setNotice('');cover(other(local));feedback('paper')
+  forgetMusic();setNotice('');feedback('paper')
  }
- function accept(){
-  if(!handoff)return
-  setRole(handoff);cover(null)
-  try{sessionStorage.setItem('lingyu.role',handoff)}catch{}
-  if(['letters','album','solo','profile'].includes(page))go(page)
+ // Only an explicit pass of the device during a shared activity needs a cover.
+ function switchRole(){
+  if(live().member){go('connect');return}
+  prepareSwitch();cover(other(local))
+ }
+ function selectRole(next:Role){
+  cover(null)
+  if(live().member||next===local)return
+  if(!handoff)prepareSwitch()
+  try{sessionStorage.setItem('lingyu.role',next)}catch{}
+  setRole(next)
+  if(id&&['letters','album','solo','profile'].includes(page)){show({page});go(page)}
+  if(flow.current)flow.current.scrollTop=0
   scrollPage()
  }
  const p={role,page,id,go,switchRole,toast,stories,put}
@@ -284,11 +291,11 @@ function App(){
  }
  const Screen=needJoin?Connect:screens[page]??Pair
  if(online.busy)return <main className="loading"><img src={media('./mark.svg')} width="58" alt="灵语桥"/>正在入园</main>
- if(handoff)return <Handoff name={names[handoff]} accept={accept}/>
+ if(handoff)return <Handoff name={names[handoff]} accept={()=>selectRole(handoff)}/>
  return <>
   <div hidden={learning} inert={learning} className={'shell '+(page==='home'?'at-home':immersive?'inside full-scene':'inside')}>
    <div className="page-flow" ref={flow}>
-   {!immersive&&<><button className="skip-to-main" onClick={()=>{const el=document.querySelector<HTMLElement>('main');if(el){el.tabIndex=-1;el.focus()}}}>跳到正文</button><Header {...p}/></>}
+   {!immersive&&<><button className="skip-to-main" onClick={()=>{const el=document.querySelector<HTMLElement>('main');if(el){el.tabIndex=-1;el.focus()}}}>跳到正文</button><Header key={online.member?.uid} {...p} selectRole={selectRole}/></>}
    <Screen key={[online.member?.uid||'demo',role,page,id].join('/')} {...p}/>
    {!immersive&&page!=='home'&&<button className="page-guide" onClick={()=>go('guide',topicFor(page))}><BookOpenText size={17}/>新手指南</button>}
    </div>

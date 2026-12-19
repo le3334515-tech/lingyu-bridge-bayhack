@@ -239,7 +239,7 @@ test('麦克风工作时配乐与音效余音一起压低，关闭后恢复用�
  assert.deepEqual(p.gains.slice(0,3).map(g=>g.value),settings)
 })
 
-test('手动选曲、试听与本机导入不强制换曲，交接前清除导入曲目',async t=>{
+test('手动选曲、试听与本机导入不强制换曲，选择另一角色时清除导入曲目',async t=>{
  const {a}=await runServer(t),p=tracks()
  const s=await screen(t,a,'settings',{configure:p.configure})
  assert.equal(s.q('.score-current h2').textContent,'桥上听雨')
@@ -257,8 +257,9 @@ test('手动选曲、试听与本机导入不强制换曲，交接前清除导�
  assert.equal(s.q('.score-current h2').textContent,'我的私藏')
  await s.tap(s.q('.mast .switch'))
  await s.tap('切换角色')
- assert.equal(s.body().includes('我的私藏'),false)
- await s.tap('我是云舟，接过来')
+ assert.doesNotMatch(s.q('.profile-switcher').textContent,/我的私藏/)
+ await s.tap(s.q('.profile-role:not([aria-current="true"])'))
+ assert.equal(s.q('.mast .switch').textContent,'云舟')
  assert.equal(s.body().includes('我的私藏'),false)
  assert.equal(s.all('.score-list [aria-pressed]').length,3)
 })

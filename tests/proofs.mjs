@@ -47,8 +47,8 @@ try{
  await s.tap('放上桥灯')
  await s.tap(s.q('.switch'))
  await s.tap('切换角色')
- save('handoff')
- await s.tap(s.q('.handoff .primary'));await s.tap('放上茶盏')
+ save('switcher')
+ await s.tap(s.q('.profile-role:not([aria-current="true"])'));await s.tap('放上茶盏')
  save('tea')
  await s.tap('留张画笺')
  save('gift')
@@ -63,8 +63,9 @@ try{
  await s.tap('选择分享片段')
  save('choose')
  await s.tap(s.q('.part'))
- await s.tap('确认分享，交给云舟')
- await s.tap('我是云舟，接过来')
+ await s.tap('确认分享，交给小满')
+ save('handoff')
+ await s.tap('我是小满，接过来')
  await s.tap(s.q('.j-1'));await s.tap('用改约示例');await s.tap('选择分享片段')
  for(const el of s.all('.part'))await s.tap(el)
  await s.tap('确认分享并揭晓')
@@ -96,9 +97,9 @@ function render(w,h,pages){
  fs.writeFileSync(wd+w+'.html','<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>'+style+'</style><body>'+sheet+'</body></html>')
  fs.writeFileSync(wd+w+'.txt',pages.join('\n'))
 }
-const ordinary='home solo profile read daily lights letters visits album connect settings echoes old tea handoff write voice choose exchange cards listen guide voiceguide searchguide practice practice-open'.split(' ')
+const ordinary='home solo profile read daily lights letters visits album connect settings echoes old tea handoff write voice choose exchange cards listen guide voiceguide searchguide practice practice-open switcher'.split(' ')
 for(const [w,h] of [[390,844],[320,650],[768,1024],[1440,900],[844,390]]){
- render(w,h,w===844?['home','cards','write','exchange','listen','handoff','guide','voiceguide','searchguide','practice','practice-open']:ordinary)
+ render(w,h,w===844?['home','cards','write','exchange','listen','handoff','guide','voiceguide','searchguide','practice','practice-open','switcher']:ordinary)
 }
 console.log(wd)
 
