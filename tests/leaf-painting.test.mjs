@@ -4,19 +4,18 @@ import {readFileSync} from 'node:fs'
 import {JSDOM,VirtualConsole} from 'jsdom'
 import {fireEvent} from '@testing-library/dom'
 
-const scenes=[
- ['落子','stone','.leaf-drop','.leaf-spray'],
- ['听潮','tide','.leaf-ripple','.leaf-meeting'],
- ['寻根','root','.leaf-root','.leaf-tip'],
- ['结灯','lantern','.leaf-flame','.leaf-shimmer']
-]
+const scenes=[['落子','stone'],['听潮','tide'],['寻根','root'],['结灯','lantern']]
 
 async function openBook(t,file,route){
  const vc=new VirtualConsole(),errors=[]
  vc.on('jsdomError',e=>errors.push(e.message))
  const dom=new JSDOM(readFileSync((process.env.LINGYU_OUTPUT||'release')+'/'+file+'.html','utf8'),{
   url:'file:///book.html#'+route,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,
-  beforeParse(w){w.scrollTo=()=>{}}
+  beforeParse(w){
+   w.scrollTo=()=>{}
+   w.matchMedia=()=>({matches:false})
+   w.SVGSVGElement.prototype.getBoundingClientRect=()=>new w.DOMRect(0,0,390,844)
+  }
  })
  const d=dom.window.document
  t.after(()=>{dom.window.close();assert.deepEqual(errors,[])})
@@ -32,36 +31,53 @@ async function openBook(t,file,route){
 }
 
 for(const [file,route] of [['桃花共读','scroll/cards'],['灵语桥','story/cards']]){
- test(file+'的四种牌画与本幕动画一一对应，重播与收回保持输入和焦点',async t=>{
+ test(file+'大小牌只显示底图，点牌与重播均为同一幅全景，草稿与焦点保留',async t=>{
   const {d,until}=await openBook(t,file,route)
-  for(const [i,[name,effect,part,other]] of scenes.entries()){
+  for(const [i,[name,effect]] of scenes.entries()){
    const card=d.querySelector('.j-card.j-'+i)
    const small=card.querySelector('.leaf-plate')
    assert.equal(small.dataset.motif,effect)
+   const action=async replay=>{
+    await until(()=>d.querySelector('.chapter-action.is-film .j-screen svg [data-ink-frame]'))
+    const button=d.querySelector('.chapter-action .j-tool.skip')
+    const svg=d.querySelector('.chapter-action .j-screen svg')
+    assert.equal(button.getAttribute('aria-label'),'跳过'+name+'动画')
+    assert.equal(d.querySelector('.chapter-action .j-track [aria-pressed="true"]').textContent,name)
+    assert.equal(svg.getAttribute('viewBox'),'0 0 1672 941')
+    assert.equal(svg.getAttribute('preserveAspectRatio'),'xMidYMid meet')
+    assert.ok(d.querySelector('.chapter-action [aria-label="暂停"]'))
+    assert.ok(svg.querySelector('[data-scene-face="near"]'))
+    if(i===1)assert.ok(svg.querySelector('[data-listening]'))
+    if(i===3)assert.ok(svg.querySelector('[data-bridge-pair]'))
+    if(replay)assert.ok(d.querySelector('.j-focus').closest('[inert]'))
+    else assert.equal(d.querySelector('.j-focus'),null)
+    fireEvent.click(button)
+    await until(()=>!d.querySelector('.chapter-action')&&d.querySelector('.j-focus')?.getAttribute('aria-label')===name)
+   }
    fireEvent.click(card)
-   await until(()=>d.querySelector('[role=dialog]')?.getAttribute('aria-label')===name)
+   await action(false)
    const dialog=d.querySelector('.j-focus'),large=dialog.querySelector('.leaf-plate')
    for(const plate of [small,large]){
     assert.equal(plate.dataset.motif,effect)
     assert.equal(Number(plate.querySelector('image').getAttribute('x')),0-418*i)
-    assert.ok(plate.querySelector(part)&&plate.querySelector(other))
-    for(const [,foreign,first,last] of scenes){
-     if(foreign!==effect)assert.ok(!plate.querySelector(first==='.leaf-ripple'?last:first))
-    }
+    assert.ok(plate.querySelector('image').getAttribute('href').startsWith('data:image/webp'))
+    assert.equal(plate.querySelector('.leaf-accents,[data-cue],animate,path,circle,ellipse'),null)
    }
-   assert.deepEqual([...large.querySelectorAll('.leaf-accents [class]')].map(e=>e.getAttribute('class')),
-                    [...small.querySelectorAll('.leaf-accents [class]')].map(e=>e.getAttribute('class')))
    const field=dialog.querySelector('textarea')
-   if(field)fireEvent.change(field,{target:{value:'重播时要留下这一句'}})
-   const old=large.querySelector('.leaf-accents')
+   if(field)fireEvent.input(field,{target:{value:'重播时要留下这一句'}})
    fireEvent.click(dialog.querySelector('.leaf-replay'))
-   await until(()=>!old.isConnected)
+   await action(true)
    assert.ok(d.querySelector('.j-focus')===dialog)
-   assert.equal(dialog.querySelector('.leaf-plate').dataset.motif,effect)
+   assert.equal(dialog.closest('[inert]'),null)
    if(field)assert.equal(dialog.querySelector('textarea').value,'重播时要留下这一句')
    fireEvent.click(dialog.querySelector('.j-exit'))
-   await until(()=>!d.querySelector('[role=dialog]'))
+   await until(()=>!d.querySelector('.j-focus,.chapter-action'))
    assert.ok(d.activeElement===card)
+   fireEvent.click(card)
+   await action(false)
+   if(field)assert.equal(d.querySelector('.j-focus textarea').value,'重播时要留下这一句')
+   fireEvent.click(d.querySelector('.j-focus .j-exit'))
+   await until(()=>!d.querySelector('.j-focus,.chapter-action')&&d.activeElement===card)
   }
  })
 }

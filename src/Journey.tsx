@@ -1,10 +1,10 @@
 import {useEffect,useRef,useState,useLayoutEffect,type ReactNode} from 'react'
-import {ChevronLeft,ChevronRight,Pause,Play,RotateCcw,SkipForward,VolumeX,Volume2,X} from 'lucide-react'
-import {approachTime,definitions,motion,times,impact,waterPoint,type Point,finale} from './scene'
+import {ChevronLeft,ChevronRight,Pause,Play,SkipForward,VolumeX,Volume2,X} from 'lucide-react'
+import {approachTime,definitions,motion,times,impact,finale} from './scene'
 import {note,enabled,music,feedback} from './sound'
 import {sceneArt} from './media'
 import {LeafPainting} from './LeafPainting'
-import {ChapterAction} from './ChapterAction'
+import {createPortal} from 'react-dom'
 import {tideCue} from './tide'
 import {Print} from './Keepsake'
 import type {Props} from './shared'
@@ -36,172 +36,116 @@ function SoundButton(){
   try{music(!on);toggle(enabled())}catch{toggle(false)}
  }}>{on?<Volume2 size={20}/>:<VolumeX size={20}/>}</button>
 }
-type Phase='walk'|'cards'|'film'
-// Keep the opening optional for the rest of this visit. No user data is stored.
-let visitedShore=false
-
-function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;complete:()=>void;practice?:boolean}){
+// Opening a card and watching the whole film use the same scene, camera and clock.
+// A single selection returns to the reader at the end of its chosen chapter.
+const target={x:526,y:549}
+const ends=[4.6,6.3,6.1,5.1]
+function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(index:number)=>void}){
+ const single=first!==undefined
  const still=quiet()
- const [act,choose]=useState(0)
- const target=useRef<Point>({x:526,y:549})
- const [casting,cast]=useState(false)
- const [aim,aimAt]=useState<Point|null>(null)
+ const [act,choose]=useState(first??0)
  const [paused,pause]=useState(false)
  const [round,replay]=useState(0)
- const [waiting,hold]=useState(false)
- const [visible,reveal]=useState(false)
+ const [visible,reveal]=useState(still)
  const svg=useRef<SVGSVGElement>(null)
- const state=useRef({clock:0,position:-approachTime,pause:false,waiting:false,ready:false,done:false})
- const aiming=useRef(false)
- function halt(value:boolean){
-  state.current.pause=value;pause(value)
-  if(value){aiming.current=false;aimAt(null)}
- }
- function sight(x:number,y:number){
-  const box=svg.current?.getBoundingClientRect()
-  if(!box?.width||!box.height)return target.current
-  return waterPoint(1672*(x-box.left)/box.width,941*(y-box.top)/box.height)
- }
- function aimHere(x:number,y:number){
-  const box=svg.current?.getBoundingClientRect()
-  if(!box?.width||!box.height)return
-  const p=sight(x,y)
-  aimAt({x:box.left+box.width*p.x/1672,y:box.top+box.height*p.y/941})
- }
- function release(touch?:{clientX:number;clientY:number;detail:number}){
-  if(!state.current.waiting||paused)return
-  aiming.current=false
-  if(touch?.detail)target.current=sight(touch.clientX,touch.clientY)
-  aimAt(null)
-  state.current.waiting=false;cast(true)
-  state.current.position=.001
-  hold(false)
- }
- function move(i:number){choose(i);replay(v=>v+1)}
+ const skip=useRef<HTMLButtonElement>(null)
+ const stopped=useRef(false)
  const done=useRef(complete);done.current=complete
+ function halt(value:boolean){stopped.current=value;pause(value)}
+ function move(i:number){choose(i);replay(v=>v+1)}
+ useLayoutEffect(()=>{
+  if(single)skip.current?.focus({preventScroll:true})
+ },[single])
  useLayoutEffect(()=>{
   const canvas=svg.current!
-  // Leave the silk, goldwork and paint definitions in place between frames.
+  if(single&&(still||!canvas.getBoundingClientRect().width||!window.requestAnimationFrame)){done.current(act);return}
   canvas.innerHTML=definitions+'<g data-ink-frame=""></g>'
   const layer=canvas.lastElementChild!
-  const s:typeof state.current=state.current={position:still?times[act]:act===0?-approachTime:0,clock:0,pause:false,waiting:false,done:false,ready:false}
-  const draw=()=>{
-   const k=s.position-impact(target.current)
-   if(!film&&canvas.parentElement&&s.position<=0){
-    const u=Math.min(1,Math.max(0,(s.position+2.85)/1.8))
-    canvas.parentElement.style.setProperty('--arrival',String(u*u*(3-2*u)))
-   }
-   if(!film&&k>0&&canvas.parentElement){
-    const parent=canvas.parentElement
-    const u=Math.min(1,Math.max(0,(k-.21)/.88))
-    parent.style.transformOrigin=(target.current.x/16.72)+'% '+(target.current.y/9.41)+'%'
-    parent.style.transform='scale('+(1+u**3*2.65)+')'
-    parent.style.opacity=String(1-Math.max(0,(u-.7)/.3))
-   }
-   layer.innerHTML=motion(act,s.position,s.clock,target.current,!film)
-  }
-  pause(false);reveal(still);hold(false)
-  let token=0,last=0,painted=0,waitingTime=0
-  let spoke=still
-  draw()
+  let position=still?times[act]:act===0?-approachTime:0
+  let clock=0,token=0,last=0,painted=0,spoke=still
+  const draw=()=>{layer.innerHTML=motion(act,position,clock,target,false)}
+  halt(false);reveal(still);draw()
   if(still)return
+  const photo=new Image()
+  photo.src=sceneArt('lake')
+  let ready=photo.complete
+  photo.onload=photo.onerror=()=>{ready=true}
+  const unblock=window.setTimeout(()=>{ready=true},950)
+  const resetClock=()=>{last=0}
+  document.addEventListener('visibilitychange',resetClock)
   const tick=(stamp:number)=>{
-   if(s.done)return
-   token=requestAnimationFrame(tick)
-   const dt=last?Math.min(.06,(stamp-last)/1000):0
+   // Missed frames must not stretch the film. Exclude time spent in a hidden tab.
+   const dt=last?Math.max(0,(stamp-last)/1000):0
    last=stamp
-   if(s.pause||document.hidden||!s.ready)return
-   const previous=s.position
-   s.clock+=dt
-   if(!s.waiting)s.position+=dt*(film?(act===3&&s.position<.79?.5:1):s.position<0?2.08:s.position>impact(target.current)?1.85:1)
-   // Pause the automatic cast while a hand (or keyboard focus) is choosing the landing point.
-   else if(!aiming.current){
-    waitingTime+=dt
-    if(waitingTime>=.48)release()
-   }
-   // Use scene time for sound so pausing in midair or leaving early is silent.
-   const crossed=(t:number)=>previous<t&&s.position>=t
+   if(stopped.current||document.hidden||!ready){token=requestAnimationFrame(tick);return}
+   const previous=position
+   clock+=dt
+   position=act===0?clock-approachTime:act===3?Math.max(clock*.5,clock-.79):clock
+   const crossed=(t:number)=>previous<t&&position>=t
    if(act===0){
-    if(!film&&crossed(0)){s.position=0;s.waiting=true;hold(true)}
     if(crossed(-3.23)||crossed(-2.27))feedback('step')
-    if(crossed(impact(target.current))){
-     painted=stamp;draw();feedback('stone',target.current.x/836-1)
+    if(crossed(impact(target))){
+     painted=stamp;draw();feedback('stone',target.x/836-1)
     }
    }else if(act===1){
     if(crossed(tideCue))feedback('tide')
    }else if(act===2&&crossed(.31)){feedback('paper');feedback('root')}
    else if(act===3&&crossed(1.09))feedback('lit')
-   if(!spoke&&s.position>=opening[act]){spoke=true;reveal(true)}
-   if(!film&&s.position>=impact(target.current)+1.105){s.done=true;done.current();return}
-   if(film&&s.position>[4.6,6.3,6.1,5.1][act]){
-    s.done=true
-    if(act<3)choose(act+1)
-    else done.current()
+   if(!spoke&&position>=opening[act]){spoke=true;reveal(true)}
+   if(position>ends[act]){
+    if(!single&&act<3)choose(act+1)
+    else done.current(act)
     return
    }
-   if(stamp-painted>=(s.waiting||s.position>times[act]?65:14)){painted=stamp;draw()}
+   if(stamp-painted>=(position>times[act]?65:14)){painted=stamp;draw()}
+   token=requestAnimationFrame(tick)
   }
   token=requestAnimationFrame(tick)
-  const photo=new Image()
-  photo.onload=()=>{
-   s.ready=true
-   // The next screen always shows the four leaves. Let the bridge paint first.
-   if(!s.done&&!film&&!(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData){
-    const leaves=new Image()
-    leaves.fetchPriority='low'
-    leaves.src=sceneArt('emblems')
-   }
+  return ()=>{
+   document.removeEventListener('visibilitychange',resetClock)
+   photo.onload=photo.onerror=null;window.clearTimeout(unblock);cancelAnimationFrame(token)
   }
-  photo.onerror=()=>{s.ready=true}
-  photo.src=sceneArt('lake')
-  if(photo.complete)s.ready=true
-  const unblock=setTimeout(()=>{s.ready=true},950)
-  return ()=>{s.done=true;cancelAnimationFrame(token);clearTimeout(unblock)}
- },[round,act,film,still])
+ },[round,act,still,single])
  useEffect(()=>{
   const key=(e:KeyboardEvent)=>{
-   if(e.key==='Escape'){e.preventDefault();complete()}
-   if(e.code==='Space'&&e.target===document.body){e.preventDefault();if(waiting)release();else halt(!paused)}
-   if(film&&e.key==='ArrowRight'){if(act===3)complete();else move(act+1)}
-   if(film&&e.key==='ArrowLeft')move(Math.max(0,act-1))
+   if(e.key==='Escape'){e.preventDefault();complete(act)}
+   if(e.code==='Space'&&!still&&e.target===document.body){e.preventDefault();halt(!paused)}
+   if(e.key==='ArrowRight'){if(act===3)complete(act);else move(act+1)}
+   if(e.key==='ArrowLeft')move(Math.max(0,act-1))
+   if(single&&e.key==='Tab'){
+    const buttons=skip.current?.closest('.chapter-action')?.querySelectorAll('button')
+    if(!buttons?.length)return
+    const first=buttons[0],last=buttons[buttons.length-1]
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+    if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+   }
   }
   document.addEventListener('keydown',key)
   return ()=>document.removeEventListener('keydown',key)
  })
- return <main className={'journey rolling '+(film?'is-film':'')+(paused?' paused':'')} aria-label="桃花共读 · 动态长卷">
+ return <div className={'journey rolling is-film'+(single?' chapter-action':'')+(paused?' paused':'')}
+  role={single?'dialog':'main'} aria-modal={single||undefined} aria-label={'桃花共读 · '+chapters[act].name}>
   <div className={'painting-wrap shot-'+act} key={act}>
-   <div className="j-screen"><svg ref={svg} viewBox="0 0 1672 941" role="img" aria-label={['两人走到桥边，女子蹲下，指间捏着一粒小石子','两道水纹在桥下相遇','女子打开掌中窄笺，浅水映出细根','两人在桥心悬灯，暖光落在水面'][act]}/></div>
+   <div className="j-screen"><svg ref={svg} viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid meet" role="img" aria-label={['两人走到桥边，女子蹲下，指间捏着一粒小石子','女子在岸边拢手听潮，水面泛起细浪','女子打开掌中窄笺，浅水映出细根','两人在桥心悬灯，暖光落在水面'][act]}/></div>
   </div>
   <div className="j-tools">
-   <button className={'j-tool'+(practice?' hb-leave':'')} onClick={leave} aria-label={practice?'退出练习':'返回'}><ChevronLeft/>{practice&&'退出练习'}</button>
+   <button className="j-tool" onClick={leave} aria-label="返回"><ChevronLeft/></button>
    <div><SoundButton/>{!still&&<button className="j-tool" aria-label={paused?'继续':'暂停'} onClick={()=>halt(!paused)}>{paused?<Play size={18}/>:<Pause size={18}/>}</button>}
-    <button className="j-tool skip" onClick={complete}>看牌<SkipForward size={16}/></button>
+    <button ref={skip} className="j-tool skip" aria-label={single?'跳过'+chapters[act].name+'动画':undefined} onClick={()=>complete(act)}>{single?'跳过':'看牌'}<SkipForward size={16}/></button>
    </div>
   </div>
-  {film?<div className={'film-deck '+(visible?'is-readable':'')}>
+  <div className={'film-deck '+(visible?'is-readable':'')}>
     <div className="j-captions" key={act}><b>{chapters[act].name}</b><Words index={act}/></div>
     <div className="j-track">{chapters.map((c,i)=><button key={c.name} aria-pressed={i===act} onClick={()=>move(i)}>{c.name}</button>)}
-    <button aria-label="回到牌组" onClick={complete}><ChevronRight size={18}/></button></div>
-  </div>:<>
-   {waiting&&!paused&&<button type="button" className="drop-action" onClick={release}
-     onFocus={()=>{aiming.current=true}} onBlur={()=>{aiming.current=false}}
-     onPointerDown={e=>{if(e.isPrimary&&e.button===0){aiming.current=true;e.currentTarget.setPointerCapture?.(e.pointerId);aimHere(e.clientX,e.clientY)}}}
-     onPointerMove={e=>{if(e.isPrimary&&e.currentTarget.hasPointerCapture?.(e.pointerId))aimHere(e.clientX,e.clientY)}}
-     onPointerUp={e=>{if(e.isPrimary&&e.button===0)release({clientX:e.clientX,clientY:e.clientY,detail:1})}}
-     onPointerCancel={()=>{aiming.current=false;aimAt(null)}}
-    ><span>{aim?'松手，落下石子':'石子将落，轻点可换落点'}</span>
-    {aim&&<i className="aim-ring" aria-hidden="true" style={{left:aim.x,top:aim.y}}/>}
-   </button>}
-   {!waiting&&!paused&&!casting&&<div className="walk-hint" aria-live="polite">{visible?'':state.current.position<0?'走到桥边，听听彼此的心意':''}</div>}
-   {paused&&<button type="button" className="j-resume" onClick={()=>halt(false)}><Play size={20}/>继续入画</button>}
-  </>}
- </main>
+     <button aria-label={single?'打开画牌':'回到牌组'} onClick={()=>complete(act)}><ChevronRight size={18}/></button></div>
+  </div>
+ </div>
 }
 
-type PropsBoard={practice?:{aim:number;hint:string};allowFilm?:boolean;tapDismiss?:boolean;leave:()=>void;startFilm?:boolean;select?:(n:number)=>void;index?:number;intro?:boolean;invitation?:string;children?:ReactNode;slot?:ReactNode;tools?:ReactNode}
-export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm=false,select,index=0,intro=true,invitation,children,slot,tools}:PropsBoard){
+type PropsBoard={practice?:{aim:number;hint:string};allowFilm?:boolean;tapDismiss?:boolean;leave:()=>void;startFilm?:boolean;select?:(n:number)=>void;index?:number;invitation?:string;children?:ReactNode;slot?:ReactNode;tools?:ReactNode}
+export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm=false,select,index=0,invitation,children,slot,tools}:PropsBoard){
  const demo=!select
- const [phase,stage]=useState<Phase>(startFilm?'film':visitedShore||quiet()||!intro?'cards':'walk')
+ const [film,stage]=useState(startFilm)
  const [open,display]=useState(false)
  const [active,pick]=useState(index)
  const [closing,hide]=useState(false)
@@ -210,20 +154,31 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
  const cover=useRef<Animation|undefined>(undefined)
  const restore=useRef<number|null>(null)
  const current=select?index:active
- // A chapter plays once per visit. Reopening a draft goes straight to the original leaf.
- const [seen,remember]=useState<number[]>([])
- const entering=open&&!quiet()&&!seen.includes(current)
+ const [player,play]=useState<'card'|'replay'|null>(null)
+ const entering=player==='card'
+ const replayed=useRef(false)
+ function finishScene(i:number){
+  if(player==='card'&&i!==current){select?.(i);pick(i);director.current=i}
+  replayed.current=player==='replay'
+  play(null)
+ }
+ useLayoutEffect(()=>{
+  if(!player&&replayed.current){
+   replayed.current=false
+   panel.current?.querySelector<HTMLButtonElement>('.leaf-replay')?.focus({preventScroll:true})
+  }
+ },[player])
  const director=useRef<number|null>(null)
  const card=chapters[current]
  const aim=practice?.aim??index
  const guidance=practice?'点这里':'从这里继续'
  function choose(i:number){
-  if(closing||entering)return
+  if(closing||player)return
   if(!open&&location.protocol!=='file:')history.pushState({lyqLeaf:true},'',location.href)
   director.current=open?null:i
   select?.(i);pick(i);display(true)
   if(quiet())note(i)
-  else if(!open)feedback('paper')
+  else if(!open)play('card')
  }
  function transform(){
   const start=cells.current[current]?.getBoundingClientRect()
@@ -245,9 +200,9 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
  function close(pop=false){
   if(closing||!open)return
   if(!pop&&history.state?.lyqLeaf){history.back();return}
-  const returnFocus=()=>{restore.current=current;display(false);hide(false)}
+  const returnFocus=()=>{restore.current=current;play(null);display(false);hide(false)}
   const el=panel.current
-  if(!el?.animate||quiet()){returnFocus();return}
+  if(player||!el?.animate||quiet()){returnFocus();return}
   if(anim.current?.playState==='running'&&anim.current.id==='open-leaf'){
    hide(true);anim.current.onfinish=returnFocus;anim.current.reverse()
    if(cover.current?.playState==='running')cover.current.reverse()
@@ -277,9 +232,9 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   return ()=>{if(anim.current){anim.current.onfinish=null;anim.current.cancel()}cover.current?.cancel();cover.current=undefined}
  },[current,open,entering])
  useEffect(()=>{
-  if(phase!=='cards')return
+  if(film)return
   function key(e:KeyboardEvent){
-   if(entering)return
+   if(player)return
    if(e.key==='Escape'){e.preventDefault();if(open)close();else leave();return}
    if(open&&e.key==='Tab'){
     const focusables=Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled),textarea:not(:disabled),input:not([hidden]):not(:disabled),select:not(:disabled),a[href]')||[])
@@ -297,13 +252,13 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
  })
  const gesture=useRef<[number,number]|null>(null)
  const dragged=useRef(false)
- if(phase!=='cards')return <Stage practice={!!practice} film={phase==='film'} complete={()=>{if(phase==='walk')visitedShore=true;stage('cards')}} leave={phase==='film'&&allowFilm?()=>stage('cards'):leave}/>
- return <main className="journey at-cards" aria-label="桃花共读">
+ if(film)return <Stage complete={()=>stage(false)} leave={()=>stage(false)}/>
+ return <main className="journey at-cards" aria-label="桃花共读" inert={!!player}>
   <div className="j-tools" inert={open}>
    <button className={'j-tool'+(practice?' hb-leave':'')} onClick={leave} aria-label={practice?'退出练习':'返回'}><ChevronLeft size={23}/>{practice&&'退出练习'}</button>
    {practice&&<span className="hb-target" role="status">{practice.hint}</span>}
-   <div>{tools}<SoundButton/>{(demo||allowFilm)&&<button className="j-tool skip" onClick={()=>stage('film')}><Play size={16}/>连看四幕</button>}
-   <button className="j-tool" onClick={()=>stage(quiet()?'film':'walk')} aria-label="重看入画"><RotateCcw size={18}/></button></div>
+   <div>{tools}<SoundButton/>{(demo||allowFilm)&&<button className="j-tool skip" onClick={()=>stage(true)}><Play size={16}/>连看四幕</button>}
+   </div>
   </div>
   <div className="j-cards" inert={open}>
    {chapters.map((c,i)=><button className={'leaf j-card j-'+i} key={c.name} ref={node=>{cells.current[i]=node}} aria-label={c.name+'，'+c.sub+(!demo&&i===aim?'，'+guidance:'')} aria-haspopup="dialog" aria-expanded={open&&i===current} onClick={()=>choose(i)}>
@@ -313,7 +268,7 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
    </button>)}
   </div>
   {invitation&&!open&&<span className="j-hint">{invitation}</span>}
-  {entering&&<ChapterAction key={current} index={current} onDone={()=>remember(old=>[...old,current])}/>}
+  {player&&createPortal(<Stage first={current} complete={finishScene} leave={()=>player==='replay'?finishScene(current):close()}/>,document.body)}
   {open&&!entering&&<div className={'j-shade '+(closing?'closing':'')} onClick={e=>{if(e.target===e.currentTarget)close()}}>
    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={card.name} className={'j-focus lypair j-'+current+(demo?' j-display':' j-edit')}
     onPointerDown={e=>{if(demo){dragged.current=false;gesture.current=[e.clientX,e.clientY]}}}
@@ -327,7 +282,7 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
      if(demo||tapDismiss||target.closest('.j-front')||target.matches('.j-focus,.j-inside,.one-thought,.lyp-stage'))close()
     }}>
     <div className="j-front" key={'front-'+current}>
-     <LeafPainting name={card.name}/>
+     <LeafPainting name={card.name} onReplay={()=>play('replay')}/>
      <div className="j-heading">
       <div className="j-name">
        <h1><button aria-label={'收回'+card.name} onClick={()=>close()}>{card.name}</button></h1>
@@ -347,50 +302,23 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
 }
 
 export default function Journey({go,id}:Props){
- return <Board leave={()=>go('home')} startFilm={id==='film'} intro={id!=='cards'}/>
+ return <Board leave={()=>go('home')} startFilm={id==='film'}/>
 }
 
 export function Finish({onDone,again,caption,inscription,practice=false}:{onDone:()=>void;again?:()=>void;caption?:string;inscription?:string;practice?:boolean}){
  const svg=useRef<SVGSVGElement>(null)
- const [complete,end]=useState(quiet)
  const [time]=useState(()=>Date.now())
- const [paused,stop]=useState(false)
- const stopped=useRef(false)
- const skip=useRef<()=>void>(()=>{})
  useLayoutEffect(()=>{
-  const canvas=svg.current!
-  // Leave the silk, goldwork and paint definitions in place between frames.
-  canvas.innerHTML=definitions+'<g data-ink-frame=""></g>'
-  const layer=canvas.lastElementChild!
-  let stamp=0,last=0,token=0,elapsed=quiet()?2.38:0,lit=false
-  skip.current=()=>{cancelAnimationFrame(token);layer.innerHTML=finale(2.38);end(true)}
-  function show(now:number){
-   const dt=stamp?Math.min(.06,(now-stamp)/1000):0
-   stamp=now
-   if(!stopped.current&&!document.hidden){
-    const previous=elapsed
-    elapsed+=dt*(elapsed<.79?.5:1)
-    if(previous===0&&elapsed>0)feedback('near')
-    if(previous<.12&&elapsed>=.12)feedback('far')
-    if(!lit&&elapsed>=1.09&&!quiet()){lit=true;feedback('lit')}
-    if(now-last>14||!last){
-     layer.innerHTML=finale(elapsed);last=now
-    }
-    if(elapsed>=2.38){skip.current();return}
-   }
-   token=requestAnimationFrame(show)
-  }
-  show(0)
-  return ()=>cancelAnimationFrame(token)
+  // The fourth chapter has already played. Keep the keepsake on its final frame.
+  svg.current!.innerHTML=definitions+'<g data-ink-frame="">'+finale(2.38)+'</g>'
  },[])
  return <main className="journey rolling j-finale">
   <div className="painting-wrap"><div className="j-screen"><svg ref={svg} viewBox="0 0 1672 941" role="img" aria-label="两人走到桥心，一起托起桃花灯。灯火照亮桥栏，金色倒影落入水面。"/></div></div>
   <div className="j-tools"><button className="j-tool" onClick={onDone} aria-label={practice?'返回指南':caption?'回看桥灯':'回园'}><ChevronLeft/></button><div>
-   <SoundButton/>{!complete&&<><button className="j-tool" aria-label={paused?'继续':'暂停'} onClick={()=>{stopped.current=!paused;stop(!paused)}}>{paused?<Play size={19}/>:<Pause size={19}/>}</button>
-   <button className="j-tool" onClick={()=>skip.current()} aria-label="跳过结灯动画"><SkipForward size={18}/></button></>}</div></div>
-  {complete&&<div className="end-note" aria-live="polite"><h1>{caption||'桥灯已亮'}</h1>
+   <SoundButton/></div></div>
+  <div className="end-note" aria-live="polite"><h1>{caption||'桥灯已亮'}</h1>
     <p className={inscription?'inscription':''}>{inscription||(caption?'两个人愿意留下的话，都收在这里。':'这一次，听见了彼此。')}</p>
     <div className="actions"><button className="btn primary" onClick={onDone}>{practice?'返回指南':caption?'回看桥灯':'回到园子'}</button>
-    {again&&<>{!practice&&<Print bridge time={time} promise={inscription}/>}<button className="btn again" onClick={again}>再走一遍</button></>}</div></div>}
+    {again&&<>{!practice&&<Print bridge time={time} promise={inscription}/>}<button className="btn again" onClick={again}>再走一遍</button></>}</div></div>
  </main>
 }

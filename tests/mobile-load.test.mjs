@@ -25,10 +25,11 @@ test('横竖屏和直达链接只提前下载本页的画，不预取其他页�
  const cases=[
   [390,844,'','phone-sm'],[560,840,'#home','phone-sm'],[561,840,'','phone'],
   [844,390,'','garden-sm'],[1024,510,'','garden-sm'],[1440,900,'','garden'],
-  [390,844,'#guide',''],[390,844,'#practice',''],[390,844,'#solo',''],
-  [390,844,'#scroll','lake-sm'],[844,390,'#story/cards','emblems-sm'],
-  [1440,900,'#scroll','lake'],[390,844,'#scroll','emblems-sm',true],
-  [390,844,'#story/film','lake-sm',true]
+  [390,844,'#guide',''],[390,844,'#practice','emblems-sm'],[390,844,'#solo',''],
+  [390,844,'#scroll','emblems-sm'],[844,390,'#story/cards','emblems-sm'],
+  [1440,900,'#scroll','emblems'],[390,844,'#scroll','emblems-sm',true],
+  [1440,900,'#story','emblems'],[390,844,'#scroll/cards','emblems-sm'],
+  [1440,900,'#story/film','lake'],[390,844,'#story/film','lake-sm',true]
  ]
  for(const [width,height,hash,name,quiet] of cases){
   const {window:w}=new JSDOM('<head><script type="module" src="./app.js"></script></head>',{url:'https://test.invalid/garden/'+hash,runScripts:'outside-only'})

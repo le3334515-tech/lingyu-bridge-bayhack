@@ -16,7 +16,7 @@ const copy=(name,to=name)=>{
  copyFileSync(src,dst)
 }
 const original=readFileSync(resolve(source,'index.html'),'utf8')
-const description='把说不出口的小事写下来，再选一句想让对方听见的话。轻点水面，走进灵语桥的桃花共读。'
+const description='把说不出口的小事写下来，再选一句想让对方听见的话。点开四张画牌，走进灵语桥的桃花共读。'
 // This small classic script follows the blocking stylesheet. The entry script
 // starts first; the painting can then transfer while the JS finishes loading.
 // The LAN server uses a strict script policy and the offline HTML already embeds its art.
@@ -29,10 +29,8 @@ const preload=`<script>
   if(matches('(orientation:landscape) and (max-height:510px)')) art=matches('(max-width:1024px)')?'garden-sm':'garden'
   else if(matches('(orientation:portrait) and (max-width:560px)')) art='phone-sm'
   else art=matches('(max-width:740px),(max-aspect-ratio:4/5)')?'phone':'garden'
- }else if(route==='#scroll'||route==='#story'){
-  let quiet=matches('(prefers-reduced-motion:reduce)')
-  try{quiet=quiet||localStorage.getItem('lingyu.motion')==='quiet'}catch{}
-  const cards=location.hash.endsWith('/cards')||(quiet&&!location.hash.endsWith('/film'))
+ }else if(route==='#scroll'||route==='#story'||route==='#practice'){
+  const cards=!location.hash.endsWith('/film')
   art=(cards?'emblems':'lake')+(matches('(max-width:1024px)')?'-sm':'')
  }else return
  const link=document.createElement('link')

@@ -1,7 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {fireEvent} from '@testing-library/dom'
-import {runServer,room,client} from './http-client.mjs'
+import {runServer,room} from './http-client.mjs'
 import {wait,screen} from './screen.mjs'
 test('通过两个独立网页实例注册、扫码结伴、关掉又回来，收到对方新信和确认回信',async t=>{
  const {a,b}=await runServer(t)
@@ -110,37 +109,40 @@ test('实际客户端断线待同步，恢复后按顺序私存，不覆盖另�
  await restored.tap('私人手记 · 1 页')
  assert.match(restored.body(),/等下班时想一起走/)
 })
-test('开场无需再点水面，自动走近、投石，入水后才出现四张牌',async t=>{
+test('园子、共读、长卷与练习首次进入即有四张牌，不自动入画',async t=>{
  const {a}=await runServer(t)
- const s=await screen(t,a,'scroll',{motion:true})
- await s.until(()=>s.q('.drop-action'),'抵达岸边',7300)
- await s.until(()=>s.q('ellipse[cx="526"][cy="549"]'),'默认落点',4200)
- assert.equal(s.all('.j-card').length,0)
- await s.until(()=>s.all('.j-card').length===4,'自动出牌',3900)
- await s.go('home');await s.go('scroll')
- assert.equal(s.all('.j-card').length,4)
- await s.tap(s.q('[aria-label="重看入画"]'))
- assert.ok(s.q('.rolling'))
+ for(const route of ['home','scroll','story','practice']){
+  const s=await screen(t,a,route,{motion:true})
+  if(route==='home')await s.tap(s.q('.garden .gate-chao'))
+  assert.deepEqual(s.all('.j-card strong').map(c=>c.textContent),['落子','听潮','寻根','结灯'],route)
+  assert.equal(s.q('.rolling,.drop-action,.chapter-action,[aria-label="重看入画"]'),null,route)
+  if(route==='practice')assert.ok(s.q('.hb-practice .j-card'))
+  else assert.ok(s.btn('连看四幕'))
+  s.close()
+ }
+})
+test('长卷直达链接展示全景四幕，暂停不推进，切幕和退出均由观众控制',async t=>{
+ const {a}=await runServer(t)
+ const s=await screen(t,a,'home',{motion:true,configure(w){
+  w.SVGSVGElement.prototype.getBoundingClientRect=()=>new w.DOMRect(0,0,390,844)
+ }})
+ await s.go('story/film')
+ const scene=()=>s.q('.rolling.is-film .j-screen svg')
+ assert.equal(scene().getAttribute('viewBox'),'0 0 1672 941')
+ assert.equal(scene().getAttribute('preserveAspectRatio'),'xMidYMid meet')
+ assert.equal(s.q('.j-card,.drop-action,.chapter-action'),null)
+ await s.tap(s.q('[aria-label="暂停"]'))
+ const still=scene().innerHTML
+ await wait(160)
+ assert.ok(scene().innerHTML===still,'暂停期间画面应保持不变')
+ await s.tap(s.q('[aria-label="继续"]'))
+ await s.until(()=>scene().innerHTML!==still,'恢复播放')
+ await s.tap('听潮')
+ assert.equal(s.q('.j-track [aria-pressed="true"]').textContent,'听潮')
+ assert.ok(scene().querySelector('[data-listening]')&&scene().querySelector('[data-tide-wave]'))
  await s.tap('看牌')
  assert.equal(s.all('.j-card').length,4)
-})
-test('开场仍能指定落点，暂停期间不会提前进入四牌',async t=>{
- const {server}=await runServer(t)
- const s=await screen(t,client(server),'scroll',{motion:true})
- await s.tap(s.q('[aria-label="暂停"]'))
- await wait(350)
- assert.ok(!s.q('.drop-action'))
- await s.tap(s.q('[aria-label="继续"]'))
- await s.until(()=>s.q('.drop-action'),'停住等候',7800)
- s.q('.drop-action').focus()
- await wait(540)
- assert.equal(s.all('.j-card').length,0)
- const svg=s.q('.j-screen svg')
- svg.getBoundingClientRect=()=>({width:836,height:470.5,left:12,top:14})
- fireEvent.click(s.q('.drop-action'),{clientX:349,clientY:291,detail:1})
- await s.until(()=>s.q('ellipse[cx="674"][cy="554"]'),'命中触点',2100)
- await s.until(()=>s.all('.j-card').length===4,'出牌',3400)
- assert.equal(s.all('.j-screen').length,0)
+ assert.equal(s.q('.rolling,.drop-action,.chapter-action'),null)
 })
 
 test('退出登录后，演示的手记、草稿及自卷不沿用上一个人的内容',async t=>{

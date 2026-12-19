@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import {fireEvent} from '@testing-library/dom'
 import {runServer} from './http-client.mjs'
 import {screen,wait} from './screen.mjs'
+import {approachTime,impact} from '../src/scene.ts'
+import {tideCue} from '../src/tide.ts'
 
 // Observe the graph constructed by the actual release client without requesting a device.
 function tracks(){
- const drops=[],notes=[],gains=[]
+ const drops=[],notes=[],gains=[],samples=[]
  const param=()=>({value:0,setValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){}})
  const node=()=>({connect(v){return v}})
  function configure(w){
@@ -21,7 +23,10 @@ function tracks(){
    async close(){}
    async suspend(){}
    async decodeAudioData(x){return {kind:new Uint8Array(x)[0]}}
-   createBuffer(n,size){return {getChannelData:()=>new Float32Array(size)}}
+   createBuffer(n,size){
+    const channels=Array.from({length:n},()=>new Float32Array(size))
+    return {channels,getChannelData:i=>channels[i]}
+   }
    createGain(){const gain=param();gains.push(gain);return {...node(),gain}}
    createDynamicsCompressor(){return {...node(),threshold:param(),ratio:param(),attack:param(),knee:param(),release:param()}}
    createStereoPanner(){return {...node(),pan:param()}}
@@ -29,76 +34,105 @@ function tracks(){
    createBiquadFilter(){return {...node(),Q:param(),frequency:param()}}
    createAnalyser(){return {...node(),frequencyBinCount:128,getByteFrequencyData(){}}}
    createMediaStreamSource(){return node()}
-   createBufferSource(){return {...node(),playbackRate:param(),start(t){if(this.buffer.kind===1)drops.push([this.playbackRate.value,t])}}}
+   createBufferSource(){return {...node(),playbackRate:param(),start(t){
+    if(this.buffer.kind===1)drops.push([this.playbackRate.value,t])
+    if(this.buffer.channels)samples.push(this.buffer.channels)
+   }}}
    createOscillator(){return {...node(),frequency:param(),start(t){notes.push([this.frequency.value,t])},stop(){}}}
   }
  }
- return {configure,drops,notes,gains,reset:()=>{drops.length=0;notes.length=0}}
+ return {configure,drops,notes,gains,samples,reset:()=>{drops.length=0;notes.length=0;samples.length=0}}
 }
-function start(s,el){el.dispatchEvent(new s.w.Event('animationstart',{bubbles:true}))}
+// Supply the browser's frame timestamps and a ready lake painting. Scene time,
+// pause handling and the sound graph all come from the production client.
+function frameClock(w){
+ w.SVGSVGElement.prototype.getBoundingClientRect=()=>new w.DOMRect(0,0,844,390)
+ w.Image=class{complete=true}
+ const queue=new Map()
+ let id=0,now=1000
+ w.requestAnimationFrame=fn=>{queue.set(++id,fn);return id}
+ w.cancelAnimationFrame=token=>queue.delete(token)
+ return ms=>{
+  const end=now+ms
+  do{
+   now=Math.min(end,now+50)
+   for(const [key,fn] of [...queue])if(queue.delete(key))fn(now)
+  }while(now<end)
+ }
+}
 
-test('四张大牌的声响跟着各自的画笔出现，小牌悬停、收回和重复事件保持安静',async t=>{
+test('听潮只起一阵浪，寻根有纸声与琴音，结灯只响一次，收牌后不再触发',async t=>{
  const {a}=await runServer(t)
  const p=tracks()
- const s=await screen(t,a,'story/cards',{motion:true,configure:p.configure})
+ const s=await screen(t,a,'story',{motion:true,configure:p.configure})
  await s.tap(s.q('.j-tool[aria-pressed]'))
  assert.equal(s.q('.j-tool[aria-pressed]').getAttribute('aria-pressed'),'true')
- const series=[['stone'],['near','far','meet'],['root'],['lit']]
- for(let i=0;i<4;i++){
+ const advance=frameClock(s.w)
+ for(const [i,at] of [[1,tideCue],[2,.31],[3,1.09+.79]]){
   p.reset()
-  const c=s.q('.j-card.j-'+i)
-  const cues=series[i]
-  for(const n of c.querySelectorAll('[data-cue]'))start(s,n)
-  await s.tap(c)
-  assert.deepEqual([p.drops.length,p.notes.length],[0,0])
-  const face=s.q('.j-focus')
-  const marks=[...face.querySelectorAll('[data-cue]')]
-  assert.deepEqual(marks.map(m=>m.dataset.cue),cues)
-  for(const n of marks){start(s,n);start(s,n)}
-  const count=[p.drops.length,p.notes.length]
-  if(i===0)assert.deepEqual(p.drops,[[1,0]])
+  const card=s.q('.j-card.j-'+i)
+  fireEvent.mouseEnter(card)
+  assert.equal(p.samples.length+p.drops.length+p.notes.length,0)
+  await s.tap(card)
+  assert.ok(s.q('.chapter-action'))
+  advance(0)
+  p.reset()
+  advance(Math.round(at*1000)-55)
+  assert.equal(p.samples.length+p.drops.length+p.notes.length,0,'动作尚未发生')
+  advance(110)
+  advance(250)
+  assert.equal(p.drops.length,0)
   if(i===1){
-   assert.equal(p.drops.length,2)
-   assert.ok(p.drops[0][0]>1&&p.drops[1][0]<1)
-   assert.ok(p.notes.some(([n])=>Math.abs(n-588)<2))
-  }
-  if(i===2||i===3){
-   assert.equal(p.drops.length,0)
+   assert.equal(p.samples.length,1)
+   assert.equal(p.samples[0].length,2)
+   assert.ok(p.samples[0].every(channel=>channel.some(value=>Math.abs(value)>.001)))
+   assert.equal(p.notes.length,0)
+  }else{
+   assert.equal(p.samples.length,i===2?2:0)
    assert.equal(p.notes.length,i===2?4:25)
    assert.ok(p.notes[0][0]>290&&p.notes[0][0]<304)
   }
-  p.reset()
-  await s.tap(face.querySelector('.leaf-replay'))
-  assert.equal(p.drops.length+p.notes.length,0)
-  for(const n of face.querySelectorAll('[data-cue]'))start(s,n)
-  assert.deepEqual([p.drops.length,p.notes.length],count)
-  await s.tap(face.querySelector('.leaf-replay'))
-  face.parentElement.classList.add('closing')
-  for(const n of face.querySelectorAll('[data-cue]'))start(s,n)
-  assert.deepEqual([p.drops.length,p.notes.length],count)
-  face.parentElement.classList.remove('closing')
-  await s.tap(face.querySelector('.j-exit'))
+  await s.tap(s.q('.chapter-action .skip'))
+  assert.ok(s.q('.j-focus'))
+  assert.equal(s.q('[data-cue],.leaf-accents'),null)
+  await s.tap(s.q('.j-focus .j-exit'))
   await s.until(()=>!s.q('.j-focus'),'收回')
+  p.reset()
+  advance(7000)
+  assert.equal(p.samples.length+p.drops.length+p.notes.length,0)
  }
 })
 
-test('离手后暂停不会提前发出水声，恢复后只在命中目标时响一次',async t=>{
+test('落子随全景入水响一次，暂停不抢拍，重播提前跳过不会留下水声',async t=>{
  const {a}=await runServer(t)
  const p=tracks()
  const s=await screen(t,a,'scroll',{motion:true,configure:p.configure})
  await s.tap(s.q('.j-tool[aria-pressed]'))
- await s.until(()=>s.q('.drop-action'),'等待投石',9300)
- const svg=s.q('.j-screen svg')
- svg.getBoundingClientRect=()=>({width:1672,height:941,left:0,top:0})
- fireEvent.click(s.q('.drop-action'),{clientX:1127,clientY:569,detail:1})
- await s.tap(s.q('[aria-label="暂停"]'))
- await wait(950)
+ const advance=frameClock(s.w)
+ await s.tap(s.q('.j-card.j-0'))
+ assert.ok(s.q('.chapter-action'))
+ advance(0)
+ p.reset()
+ const hit=Math.round(1000*(approachTime+impact({x:526,y:549})))
+ advance(hit-60)
+ assert.equal(p.notes.length,8,'两步脚步声')
  assert.equal(p.drops.length,0)
- await s.tap(s.q('[aria-label="继续"]'))
- await s.until(()=>p.drops.length,'入水',2300)
- assert.ok(s.q('ellipse[cx="1127"][cy="569"]'))
- assert.ok(p.drops[0][0]<1)
- await s.until(()=>s.q('.j-cards'),'四牌',3500)
+ await s.tap(s.q('.chapter-action [aria-label="暂停"]'))
+ advance(1000)
+ assert.equal(p.drops.length,0)
+ await s.tap(s.q('.chapter-action [aria-label="继续"]'))
+ advance(120)
+ assert.equal(p.drops.length,1)
+ assert.ok(s.q('.chapter-action ellipse[cx="526"][cy="549"]'))
+ advance(500)
+ assert.equal(p.drops.length,1)
+ await s.tap(s.q('.chapter-action .skip'))
+ await s.tap(s.q('.j-focus .leaf-replay'))
+ assert.ok(s.q('.chapter-action'))
+ advance(0)
+ advance(hit-120)
+ await s.tap(s.q('.chapter-action .skip'))
+ advance(5000)
  assert.equal(p.drops.length,1)
 })
 
@@ -128,7 +162,8 @@ test('麦克风工作时配乐与音效余音一起压低，关闭后恢复用�
  assert.ok(s.btn('说好了'))
  assert.equal(p.gains[1].value,0)
  assert.equal(p.gains[2].value,0)
- start(s,s.q('.j-focus [data-cue=stone]'))
+ assert.equal(s.q('.chapter-action,[data-cue]'),null)
+ assert.ok(s.q('.speech-record'),'录音界面保持开启')
  assert.equal(p.drops.length,0)
  await s.tap(s.q('[aria-label="取消语音输入"]'))
  assert.deepEqual(p.gains.slice(0,3).map(g=>g.value),settings)

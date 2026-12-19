@@ -305,7 +305,6 @@ function Reading(p:Active){
   const status = !started?'点开落子，查看邀请':!me.confirmed?'点开听潮，写下想法':!them.confirmed?'等'+names[peer]+'回应':
     !unlocked?'都已确认，点听潮揭晓':isLight(s)?'已收进桥灯':them.save&&!me.save?'对方想收藏，点结灯确认':'点牌回看两岸的心意'
   const [ending,end]=useState(false)
-  const initial=useRef(!s.revealed&&!me.joined&&!me.done)
   const illuminated=isLight(s), alreadyLit=useRef(illuminated)
   const synced=!live().pending
   useEffect(()=>{
@@ -318,7 +317,7 @@ function Reading(p:Active){
     if(!illuminated)end(false)
   },[illuminated,synced,step])
   if(ending&&illuminated)return <Finish caption="收进桥灯" inscription={s.promise?.accepted?s.promise.text:undefined} onDone={()=>go('lights',s.id)}/>
-  return <Board index={step} select={setStep} leave={()=>go('read')} intro={initial.current}
+  return <Board index={step} select={setStep} leave={()=>go('read')}
    tools={<>{!live().member&&<button className="j-tool skip give-device" onClick={p.switchRole}>交给{names[peer]}</button>}
     <button className="j-tool skip" onClick={()=>go('visits','boat~'+s.id)}>归舟</button></>}
    invitation={(s.demo?'示例 · ':'')+status}

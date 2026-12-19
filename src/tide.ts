@@ -1,17 +1,8 @@
-import {clamp,ease,group,line,mix,n,oval,p,path,repeat,at} from './ink.ts'
-const {sin,cos,PI,min,max,exp}=Math
+import {clamp,ease,group,line,oval,p,path,repeat,at} from './ink.ts'
+const {sin,cos,PI,max,exp}=Math
 
 export const listenTime=3.48
 export const tideCue=1.36
-
-export function listeningView(t:number,aspect:number){
- const u=ease(t/2.47)-.23*ease((t-2.6)/1.05)
- const width=min((661-85*u)*aspect,724-110*u)
- const height=width/aspect
- const x=mix(311,344,u)
- const top=max(0,min(941-height,mix(431,447,u)-height/2))
- return [max(0,x-width/2),top,width,height].map(n).join(' ')
-}
 
 // A travelling packet raises the water locally. Each row bends a little later
 // as it meets the shallows. A weaker return wave runs back towards the bridge.

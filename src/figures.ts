@@ -43,7 +43,7 @@ export const actorInk=gradient('sl-carmine',['#8b1c1e','#c93523','#df482d','#a72
 
 // Both blank faces turn in profile. The gown's hair flows in two tapered locks;
 // the other figure has a high tied guan, bare temple and a straight jaw.
-function portrait(girl:boolean,angle:number,breeze:number,bend:number,listening=false){
+function portrait(girl:boolean,angle:number,breeze:number,bend:number){
  const g=girl
  const face=path(g?'M-21 -9C-22 -28 9 -32 17 -18Q21 -11 20 -4Q20 -1 23 4Q24 5.5 20.9 6L20 10Q20 21 15 23C10 25 -4 19 -12 13Z':
   'M-24 -14L-5 -29Q17 -30 21 -15L22 -4L21 0L26 7L22 8L21 17Q21 25 16 26L4 24L-13 13Z',skin,edge+' data-scene-face="'+(g?'near':'far')+'"')
@@ -61,11 +61,11 @@ function portrait(girl:boolean,angle:number,breeze:number,bend:number,listening=
    path('M-30 -12C-36 -39 -9 -34 2 -30Q-10 -28 -21 -5L-23 12L-28 17Z',hair)+
    line('M-30 -26C-22 -43 -3 -36 -12 -22M-21 -33C-18 -50 6 -45 -7 -33M-34 -29Q-22 -38 -18 -24M-14 -24Q4 -35 17 -21','#80533c',.83,.85)+
    line('M14 -24Q14 -13 2 -9M18 -18Q25 -10 23 -2M-25 -2Q-21 9 -27 16',hair,.84,.96,thin)+
-   (listening?'':path('M-7 -10Q-11 2 -8 16C-6 29 -14 48 -19 54C-12 35 -14 24 -16 17L-17 -1Z',hair)+
-   line('M-9 0C-8 21 -3 21 -10 41M-23 1Q-13 23 -27 41','#41231d',.74,.9,thin))+
+   path('M-7 -10Q-11 2 -8 16C-6 29 -14 48 -19 54C-12 35 -14 24 -16 17L-17 -1Z',hair)+
+   line('M-9 0C-8 21 -3 21 -10 41M-23 1Q-13 23 -27 41','#41231d',.74,.9,thin)+
    stamp('pin',0,0)+group(at(-33,-10,1,-angle+4*breeze),
     line('M0 0V20M-5 1V13',gold,1.2)+oval(0,11,1.25,1.9,'#ffdb88')+oval(0,22,2,3.3,'#c64027')+oval(-5,15,1.6,2.2,'#f7c675'))+
-   (listening?'':group(at(-12,8,1,-angle+6*breeze),line('M0 0V15','#c7823f',1.3)+oval(0,16,1.9,3.4,'#ffe2aa')))
+   group(at(-12,8,1,-angle+6*breeze),line('M0 0V15','#c7823f',1.3)+oval(0,16,1.9,3.4,'#ffe2aa'))
  }else{
   const drift=7*breeze
   back=path('M-18 -12C-25 10 -26 27 -38 37L-18 41L0 16L-7 -8Z',hair)+
@@ -77,14 +77,6 @@ function portrait(girl:boolean,angle:number,breeze:number,bend:number,listening=
    line('M-26 -9Q-25 -22 -15 -29M-21 -7Q-17 -26 -7 -28M-12 -15Q5 -24 15 -22M-19 11L-21 20','#7b5c43',.8,.68,thin)+
    line('M-28 -27Q-15 -37 6 -33','#ce9956',1.6)+
    path('M-17 7L-11 12L-8 18L-15 14Z','#c18e62','opacity=".31"')
- }
- if(listening){
-  // The near ear shows through a parted lock. Keep the earring vertical as she turns.
-  fore+=path('M-6 -4C-13 -12 -18 -3 -14 5Q-9 13 -5 8L-3 4',skin,edge+' data-ear=""')+
-   line('M-12 2Q-14 -4 -10 -4Q-6 -3 -9 1Q-10 3 -7 4','#b77955',1.15,1,thin)+
-   line('M6 1Q10 5 16 1M14 2L17 3','#472728',1.22,.97,thin)+
-   line('M5 -4Q10 -7 14 -5','#66392a',.93,.85,thin)+
-   group(at(-9,8,1,-angle+breeze*6),oval(0,0,1.8,1.8,gold)+line('M0 0V9',gold,1.2)+oval(0,10,1.9,3,'#ad3124'))
  }
  return {back,face:group('rotate('+n(angle)+')',face+fore)}
 }
@@ -101,8 +93,9 @@ export function listener(t:number){
  const shoulder:XY=[hip[0]+96*sin(rad),hip[1]-96*cos(rad)]
  const [x,y]=shoulder
  const hx=x+24+19*bow+3*turn,hy=y-36+32*bow+5*turn+1.35*sin(3.6*t)
- const angle=17+7*bow-30*turn+1.2*breeze
- const head=portrait(true,angle,breeze,1,true)
+ // Keep the same unpainted profile and bowed hairline as the letter scene.
+ const angle=17+16*bow-3*turn+1.2*breeze
+ const head=portrait(true,angle,breeze,1)
  const gown=group(at(hip[0],559),
   ties(hip[1]-559,1,breeze)+
   path('M-3 -96C-49 -102 -60 -30 -166 -13Q-106 0 -46 -4Q-4 6 15 -9L12 -77Z','url(#sl-red)',edge)+

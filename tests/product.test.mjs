@@ -26,18 +26,16 @@ async function app(t,route='',file='灵语桥',url='https://test.invalid/'){
    fireEvent.click(el)
    await wait()
  }
- const tap=async q=>{if(q.startsWith('.leaf')&&find('.rolling'))await click('看牌');await click(find(q))}
+ const tap=q=>click(find(q))
  const set=async (v,n=0,q='textarea')=>{fireEvent.input(all(q)[n],{target:{value:v}});await wait()}
  const go=async r=>{w.location.hash=r;await wait()}
  t.after(()=>{w.close();assert.deepEqual(errors,[])})
  await wait()
  return {w,d,find,all,text,tap,click,set,go,clip:()=>clip,switchUser:async()=>{
-   if(find('.rolling'))await click('看牌')
    await click(find('.j-focus .give-device')||find('.give-device')||find('.switch'))
    assert.ok(find('.handoff'),'先遮住原来的视图')
    assert.equal(all('textarea, .j-card, .lyp-views, .panel, .mast, .dock').length,0)
    await tap('.handoff .primary')
-   if(find('.rolling'))await click('看牌')
   }}
 }
 test('离线首页可加载，文字图像和样式已内嵌，无外链请求',async t=>{
@@ -49,17 +47,16 @@ test('离线首页可加载，文字图像和样式已内嵌，无外链请求',
  const css=a.find('style').textContent
  assert.ok(css.includes('data:font/woff2')&&css.includes('data:image/webp'))
  assert.doesNotMatch(css,/\.\.\/art\/|url\(undefined/)
- await a.tap('.entry:nth-child(2)')
- assert.ok(a.find('.rolling'));await a.click('看牌');assert.equal(a.all('.j-cards .leaf').length,4)
+ await a.tap('.garden .gate-chao')
+ assert.deepEqual(a.all('.j-card strong').map(el=>el.textContent),['落子','听潮','寻根','结灯'])
+ assert.equal(a.find('.rolling,.drop-action,.chapter-action,[aria-label="重看入画"]'),null)
  fireEvent.keyDown(a.d.body,{key:'Escape'});await wait()
  assert.ok(a.find('.garden'))
 })
-test('独立五幕，出牌后人物消失，点牌放大收回，交接时无泄漏，结灯完成',async t=>{
+test('离线共读直接出牌，交接时不泄露原文，点亮桥灯直接显示结果',async t=>{
  const a=await app(t,'','桃花共读','file:///demo.html')
- assert.ok(a.find('.rolling .j-screen svg'))
- await a.click('看牌')
  assert.equal(a.all('.j-card').length,4)
- assert.equal(a.all('.j-screen').length,0)
+ assert.equal(a.find('.j-screen,.chapter-action,.drop-action'),null)
  await a.tap('.j-card.j-0')
  await a.set('这周去看花，我还没有说的秘密。')
  await a.click('选择分享片段')
@@ -81,7 +78,8 @@ test('独立五幕，出牌后人物消失，点牌放大收回，交接时无�
  assert.doesNotMatch(a.text(),/我还没有说的秘密|我等你/)
  await a.click('一起结灯')
  await a.click('点亮桥灯')
- assert.ok(a.find('.j-finale'))
+ assert.match(a.find('.j-finale').textContent,/桥灯已亮/)
+ assert.equal(a.find('.chapter-action,.is-film,[aria-label="暂停"],[aria-label="跳过结灯动画"]'),null)
  assert.doesNotMatch(a.text(),/这周去看花|当然可以/)
 })
 test('只写事实即可整理、编辑、复制和私存，切换角色隔离草稿及私藏',async t=>{
@@ -220,13 +218,18 @@ test('西窗信笺先拆后看，可回信；拾景支持两人补记',async t=>
  assert.match(a.text(),/月亮倒映在水里/)
 })
 
-test('独立演示可暂停与跳过，放大的卡按原位置收回，不改变路由',async t=>{
+test('主动连看四幕可暂停与跳过，收牌后焦点回原位，路由不变',async t=>{
  const a=await app(t,'scroll')
  const before=a.w.location.href
+ assert.equal(a.all('.j-card').length,4)
+ await a.click('连看四幕')
+ assert.ok(a.find('.rolling.is-film'))
  await a.tap('[aria-label=暂停]')
- assert.ok(a.find('.paused'))
+ assert.ok(a.find('[aria-label=继续]'))
  await a.tap('[aria-label=继续]')
+ assert.ok(a.find('[aria-label=暂停]'))
  await a.click('看牌')
+ assert.equal(a.find('.rolling,.chapter-action'),null)
  for(let i=0;i<4;i++){
   await a.click(a.all('.leaf')[i])
   assert.equal(a.w.location.href,before)

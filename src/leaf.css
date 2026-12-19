@@ -27,9 +27,6 @@
 .leaf-plate{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;z-index:-2}
 .journey .j-emblem{background:none}
 .j-emblem .leaf-plate{z-index:0}
-.j-emblem .leaf-accents{display:none}
-.j-cards:not([inert]) .j-card:is(:focus-visible,:active) .leaf-accents{display:initial}
-@media(hover:hover){.j-cards:not([inert]) .j-card:hover .leaf-accents{display:initial}}
 .leaf-replay{position:absolute;left:12px;top:12px;width:44px;height:44px;display:grid;place-items:center;color:#65371e}
 .leaf-replay:before{content:"";inset:5px;position:absolute;z-index:-1;border-radius:50%;background:#fff0d4db;border:1px solid #87532961}
 .leaf-replay svg{transition:transform .32s}
@@ -166,76 +163,5 @@
 .typing .journey .j-edit .j-exit{top:3px}
 .typing .journey .j-edit textarea.field{font-size:17px;max-height:120px}
 
-/* Moving brush marks are deliberately finite. The original print remains at rest. */
-.leaf-accents{pointer-events:none}
-.leaf-accents :is(.leaf-blossom,.leaf-flame,.leaf-shimmer,.leaf-drop,.leaf-spray,.leaf-root,.leaf-ripple,.leaf-meeting){opacity:0}
-.leaf-ripple{animation:leaf-ring 1.88s cubic-bezier(.15,.57,.32,1) both}
-@keyframes leaf-ring{
- 0%{opacity:0;transform:scale(.11)}
- 14%{opacity:1}
- 50%{opacity:.84}
- 100%{opacity:0;transform:scale(1.28)}
-}
-.leaf-drop{animation:leaf-fall .61s .18s linear both;transform-origin:138px 492px}
-@keyframes leaf-fall{
- 0%{opacity:0;transform:translate(-120px,-144px) rotate(-60deg)}
- 12%{opacity:1;transform:translate(-105.6px,-160px) rotate(-20deg)}
- 25%{transform:translate(-90px,-167px) rotate(25deg)}
- 37.5%{transform:translate(-75px,-162px) rotate(68deg)}
- 50%{transform:translate(-60px,-148px) rotate(110deg)}
- 62.5%{transform:translate(-45px,-126px) rotate(152deg)}
- 75%{transform:translate(-30px,-94px) rotate(195deg)}
- 87.5%{opacity:1;transform:translate(-15px,-52px) rotate(238deg)}
- 98%{opacity:1}
- 100%{opacity:0;transform:translate(0,0) rotate(280deg)}
-}
-.leaf-meeting{transform-origin:207px 507px;mix-blend-mode:screen;animation:leaf-meet 1.52s .97s ease-out both}
-@keyframes leaf-meet{0%{opacity:0;transform:scale(.1)}33%{opacity:.96}100%{opacity:0;transform:scale(1.6)}}
-.leaf-spray{animation:leaf-splash .74s both}
-@keyframes leaf-splash{
- 0%{opacity:0;transform:scale(.05);animation-timing-function:cubic-bezier(.17,.72,.33,1)}
- 15%{opacity:1}
- 47%{opacity:.95;transform:scale(1);animation-timing-function:cubic-bezier(.57,0,.86,.38)}
- 100%{opacity:0;transform:scale(1.65,.06)}
-}
-.leaf-root{stroke-dasharray:1;animation:leaf-trace 2.55s ease-out both;animation-delay:inherit}
-.leaf-tip{stroke-dasharray:.074 1;opacity:0;animation:leaf-tip 1.73s ease-out both;animation-delay:inherit}
-@keyframes leaf-tip{
- 0%{opacity:0;stroke-dashoffset:.074}
- 13%,80%{opacity:.98}
- 100%{opacity:0;stroke-dashoffset:-1}
-}
-@keyframes leaf-trace{
- 0%{opacity:0;stroke-dashoffset:1}
- 14%{opacity:.93}
- 68%{opacity:.69;stroke-dashoffset:0}
- 100%{opacity:0;stroke-dashoffset:0}
-}
-.leaf-flame{transform-origin:227px 281px;animation:leaf-kindle 4.4s .25s both;mix-blend-mode:screen}
-@keyframes leaf-kindle{
- 0%{opacity:0;transform:scale(.28)}
- 22%{opacity:.95;transform:scale(1.16)}
- 48%{opacity:.45;transform:scale(.83)}
- 68%{opacity:.78;transform:scale(1)}
- 100%{opacity:0;transform:scale(1.16)}
-}
-.leaf-shimmer{transform-origin:center;transform-box:fill-box;animation:leaf-reflect 2.65s both}
-@keyframes leaf-reflect{
- 0%,100%{opacity:0;transform:scaleX(.12)}
- 23%{opacity:.9;transform:scaleX(1.26)}
- 46%{opacity:.25;transform:translateX(5px) scaleX(.57)}
- 74%{opacity:.77;transform:translateX(-8px)}
-}
-.leaf-blossom{animation:leaf-drift 3.36s linear both;--wind:1}
-.blossom-1,.blossom-3{--wind:-1}
-.blossom-2{animation-duration:2.9s}
-@keyframes leaf-drift{
- 0%{opacity:0;transform:translate(0,0) rotate(-15deg) scale(.5)}
- 13%{opacity:.98}
- 28%{transform:translate(calc(64px * var(--wind)),95px) rotate(70deg) scaleY(.45)}
- 54%{transform:translate(calc(24px * var(--wind)),181px) rotate(164deg)}
- 75%{opacity:.95;transform:translate(calc(80px * var(--wind)),254px) rotate(253deg) scaleY(.32)}
- 100%{opacity:0;transform:translate(calc(118px * var(--wind)),340px) rotate(330deg) scale(.67)}
-}
-@media(prefers-reduced-motion:reduce){.leaf-accents,.leaf-replay{display:none!important}}
-html[data-motion=quiet] :is(.leaf-accents,.leaf-replay),.typing .j-focus .leaf-replay{display:none!important}
+@media(prefers-reduced-motion:reduce){.leaf-replay{display:none!important}}
+html[data-motion=quiet] .leaf-replay,.typing .j-focus .leaf-replay{display:none!important}
