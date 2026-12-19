@@ -92,8 +92,17 @@ for(const route of ['scroll/cards','story/cards']){
     assert.ok(svg.querySelector('[data-listening] [data-ear]'),'听潮首帧应露出侧耳')
     assert.ok(svg.querySelector('[data-tide-wave]'),'听潮首帧应有水纹')
    }
-   const first=svg.lastElementChild.innerHTML
-   await until(()=>svg.lastElementChild.innerHTML!==first,title+' 应有画面变化')
+   const scene=svg.querySelector('image').nextElementSibling
+   const first=scene.innerHTML
+   const half=i===3?svg.querySelector('.cs-joining > g'):null
+   const start=half?.getAttribute('transform')
+   await until(()=>scene.innerHTML!==first,title+' 应有画面变化')
+   if(i===3){
+    assert.ok(half,'合灯前应有手持的半盏灯')
+    await until(()=>half.getAttribute('transform')!==start,'灯应随手掌移动')
+    assert.equal(svg.querySelector('.cs-joining > g'),half,'行走时不应重建灯面')
+    assert.equal(svg.querySelector('[data-lamp]'),null,'合拢前不绘制整盏灯')
+   }
    if(i===1)fireEvent.keyDown(d.activeElement,{key:'Escape'})
    else fireEvent.click(skip)
    await until(()=>!q('.chapter-action'),'未跳过'+title)
