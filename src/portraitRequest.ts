@@ -2,7 +2,7 @@ import type {Lens} from './portrait'
 
 const endpoint='https://lingyu-bridge-bayhack.pro-100-spac-9128.chatgpt.site/api/portrait'
 const view:Record<Lens,string>={'心理学':'feeling','社会学':'role','MBTI':'mbti','荣格八维':'jung'}
-export type PortraitResponse={anchor:string;thought:string;question:string;focus:string}
+export type PortraitResponse={anchor:string;secondAnchor?:string;thought:string;question:string;focus:string}
 const timeout='这次分析超时了。已保留选文，可以重试。'
 const unavailable='没有连上深读服务。已保留选文，可以重试。'
 
@@ -27,7 +27,11 @@ async function request(lens:Lens,passages:string[],signal:AbortSignal,retry:bool
     !passages.some(t=>t.includes(data.anchor))||typeof data.thought!=='string'||!data.thought.trim()||
     typeof data.question!=='string'||!data.question.trim())
   throw Error('未收到可核对的分析。已保留选文，可以重试。')
- return {anchor:data.anchor,thought:data.thought,question:data.question,focus:data.focus}
+ const second=data.secondAnchor
+ if(second!==undefined&&(typeof second!=='string'||second.length<2||second.length>40||second===data.anchor||
+    !passages.some((s,i)=>s.includes(data.anchor)&&passages.some((t,j)=>i!==j&&t.includes(second)))))
+  throw Error('第二处引文与所选记录不符，请重试。')
+ return {anchor:data.anchor,secondAnchor:second,thought:data.thought,question:data.question,focus:data.focus}
 }
 
 // Bound the whole operation, including reading the response body. Some

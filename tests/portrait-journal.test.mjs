@@ -28,7 +28,8 @@ async function loadJournal(t,book,respond){
  const s=await screen(t,{base:'https://le3334515-tech.github.io/lingyu-bridge',async send(path,init){
   calls.push({path,init})
   if(path!==url)throw Error('测试只允许画像接口')
-  return respond(JSON.parse(init.body).lens)
+  const {lens,passages}=JSON.parse(init.body)
+  return respond(lens,passages)
  }},'profile',{configure(w){
   w.document.documentElement.dataset.edition='visit'
   w.sessionStorage.setItem('lingyu.role','a')
@@ -38,7 +39,7 @@ async function loadJournal(t,book,respond){
  await s.until(()=>s.btn('从几页手记看自己'),'手记视角入口')
  return {...s,calls,readBook:()=>JSON.parse(s.w.localStorage.getItem('lingyu.self.v1.a'))}
 }
-async function openJournal(t,{pages=saved(),respond=lens=>Response.json({...answer,lens,focus:'感受与需要'})}={}){
+async function openJournal(t,{pages=saved(),respond=(lens,passages)=>Response.json({...answer,lens,secondAnchor:passages[1].slice(2,9),focus:'感受与需要'})}={}){
  const book=seedBook('a')
  book.pages.unshift(...pages)
  book.pages.push({...saved()[0],demo:true,fact:'示例手记'})
@@ -86,6 +87,7 @@ test('公开版从几页手记看自己可选两篇已存原话，删除预览�
   [first,'和朋友出门','我有点失落。','我先问了新的日期。','我更希望提早知道。'].join('\n'),
   [second,'我查了下周的日历。'].join('\n')
  ])
+ assert.ok(picker(s).textContent.includes(second.slice(2,9)))
  for(const key of ['anchor','thought','question'])assert.ok(picker(s).textContent.includes(answer[key]))
  assert.equal(submit(s),undefined)
  for(const name of ['重新分析','放入待确认画像','这不像我'])assert.ok(s.btn(name),name)
@@ -224,4 +226,26 @@ test('取消多页分析后丢弃迟到的回应，未勾选新授权时不重�
  assert.ok(submit(s).disabled&&!permit(s).checked)
  assert.equal(s.calls.length,1)
  assert.deepEqual(s.readBook().reviews,{})
+})
+
+test('多页原话核对失败后可重新授权重试，仅发送已勾选的内容',async t=>{
+ let count=0
+ const s=await openJournal(t,{respond:lens=>Response.json({...answer,lens,focus:'感受与需要',secondAnchor:++count===1?'同一页里的其他话':'画展挪到了周末'})})
+ await chooseBoth(s)
+ await s.tap(line(s,withheld))
+ await s.tap(permit(s))
+ await s.tap(submit(s))
+ await s.until(()=>s.q('.sy-feedback [role=alert]'),'告知第二处引文核对失败')
+ assert.ok(submit(s).disabled&&!permit(s).checked)
+ assert.equal(s.q('.sy-lens .sy-notes'),null)
+ assert.equal(count,1)
+ await s.tap(permit(s))
+ await s.tap(submit(s))
+ await s.until(()=>s.q('.sy-lens .sy-notes'),'再次同意后重试')
+ assert.match(s.calls[1].init.headers['Content-Type'],/application\/json/)
+ assert.equal(s.calls[0].init.body,s.calls[1].init.body)
+ assert.ok(!s.calls[1].init.body.includes(withheld))
+ await s.tap('重新分析')
+ assert.equal(count,2)
+ assert.ok(submit(s).disabled&&!permit(s).checked)
 })

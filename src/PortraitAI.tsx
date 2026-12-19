@@ -66,7 +66,7 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
    <header><strong>DeepSeek · {lens}</strong><small>仅供回看，不自动保存</small>
     <button type="button" className="sy-link hp-ai-clear" onClick={()=>show(undefined)}>清除结果</button></header>
    <div className="hp-ai-focus">{result.focus}</div>
-   <blockquote>原句「{result.anchor}」</blockquote>
+   <blockquote>原句「{result.anchor}」{result.secondAnchor&&<> 与「{result.secondAnchor}」</>}</blockquote>
    <p>{result.thought}</p>
    <p>{result.question}</p>
   </div>}

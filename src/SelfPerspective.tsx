@@ -18,7 +18,7 @@ const prompts:Record<string,string>={
  jung:'回想那一刻，你先留意到眼前的细节，还是先想起以前的经验？',
  mbti:'做这次选择时，你更想提前定下来，还是想暂时保留几个可能？'
 }
-type Result={anchor:string;thought:string;question:string;focus?:string}
+type Result={anchor:string;secondAnchor?:string;thought:string;question:string;focus?:string}
 interface Props{entry?:Entry;step?:number;pages?:Entry[];useDraft:(result:string,pages:Entry[],lens:string)=>void}
 
 // Entering reflection updates the draft timestamp even when its text is
@@ -100,7 +100,7 @@ function Consultation({lens,records,useDraft,step}:{lens:string;records:Entry[];
     <div ref={feedback} className="sy-feedback sy-stack">
      {result?<div className="sy-notes sy-stack" role="status">
       <strong className="hp-ai-focus">{title}{result.focus&&' · '+result.focus}</strong>
-      <small>{publicVisit?'DeepSeek':'联网模型'} · 待核对　依据「{result.anchor}」</small>
+      <small>{publicVisit?'DeepSeek':'联网模型'} · 待核对　依据「{result.anchor}」{result.secondAnchor&&<> 与「{result.secondAnchor}」</>}</small>
       <p>{result.thought}</p>
       <p className="sy-followup">{result.question}</p>
       <div className="actions">

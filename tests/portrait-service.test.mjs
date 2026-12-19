@@ -193,3 +193,15 @@ test('八维接受同一名称的大小写和对应中文，拒绝其他视角�
   assert.doesNotMatch(await res.text(),/准备做什么|我回答|你听到/)
  }
 })
+
+test('多页深读分别核对两处引文，拒绝同一页凑两句或虚构另一篇',async()=>{
+ const {request}=service()
+ const passages=['晚饭改期后我说都行。','看展推迟时我提了新时间。']
+ const read=secondAnchor=>request({...input,passages},{respond:()=>reply({...answer,secondAnchor})})
+ for(const other of ['改期','我说都行','未选原话',undefined])assert.equal((await read(other)).status,502)
+ for(const set of [passages,[...passages].reverse()]){
+  const res=await request({...input,passages:set},{respond:()=>reply({...answer,secondAnchor:'看展推迟'})})
+  assert.equal(res.status,200)
+  assert.equal((await res.json()).secondAnchor,'看展推迟')
+ }
+})
