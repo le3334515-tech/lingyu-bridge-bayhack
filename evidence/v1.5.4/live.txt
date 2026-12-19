@@ -1,0 +1,43 @@
+Public Pages, Chrome, isolated mobile contexts, reduced motion
+PASS home, single and visits share the brand and four controls with no extra navigation or dock
+PASS host waits alone and renders an invitation
+PASS rendered QR 376x378 decodes to the public invitation and matches the displayed code
+PASS both devices show personal and hidden partner cards automatically after B opens the decoded URL
+PASS both avatar names match the correct personal and partner cards after scanning
+PASS third device rejected with HTTP 410 and a consumed invitation notice
+PASS opening and folding changes peer writing status and keeps the draft private
+PASS event stays hidden until both submit, then both see the correct own and peer cards in tide
+PASS both readers must confirm before reflection starts
+PASS root stays hidden until both submit, then both see the correct own and peer cards in light
+PASS light stays hidden until both submit, then both see the correct own and peer cards in done
+PASS A explicitly saves their own event, reason and message, B has no automatic save
+PASS B sees A leaving for the garden before entering, and A cannot choose a destination alone
+PASS B renames in the garden, A sees the update and keeps A’s own name
+PASS roll 1 is fresh, both devices agree on die 4 and only B can choose
+PASS one choice opens #visits/boat on both devices
+PASS roll 2 is fresh, both devices agree on die 4 and only B can choose
+PASS one choice opens #visits/jade on both devices
+PASS roll 3 is fresh, both devices agree on die 3 and only A can choose
+PASS one choice opens #visits/meet on both devices
+PASS roll 4 is fresh, both devices agree on die 3 and only A can choose
+PASS one choice opens #letters on both devices
+PASS roll 5 is fresh, both devices agree on die 3 and only A can choose
+PASS one choice opens #album on both devices
+PASS roll 6 is fresh, both devices agree on die 4 and only B can choose
+PASS one choice opens #lights on both devices
+PASS roll 7 is fresh, both devices agree on die 3 and only A can choose
+PASS one choice opens #visits/hearth on both devices
+PASS hearth notes stay hidden until both confirm and then match on both devices
+PASS roll 8 is fresh, both devices agree on die 2 and only B can choose
+PASS one choice opens #daily/new on both devices
+PASS both devices see the daily question and only reveal the two answers after flipping
+PASS A polls the shared inbox from home with a clean badge after earlier garden replies
+PASS the paired host receives a bell badge on home only after B sends the letter
+PASS the unread row contains only a notification and marking all read clears the badge
+PASS only an explicit unseal displays the letter, and returning to the bell creates no unread items
+PASS the saved reading remains in A’s personal profile with no peer text
+PASS public pairing, four reading stages, garden dice, shared destinations, tea, daily question, inbox and private records
+A HTTP 200 responses 83
+B HTTP 200 responses 86
+C HTTP 410 responses 1
+Page errors 0

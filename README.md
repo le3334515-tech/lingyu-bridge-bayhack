@@ -6,7 +6,7 @@ BayHack 参赛开源版　·　[v1.5.4 游园与头像昵称](./VERSION.md)　·
 
 **一座两个人之间不用猜的桥**
 
-[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/#guide)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
+[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/#guide)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
 
 > 周五的晚饭改到了周日。我回了句「都行」，其实挺期待今晚见你。
 
