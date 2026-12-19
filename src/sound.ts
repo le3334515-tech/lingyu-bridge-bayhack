@@ -10,14 +10,15 @@ let on=false,recording=false
 let musicLevel=.73,fxLevel=.74
 try{
  const saved=localStorage.getItem('lingyu.mix')
- if(saved){const [m,f]=JSON.parse(saved);if(m>=0&&m<=1&&f>=0&&f<=1){musicLevel=m;fxLevel=f}}
+ if(saved){const [m,f]=JSON.parse(saved);if(Number.isFinite(m)&&Number.isFinite(f)&&m>=0&&m<=1&&f>=0&&f<=1){musicLevel=m;fxLevel=f}}
 }catch{}
-export const enabled=()=>on
+export const enabled=()=>on&&!paused&&musicLevel>0
 export const volume=()=>[musicLevel,fxLevel]
 export function level(m:number,f:number){
  musicLevel=m;fxLevel=f
  if(ctx){song.gain.setTargetAtTime(m*m,ctx.currentTime,.08);fx.gain.setTargetAtTime(recording?0:f*f,ctx.currentTime,.05)}
  try{localStorage.setItem('lingyu.mix',JSON.stringify([m,f]))}catch{}
+ changed()
 }
 function attenuate(v:number,time=.06){
  if(!ctx)return
@@ -36,8 +37,9 @@ export function duck(isRecording:boolean){
 }
 function pan(node:AudioNode,x:number,amount=.16){
  const a=ctx!
- const pos=a.createStereoPanner()
- pos.pan.value=x;node.connect(pos).connect(fx)
+ const pos=a.createStereoPanner?.()??a.createGain()
+ if('pan' in pos)pos.pan.value=x
+ node.connect(pos).connect(fx)
  const send=a.createGain()
  send.gain.value=amount;pos.connect(send).connect(space)
 }
@@ -139,15 +141,21 @@ export function note(i:number,delay=.06,x=0){
 }
 async function loadAudio(a:AudioContext,path:string){
  const src=media(path)
- const bytes=src.startsWith('data:')?Uint8Array.from(atob(src.split(',')[1]),x=>x.charCodeAt(0)).buffer:await (await fetch(src)).arrayBuffer()
- return await a.decodeAudioData(bytes)
+ if(src.startsWith('data:'))return a.decodeAudioData(Uint8Array.from(atob(src.split(',')[1]),x=>x.charCodeAt(0)).buffer)
+ const controller=new AbortController()
+ const timer=window.setTimeout(()=>controller.abort(),7000)
+ try{
+  const response=await fetch(src,{signal:controller.signal})
+  if(!response.ok)throw Error('Audio unavailable')
+  return a.decodeAudioData(await response.arrayBuffer())
+ }finally{clearTimeout(timer)}
 }
 export const songs=[{name:'桥上听雨',for:'认真共读'},{name:'花径初晴',for:'轻松相识'},{name:'一灯两影',for:'结灯依偎'}]
 let choice=0,serial=0,paused=false,offset=0,began=0,channel:GainNode|undefined
 let previewTimer=0,previewing=false
 const imports:File[]=[]
 const changed=()=>window.dispatchEvent(new Event('lingyu:music'))
-export const soundtrack=()=>({choice,paused,on,previewing})
+export const soundtrack=()=>({choice,paused,on,previewing,playing:enabled()})
 export function addMusic(files:File[]){
  const before=songs.length
  for(const file of files){
@@ -177,24 +185,45 @@ export function pauseScore(){
 export function chooseScore(index:number,preview=false){
  if(!songs[index])return
  const a=ctx||setup()
- void a.resume().catch(()=>{})
+ if(musicLevel===0)level(.73,fxLevel)
  clearTimeout(previewTimer);previewing=preview
  fadeOut()
  if(index!==choice||preview)offset=0
  choice=index;paused=false;on=true;attenuate(1)
- changed();void playScore(a)
+ void playScore(a);changed()
 }
 export function forgetMusic(){
  if(choice>=3){pauseScore();choice=0;offset=0}
  imports.length=0;songs.splice(3);changed()
 }
+async function resumeAudio(a:AudioContext){
+ let timer=0
+ try{
+  // Call resume directly in the click handler, before fetching the score.
+  await Promise.race([a.resume(),new Promise<never>((_,reject)=>{
+   timer=window.setTimeout(()=>reject(Error('Audio suspended')),3000)
+  })])
+ }finally{clearTimeout(timer)}
+}
+function playbackIssue(){
+ music(false)
+ window.dispatchEvent(new CustomEvent('lingyu:audio-issue'))
+}
 async function playScore(a:AudioContext){
  const ticket=++serial,index=choice
  try{
+  await resumeAudio(a)
+  if(ticket!==serial||!on||a!==ctx)return
   let buffer:AudioBuffer
   if(index===0){
-   songBuffer??=await loadAudio(a,'./sound/river.mp3')
-   buffer=songBuffer
+   try{
+    songBuffer??=await loadAudio(a,'./sound/river.mp3')
+    buffer=songBuffer
+   }catch{
+    if(ticket!==serial||!on||a!==ctx)return
+    // The second piece is synthesized locally and needs no network or MP3 decoder.
+    choice=1;offset=0;buffer=compose(a,false);changed()
+   }
   }else if(index<=2){
    await new Promise(resolve=>setTimeout(resolve,18))
    if(ticket!==serial||!on||a!==ctx)return
@@ -208,12 +237,13 @@ async function playScore(a:AudioContext){
   if(previewing)previewTimer=window.setTimeout(()=>{if(ticket===serial)pauseScore()},12000)
  }catch{
   if(a!==ctx||ticket!==serial)return
-  paused=true;previewing=false;changed();window.dispatchEvent(new CustomEvent('lingyu:audio-issue'))
+  playbackIssue()
  }
 }
 
 function setup(){
- const a=ctx=new AudioContext()
+ const Audio=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
+ const a=new Audio()
  const master=a.createDynamicsCompressor()
  master.threshold.value=-9;master.ratio.value=5;master.knee.value=6;master.attack.value=.004;master.release.value=.28;master.connect(a.destination)
  song=a.createGain();fx=a.createGain();ducking=a.createGain()
@@ -227,6 +257,7 @@ function setup(){
  }
  space.buffer=ir;space.connect(fx)
  if(!stone)void loadAudio(a,'./sound/stone.wav').then(b=>stone=b).catch(()=>{})
+ ctx=a
  return a
 }
 export function music(play:boolean){
@@ -239,15 +270,18 @@ export function music(play:boolean){
    ctx=undefined;stem=undefined
   }
  }else{
-  const a=ctx||setup()
-  on=true
-  void a.resume().catch(()=>{});attenuate(1);if(!paused)void playScore(a);feedback('mail')
+  chooseScore(choice)
+  feedback('mail')
+  return
  }
  changed()
 }
 document.addEventListener('visibilitychange',()=>{
  if(!ctx||!on)return
  if(document.hidden)void ctx.suspend().catch(()=>{})
- else void ctx.resume().catch(()=>{})
+ else {
+  const a=ctx,ticket=serial
+  void resumeAudio(a).catch(()=>{if(a===ctx&&ticket===serial&&!document.hidden)playbackIssue()})
+ }
 })
 

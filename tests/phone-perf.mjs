@@ -61,7 +61,7 @@ async function visit(context, name) {
         el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
     }
     function check(now) {
-      const buttons = [...document.querySelectorAll('.at-home .intro-actions button')]
+      const buttons = [...document.querySelectorAll('.at-home .entries button')]
       if (buttons.length >= 2 && buttons.every(visible)) m.buttonsMs = Math.round(now)
       else requestAnimationFrame(check)
     }

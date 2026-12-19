@@ -26,7 +26,7 @@ function Words({index}:{index:number}){
   {chapter.words.map((line,i)=><p key={i}>{index===1&&<small>{i?'他':'她'}</small>}{index===1?'「'+line+'」':line}</p>)}
  </div>
 }
-function SoundButton(){
+export function SoundButton(){
  const [on,toggle]=useState(enabled)
  useEffect(()=>{
   const sync=()=>toggle(enabled())
@@ -44,7 +44,7 @@ const target={x:526,y:549}
 // Only the continuous film holds these poses for reading the subtitles.
 const actionEnds=[1.5,3.5,7.2,2.36]
 const filmEnds=[4.1,6.3,7.9,5.1]
-function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(index:number)=>void}){
+export function Stage({first,leave,complete}:{first?:number;leave:()=>void;complete:(index:number)=>void}){
  const single=first!==undefined
  const still=quiet()
  const [act,choose]=useState(first??0)

@@ -9,7 +9,7 @@ import {tideCue} from '../src/tide.ts'
 
 // Observe the graph constructed by the actual release client without requesting a device.
 function tracks(){
- const drops=[],notes=[],gains=[],samples=[]
+ const drops=[],notes=[],gains=[],samples=[],scores=[]
  const param=()=>({value:0,setValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){}})
  const node=()=>({connect(v){return v}})
  function configure(w){
@@ -36,13 +36,14 @@ function tracks(){
    createAnalyser(){return {...node(),frequencyBinCount:128,getByteFrequencyData(){}}}
    createMediaStreamSource(){return node()}
    createBufferSource(){return {...node(),playbackRate:param(),start(t){
+    if(this.loop)scores.push(this.buffer)
     if(this.buffer.kind===1)drops.push([this.playbackRate.value,t])
     if(this.buffer.channels)samples.push(this.buffer.channels)
    }}}
    createOscillator(){return {...node(),frequency:param(),start(t){notes.push([this.frequency.value,t])},stop(){}}}
   }
  }
- return {configure,drops,notes,gains,samples,reset:()=>{drops.length=0;notes.length=0;samples.length=0}}
+ return {configure,drops,notes,gains,samples,scores,reset:()=>{drops.length=0;notes.length=0;samples.length=0}}
 }
 // Supply the browser's frame timestamps and a ready lake painting. Scene time,
 // pause handling and the sound graph all come from the production client.
@@ -61,6 +62,67 @@ function frameClock(w){
   }while(now<end)
  }
 }
+
+test('首页乐声按钮可开关，进出设置页保持状态',async t=>{
+ const {a}=await runServer(t)
+ const p=tracks(),s=await screen(t,a,'home',{configure:p.configure})
+ await s.tap(s.q('.mast .song[aria-pressed=false]'))
+ assert.equal(p.scores[0]?.kind,2)
+ await s.tap(s.q('.mast .tuning'))
+ assert.ok(s.q('.preferences'))
+ await s.tap(s.q('.mast .brand'))
+ await s.tap(s.q('.at-home .song[aria-pressed=true]'))
+ assert.ok(s.q('.at-home .song[aria-pressed=false]'))
+})
+
+test('配乐音量为零或在设置中暂停后，点一次首页喇叭就能重新起曲',async t=>{
+ const {a}=await runServer(t),p=tracks()
+ const s=await screen(t,a,'home',{configure(w){
+  p.configure(w);w.localStorage.setItem('lingyu.mix','[0,0.25]')
+ }})
+ await s.tap(s.q('.mast .song'))
+ assert.ok(p.gains[0].value>0)
+ assert.equal(p.gains[1].value,.25**2)
+ assert.equal(p.scores.length,1)
+ await s.tap(s.q('.mast .tuning'))
+ await s.tap(s.q('[aria-label=暂停配乐]'))
+ await s.tap(s.q('.mast .brand'))
+ await s.tap(s.q('.at-home .song[aria-pressed=false]'))
+ assert.equal(p.scores.length,2)
+ assert.equal(p.scores[1].kind,2)
+})
+
+test('首曲解码失败，自动播放有采样数据的本地配乐，并允许重选首曲',async t=>{
+ const {a}=await runServer(t),p=tracks()
+ const s=await screen(t,a,'home',{configure(w){
+  p.configure(w)
+  const proto=w.AudioContext.prototype,decode=proto.decodeAudioData
+  proto.decodeAudioData=async bytes=>{
+   if(new Uint8Array(bytes)[0]===2){proto.decodeAudioData=decode;throw Error('codec')}
+   return decode(bytes)
+  }
+ }})
+ await s.tap(s.q('.mast .song'))
+ await s.until(()=>p.scores.length===1,'备用曲播放')
+ assert.ok(p.scores[0].channels.every(c=>c.some(v=>Math.abs(v)>.001)))
+ await s.tap(s.q('.mast .tuning'))
+ assert.equal(s.q('.score-current h2').textContent,'花径初晴')
+ await s.tap(s.q('[aria-label=上一首]'))
+ assert.equal(p.scores[1].kind,2)
+})
+
+test('浏览器暂时拒绝播放时，喇叭恢复关闭，点按可重新启动',async t=>{
+ const {a}=await runServer(t),p=tracks()
+ let first=true
+ const s=await screen(t,a,'home',{configure(w){
+  p.configure(w)
+  w.AudioContext.prototype.resume=async()=>{if(first){first=false;throw Error('blocked')}}
+ }})
+ await s.tap(s.q('.mast .song'))
+ assert.equal(p.scores.length,0)
+ await s.tap(s.q('.mast .song[aria-pressed=false]'))
+ assert.equal(p.scores[0].kind,2)
+})
 
 test('听潮只起一阵浪，寻根有纸声与琴音，结灯只响一次，收牌后不再触发',async t=>{
  const {a}=await runServer(t)

@@ -109,11 +109,18 @@ test('实际客户端断线待同步，恢复后按顺序私存，不覆盖另�
  await restored.tap('私人手记 · 1 页')
  assert.match(restored.body(),/等下班时想一起走/)
 })
-test('园子、共读、长卷与练习首次进入即有四张牌，不自动入画',async t=>{
+test('未登录的双人灵语先结伴，同机体验、长卷与练习保留四张牌',async t=>{
  const {a}=await runServer(t)
  for(const route of ['home','scroll','story','practice']){
   const s=await screen(t,a,route,{motion:true})
-  if(route==='home')await s.tap(s.q('.garden .gate-chao'))
+  if(route==='home'){
+   await s.tap(s.q('.garden .gate-chao'))
+   assert.equal(s.w.location.hash,'#duo')
+   assert.ok(s.q('.connect'))
+   assert.match(s.body(),/扫码结伴/)
+   assert.equal(s.q('.j-card'),null)
+   continue
+  }
   assert.deepEqual(s.all('.j-card strong').map(c=>c.textContent),['落子','听潮','寻根','结灯'],route)
   assert.equal(s.q('.rolling,.drop-action,.chapter-action,[aria-label="重看入画"]'),null,route)
   if(route==='practice')assert.ok(s.q('.hb-practice .j-card'))

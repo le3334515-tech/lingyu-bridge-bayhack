@@ -78,7 +78,7 @@ export default function Visits(p:Props){
   const game=active||(!source?games.find(v=>!v.response&&v.from===peer)||games.find(v=>!v.response):undefined)
   return <GardenGame key={game?.id||'fresh'} {...p} active={game} history={games.filter(g=>g!==game)}/>
  }
- if(!place)return <Panel title="游园" sub="不赶时间，选个地方坐一坐。" className="visit" wide>
+ if(!place)return <Panel title="游园" sub={id==='reward'?'共读奖励 · 选一个地方，继续同行。':'不赶时间，选个地方坐一坐。'} back={id==='reward'?()=>go('duo'):undefined} className="visit" wide>
   <div className="garden-play">
    <button onClick={()=>go('visits',games.find(v=>!v.response&&v.from===peer)?.id||games.find(v=>!v.response)?.id||'game')}><b>一起玩</b><span>{games.some(v=>!v.response)?'接着上次那一局':'猜你会选哪张'}</span><ChevronRight size={17}/></button>
    <button onClick={()=>go('daily')}><b>桥边抽题</b><span>同一题，两种心意</span><ChevronRight size={17}/></button>

@@ -8,11 +8,11 @@ export function MusicShelf(){
  const picker=useRef<HTMLInputElement>(null)
  useEffect(()=>{
   const sync=()=>listen(soundtrack())
-  const issue=()=>say('暂时无法播放这一首，试试 MP3 或 WAV。')
+  const issue=()=>say('播放失败，请重试或换一首。')
   window.addEventListener('lingyu:music',sync);window.addEventListener('lingyu:audio-issue',issue)
   return()=>{window.removeEventListener('lingyu:music',sync);window.removeEventListener('lingyu:audio-issue',issue)}
  },[])
- const playing=track.on&&!track.paused
+ const playing=track.playing
  function choose(i:number,preview=false){
   try{say('');chooseScore((i+songs.length)%songs.length,preview)}catch{say('当前设备无法播放声音。')}
  }

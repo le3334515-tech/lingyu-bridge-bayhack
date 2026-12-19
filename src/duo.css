@@ -1,0 +1,51 @@
+.single-options{display:grid;gap:16px}
+.single-options button{display:grid;grid-template-columns:38% minmax(0,1fr) auto;align-items:center;gap:5%;text-align:left;border:1px solid var(--rule);border-radius:8px;overflow:hidden;padding-right:4%;background:#faebd2;font-family:var(--serif)}
+.single-options button:hover{border-color:var(--red);color:var(--red)}
+.single-options img{width:100%;height:100%;min-height:105px;max-height:180px;object-fit:cover;mask-image:linear-gradient(90deg,#000 78%,transparent)}
+.single-options strong{display:block;font:400 clamp(30px,5vw,43px)/1.4 var(--brush)}
+.single-options small{font-size:clamp(14px,2vw,17px);color:var(--muted)}
+
+.duo-wait,.journey.duo{background:var(--paint-lake) center/cover}
+.duo-wait{position:relative;display:grid;place-items:center;min-height:100dvh;padding:calc(64px + env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));font-family:var(--serif);text-align:center}
+.duo-wait section{width:min(100%,520px);padding:clamp(24px,5vw,44px) 20px;border-radius:6px;background:linear-gradient(#fff9eae0,#fff1d9ed),var(--paint-paper);box-shadow:0 15px 64px #57281333,inset 0 0 0 6px #fff6e355,inset 0 0 0 7px var(--rule)}
+.duo-wait h1{font:400 clamp(36px,7vw,54px)/1.2 var(--brush);letter-spacing:.08em}
+.duo-wait p{font-weight:600;font-size:18px;overflow-wrap:anywhere}
+.duo-wait small,.duo .one-thought>small{font-size:15px;color:var(--muted)}
+.duo-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;margin:26px 0}
+.duo-seats:after{content:'';position:absolute;width:19%;top:32px;left:40.5%;border-top:1px dashed #9e674c99}
+.duo-seats>div{display:grid;justify-items:center;gap:4px;overflow-wrap:anywhere}
+.duo-seats img,.duo-pair img{border-radius:50%;box-shadow:0 0 0 3px #fffbeb,0 0 0 4px var(--rule);margin-bottom:7px}
+.duo-seats small{color:var(--red)}
+.duo .j-shade:before{background:#4e29165c}
+.duo-tools{position:absolute;z-index:3;right:12px;top:10px;display:flex;gap:4px}
+.duo-tools button{width:44px;height:44px;display:grid;place-items:center;border:0;box-shadow:none;background:none;color:#663620}
+.duo-tools button:hover{color:var(--red)}
+.duo-progress{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:clamp(14px,1.3vw,17px)}
+.duo-progress span{display:flex;align-items:center;white-space:nowrap}
+.duo-progress span+span{flex:1}
+.duo-progress span+span:before{content:'';height:1px;flex:1;background:var(--rule);margin-right:6px}
+.duo-progress [aria-current]{color:var(--red);font-weight:700}
+.duo .one-thought{display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.duo .one-thought>.actions{justify-content:flex-end}
+.duo-status{color:#783b21;font-weight:600}
+.duo-status:empty,.duo .actions:empty{display:none}
+.duo-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.duo-pair article,.duo-written{padding:14px;background:#fffaf1a8;border:1px solid var(--rule);border-radius:4px}
+.duo-pair article+article{background:#edf3e48f}
+.duo-pair small{display:flex;gap:10px;align-items:center;color:#943722;font-size:15px;font-weight:600}
+.duo-pair article+article small{color:#34564c}
+.duo-pair img{width:27px;height:27px;margin:0;flex-shrink:0}
+.duo-pair p,.duo-written{margin-top:9px;font-size:clamp(17px,1.4vw,21px);white-space:pre-wrap;line-height:1.75;overflow-wrap:anywhere}
+.duo-reward{display:grid;gap:4px;padding:16px;background:linear-gradient(90deg,#fff3d9 25%,#fff3d9db 63%,transparent),url(/art/guide-visits.webp) center/cover;border-radius:5px}
+.duo-reward strong{font-size:20px;color:var(--red)}
+.duo-reward span{max-width:72%}
+@media (max-width:740px), (max-height:550px){
+ .duo-tools{right:7px;top:2px;gap:0}
+ .duo-pair{grid-template-columns:minmax(0,1fr);gap:8px}
+ .duo-pair article,.duo-written{padding:10px 12px}
+ .duo-pair p{margin-top:6px}
+ .duo .j-front .j-heading{margin-top:36px}
+ .duo .one-thought>small,.duo-status{font-size:14px}
+}
+@media(max-width:365px){.single-options button{gap:3%;grid-template-columns:32% minmax(0,1fr) auto}.single-options small{font-size:13px}}
+.typing .duo-progress{display:none}

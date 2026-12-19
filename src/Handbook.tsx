@@ -1,6 +1,6 @@
 import {GardenMap} from './GardenMap'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {ArrowLeft,BookOpenText,Check,CheckCheck,ChevronDown,ChevronRight,Feather,HelpCircle,List,LockKeyhole,RotateCcw,Search,X} from 'lucide-react'
+import {ArrowLeft,BookOpenText,Check,CheckCheck,ChevronDown,ChevronRight,Feather,HelpCircle,Info,List,RotateCcw,Search,X} from 'lucide-react'
 import type {Go,Page} from './shared'
 import {publicVisit,useLive} from './connected'
 import {chapters,matches,type Chapter} from './fieldguide'
@@ -22,7 +22,7 @@ export function markPractice(){
  progress([...new Set([...readMarks(),'practice'])])
 }
 const searching=(s:string)=>s.trim().length>0
-const names:Partial<Record<Page,string>>={solo:'solo',read:'cards',lights:'lights',profile:'profile',visits:'visits',letters:'memory',album:'memory',connect:'together',daily:'daily',settings:'voice',echoes:'visits'}
+const names:Partial<Record<Page,string>>={single:'start',duo:'cards',solo:'solo',read:'sharing',lights:'lights',profile:'profile',visits:'visits',letters:'memory',album:'memory',connect:'together',daily:'daily',settings:'voice',echoes:'visits'}
 export const topicFor=(page:Page)=>names[page]
 const linkNames=['观心','两台手机','语音','撤回','桥灯']
 function Illustration({chapter}:{chapter:Chapter}){
@@ -115,7 +115,7 @@ export default function Handbook({go,start,back}:{
   <div className="hb-columns">
    <aside className="hb-sidebar">
     <div className="hb-search" role="search"><Search aria-hidden="true" size={18}/>
-     <input ref={field} type="search" value={query} onChange={e=>change(e.currentTarget.value)} placeholder="搜语音、分享、撤回…" maxLength={80} aria-label="搜索新手指南" autoComplete="off"/>
+     <input ref={field} type="search" value={query} onChange={e=>change(e.currentTarget.value)} placeholder="搜联机、寻根、游园…" maxLength={80} aria-label="搜索新手指南" autoComplete="off"/>
      {query&&<button type="button" onClick={clear} aria-label="清空搜索"><X size={17}/></button>}
     </div>
     <nav className={'hb-nav'+(drawer?' is-shown':'')} id="hb-nav" aria-label="指南目录">
@@ -140,23 +140,23 @@ export default function Handbook({go,start,back}:{
     <header className={'hb-cover'+(first?' hb-first':'')}>
      <Illustration chapter={chapter}/>
      <div>
-      <span className="hb-caption">{first?(practiced?'练习已完成 · 随时可以再来':'周五改约 · 约两分钟'):chapter.title}</span>
+      {!first&&<span className="hb-caption">{chapter.title}</span>}
       <h2 tabIndex={-1} ref={heading}>{chapter.headline}</h2>
-      <p>{chapter.summary}</p>
+      {!first&&<p>{chapter.summary}</p>}
       {first&&<button type="button" className="btn primary" onClick={startPractice}>
-       {practiced?<RotateCcw size={17}/>:<Feather size={18}/>}{practiced?'再练习一遍':'跟着做一遍'}
+       {practiced?<RotateCcw size={17}/>:<Feather size={18}/>}{practiced?'再练习一遍':'同机练习'}
       </button>}
      </div>
     </header>
     <div className="hb-body">
-     {first&&<GardenMap go={go} member={!!member}/>}
-     {!first&&<><ol className="hb-steps">
+     {first&&<GardenMap go={go} online={!!service} paired={!!member?.room}/>}
+     <ol className="hb-steps">
       {chapter.steps.map(([title,text],i)=><li key={title}>
        <strong><span className="hb-step-mark" aria-hidden="true">{['一','二','三','四'][i]}</span>{title}</strong>
        <span className="hb-word">{text}</span>
       </li>)}
      </ol>
-     <div className="hb-aside"><LockKeyhole size={16}/><p>{chapter.aside}</p></div></>}
+     <div className="hb-aside">{first||chapter.key==='cards'?<CheckCheck size={17}/>:<Info size={16}/>}<p>{chapter.aside}</p></div>
      <section className="hb-faq" aria-label="常见问题">
       <h3><HelpCircle size={19}/>常见问题</h3>
       {chapter.faq.map(([q,a])=><details key={q}><summary>{q}<ChevronDown size={17}/></summary><p>{a}</p></details>)}

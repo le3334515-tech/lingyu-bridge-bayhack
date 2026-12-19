@@ -36,18 +36,19 @@ export function Nicknames({edit=false,go}:{edit?:boolean;go:Go}){
  </>
 }
 
-export function GardenMap({go,member}:{go:Go;member:boolean}){
+export function GardenMap({go,online,paired}:{go:Go;online:boolean;paired:boolean}){
  const lanes=[
-  {title:'想理一理',pic:'solo',stops:[['观心','solo'],['自卷','profile']]},
-  {title:'想聊一件事',pic:'together',stops:[['桃花共读',member?'read':'scroll'],['结灯','lights']]},
-  {title:'想一起玩',pic:'daily',stops:[['游园','visits'],['桥边抽题','daily'],['小游戏','visits','game']]}
- ]
- return <section className="orchard-map" aria-label="游园图">
-  <div className="orchard-origin"><BookOpenText size={17}/>入园</div>
-  <div className="orchard-forks">{lanes.map(({title,pic,stops})=><section key={title}>
-   <img src={media('./art/guide-'+pic+'.webp')} loading="lazy" alt=""/>
-   <h3>{title}</h3>
-   <div>{stops.map(([name,target,detail],i)=><button key={name} type="button" onClick={()=>{feedback('paper');go(target as Parameters<Go>[0],detail)}}>{i!==0&&<ChevronRight size={13}/>}{name}</button>)}</div>
-  </section>)}</div>
- </section>
+  {title:'单人灵语',pic:'solo',target:'single',hint:'用「观心」记事，在「自卷」回看。'},
+  {title:'双人灵语',pic:'together',target:'duo',hint:!online?'打开联机版，两人到齐后自动开始。':paired?'两人到齐后自动开始。':'首次用同行码结伴，两人到齐后自动开始。'}
+ ] as const
+ return <>
+  <section className="orchard-map" aria-label="选择灵语">
+   <div className="orchard-forks">{lanes.map(({title,pic,target,hint})=><section key={target}>
+    <img src={media('./art/guide-'+pic+'.webp')} loading="lazy" alt=""/>
+    <h3><button type="button" onClick={()=>{feedback('paper');go(target)}}>{title}<ChevronRight size={17}/></button></h3>
+    <p>{hint}</p>
+   </section>)}</div>
+  </section>
+  <h3 className="orchard-origin"><BookOpenText size={18}/>桃花共读</h3>
+ </>
 }

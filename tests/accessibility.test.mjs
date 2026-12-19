@@ -5,7 +5,7 @@ import axe from 'axe-core'
 import {canvasForTests} from './canvas.mjs'
 import {runServer} from './http-client.mjs'
 import {screen} from './screen.mjs'
-test('包括指南在内的二十三种主要状态的名称、表单关联、对话框与键盘语义',async t=>{
+test('包括首页两个入口与指南的主要状态的名称、表单关联、对话框与键盘语义',async t=>{
  const {a}=await runServer(t)
  const s=await screen(t,a,'home',{configure:canvasForTests})
  const d=s.w.document
@@ -16,7 +16,7 @@ test('包括指南在内的二十三种主要状态的名称、表单关联、�
   const issues=result.violations.map(m=>m.id+' '+m.nodes.slice(0,2).map(node=>node.target.join(',')).join(' / '))
   assert.equal(issues.length,0,at+' '+issues.join(' | '))
  }
- for(const route of ['home','solo','profile','read','daily','lights','letters','letters/new','album','album/new','visits','connect','settings','lights/old','echoes','guide','guide/voice','guide/sharing','practice/cards','story/cards']){
+ for(const route of ['home','single','duo','solo','profile','read','daily','lights','letters','letters/new','album','album/new','visits','connect','settings','lights/old','echoes','guide','guide/voice','guide/sharing','practice/cards','story/cards']){
   await s.go(route)
   await run(route)
  }

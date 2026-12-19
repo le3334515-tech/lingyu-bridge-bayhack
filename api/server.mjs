@@ -10,6 +10,7 @@ import {z} from 'zod'
 import QR from 'qrcode'
 import {createGuide,Request} from './mind.mjs'
 import {openLibrary} from './database.mjs'
+import {createDuos} from './duo.mjs'
 import {insist} from './room.mjs'
 import {available,transcribe} from './speech.mjs'
 
@@ -105,7 +106,7 @@ export async function qrData(url){
 }
 export function libraryServer({path=resolve(folder,'.private/library.sqlite'),model,root=resolve(folder,'dist')}={}){
  if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700})
- const lib=openLibrary(path),guide=createGuide({enabled:model})
+ const lib=openLibrary(path),guide=createGuide({enabled:model}),duos=createDuos()
  const sendFile=staticFiles(root)
  const limits=new Map()
  let authenticating=0
@@ -154,7 +155,7 @@ export function libraryServer({path=resolve(folder,'.private/library.sqlite'),mo
     if(req.method==='GET'&&p==='/api/state')return reply(lib.resolve(token),url.searchParams.get('since'))
     insist(req.method==='POST'&&req.headers['x-lingyu']==='garden','请重新打开灵语桥。',403)
     const input=await body(req)
-    const member=lib.resolve(token)
+    const member=p==='/api/duo'||p==='/api/logout'?lib.duoSeat(token):lib.resolve(token)
     if(p==='/api/signup'||p==='/api/login'){
      limit('auth:'+remote,30)
      insist(!member,'本机已经登录，请先退出当前账号。')
@@ -163,6 +164,7 @@ export function libraryServer({path=resolve(folder,'.private/library.sqlite'),mo
      return reply(result.member)
     }
     if(p==='/api/logout'){
+     duos.disconnect(member)
      lib.logout(token);cookie(res,'',external);return reply(null)
     }
     if(p==='/api/voice'){
@@ -182,11 +184,12 @@ export function libraryServer({path=resolve(folder,'.private/library.sqlite'),mo
      }catch(e){return json(res,503,{error:e.message||'可继续手写，或稍后重试。'})}
     }
     insist(member,'请重新登录。',401)
+    if(p==='/api/duo')return json(res,200,duos.handle(member,input))
     if(p==='/api/change')return reply(lib.mutate(member.uid,input))
     if(p==='/api/invite'){
      limit('issue:'+member.uid,12)
      const inv=lib.issueInvite(member)
-     const link=start+'/#connect/'+inv.code
+     const link=start+(input.duo===true?'/#duo/':'/#connect/')+inv.code
      return json(res,200,{...inv,link,qr:await qrData(link)})
     }
     if(p==='/api/cancel'){lib.cancelInvite(member);return json(res,200,{ok:true})}
@@ -200,6 +203,8 @@ export function libraryServer({path=resolve(folder,'.private/library.sqlite'),mo
     if(['leave','password','delete'].includes(action)){
      limit('edit:'+member.uid,10)
      const result=await authTask(()=>lib.accountAction(member,token,action,input))
+     if(action==='password')duos.disconnect(member)
+     else duos.forget(member.room)
      if(result.token||!result.member)cookie(res,result.token||'',external)
      return reply(result.member)
     }
@@ -217,5 +222,5 @@ export function libraryServer({path=resolve(folder,'.private/library.sqlite'),mo
    server.listen(port,host,()=>{server.off('error',fail);ok(server)})
   })
  }
- return {listen,guide,close(){lib.close();guide.close()}}
+ return {listen,guide,close(){duos.close();lib.close();guide.close()}}
 }

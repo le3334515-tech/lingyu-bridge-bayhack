@@ -17,7 +17,7 @@ test('用图片解码验证同网入园、结伴与核对昵称，两侧各自�
  t.after(()=>rmSync(dir,{recursive:true,force:true}))
  await entrance(dir,a.base,false)
  const entry=readFileSync(join(dir,'同网入口.png'))
- assert.equal(await decodeQR(entry),a.base+'/#connect')
+ assert.equal(await decodeQR(entry),a.base+'/#duo')
  assert.ok(readFileSync(join(dir,'同网入口.html'),'utf8').includes(entry.toString('base64')))
  await a.auth('晴窗');await b.auth('暮雨')
  const inv=await a.call('invite',{})

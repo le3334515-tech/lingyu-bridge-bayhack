@@ -1,20 +1,28 @@
 """Run after fonts.py with fonttools and brotli. Reuse the shipped glyph outlines."""
 from pathlib import Path
 from fontTools import subset
+from fontTools.merge import Merger
 from fontTools.ttLib import TTFont
 
 art = Path(__file__).resolve().parents[1] / 'public' / 'art'
 texts = {
-    'brush': '灵语桥先读懂自己，再读懂彼此。桥边抽题桃花共读桥灯',
-    'song': ('有件小事放在心上？说一句就好。观心入画共读新手指南'
-             '园子共读游园桥灯自卷传笺拾景两人同游园中回音声音与动效四幕长卷'
-             '交给小满云舟正在入园跳到正文本机演示如何一起用两台手机怎么用'
+    'brush': '灵语桥先读懂自己，再读懂彼此。单人灵语双人灵语',
+    'song': ('一座两个人之间不用猜的桥写给自己桃花共读新手指南'
+             '小满云舟正在入园跳到正文本机演示如何一起用两台手机怎么用'
              '登录自己的园子与同行邀请另一人入园同步中'
-             '有一道题，等你来答选同一道题接着读上次的事邀请对方一起读'
-             '一部手机，两人体验重温「周五改约」有盏灯亮着留下共同的一页'),
+             '在园子里，想让对方怎么叫你？跳过改名'),
 }
-for family, text in texts.items():
-    font = TTFont(art / (family + '.woff2'), recalcTimestamp=False)
+for family, extra in [('brush', 'ink'), ('song', 'body')]:
+    # fonts.py splits each family into a UI subset and a common-character subset.
+    # The new labels need 单、双、猜 from the latter. Ship only the landing-page text.
+    text = texts[family]
+    sources = [art / (name + '.woff2') for name in (family, extra)]
+    font = Merger().merge(sources)
+    font.recalcTimestamp = False
+    with TTFont(sources[0]) as original:
+        font['head'].created = original['head'].created
+        font['head'].modified = original['head'].modified
+    font.flavor = 'woff2'
     missing = set(map(ord, text)) - font.getBestCmap().keys()
     if missing:
         raise ValueError('Missing glyphs: ' + ''.join(map(chr, sorted(missing))))

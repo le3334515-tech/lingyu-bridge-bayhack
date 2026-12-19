@@ -69,7 +69,7 @@ async function review(engine,kind){
      '.hb-back,.hb-contents,.hb-top h1,.hb-progress','.hb-cover h2,.hb-cover p,.hb-caption,.hb-cover .btn,.hb-art',
      '.hb-steps>li,.hb-aside,.hb-index,.hb-faq,.hb-actions','.hb-result,.hb-results h2,.hb-suggestions,.hb-results>.hb-plain',
      '.hb-nav a,.hb-toc-title','.hb-actions button','.hb-index a','.hb-faq details',
-     '.at-home .brand,.at-home .tools,.at-home .nav-menu,.intro h1,.intro p,.intro-actions button,.hb-home,.entries .entry,.garden-foot',
+     '.at-home .brand,.at-home .tools,.intro h1,.intro p,.hb-home,.entries .entry,.garden-foot',
      '.hb-target,.hb-leave,.hb-practice .j-tools>div>button','.hb-cue,.hb-practice .voice-field,.hb-practice .quiet-lock',
      '.j-card','.j-head h1,.j-exit','.mast .tools button','.nav-menu.is-open button','.dock button'
     ]
@@ -100,8 +100,13 @@ async function review(engine,kind){
      if(view&&view.scrollWidth>view.clientWidth+2)message.add('document width')
     }
     if($('main.garden').length){
-     const dock=$('.at-home .dock')[0]?.getBoundingClientRect()
-     if(dock&&innerWidth<=450&&innerHeight/innerWidth>=1.73&&$('.entry strong').some(el=>el.getBoundingClientRect().bottom>dock.top+1))message.add('dock covers entry')
+     if($('.at-home .entry strong').map(el=>el.textContent).join(' ')!=='单人灵语 双人灵语')message.add('home entries')
+     const tools=$('.at-home .mast .tools')[0]
+     const brand=$('.at-home .mast .brand')[0]
+     if(!brand||brand.textContent!=='灵语桥'||!$('.at-home .brand img').length||Math.abs(brand.getBoundingClientRect().left-brand.parentElement.getBoundingClientRect().left)>1)message.add('missing or misaligned home brand')
+     if(document.querySelector('.at-home :is(.nav-menu,.nav-trigger,.dock)'))message.add('unexpected home navigation')
+     if($('.at-home .mast button').map(el=>el.className).join(' ')!=='brand song bell tuning switch')message.add('missing home controls')
+     if(!tools||Math.abs(tools.getBoundingClientRect().right-tools.parentElement.getBoundingClientRect().right)>1)message.add('home controls not aligned right')
     }
     for(const el of $('.shell main :is(h1,h2,h3,p,button,textarea,summary),.shell .nav-menu.is-open button')){
      const rect=el.getBoundingClientRect()
@@ -145,6 +150,8 @@ async function review(engine,kind){
    await page.setViewportSize({width:390,height:844})
   }
   await across('home')
+  await click('.mast .tuning')
+  await find('.preferences').waitFor()
   for(const [width,height] of [[320,568],[375,667],[390,844],[667,375],[844,390]]){
    await page.setViewportSize({width,height})
    await click('.nav-trigger')
@@ -158,6 +165,7 @@ async function review(engine,kind){
    await click('.nav-trigger')
   }
   await page.setViewportSize({width:390,height:844})
+  await click('.mast .brand')
   await click('.hb-home')
   await find('.hb-first').waitFor()
   await across('guide',true)
@@ -262,7 +270,7 @@ async function review(engine,kind){
    await page.waitForTimeout(130)
    await settle()
   }
-  for(const screen of ['solo','profile','read','daily','lights','letters','album','visits','connect','settings','echoes']){
+  for(const screen of ['single','duo','solo','profile','read','daily','lights','letters','album','visits','connect','settings','echoes']){
    await route(screen)
    for(const [w,h] of [[320,568],[390,844],[844,390],[1440,900]]){
     await audit(screen,w,h,1,w===390&&kind==='chrome')

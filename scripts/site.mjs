@@ -16,7 +16,7 @@ const copy=(name,to=name)=>{
  copyFileSync(src,dst)
 }
 const original=readFileSync(resolve(source,'index.html'),'utf8')
-const description='把说不出口的小事写下来，再选一句想让对方听见的话。点开四张画牌，走进灵语桥的桃花共读。'
+const description='一座两个人之间不用猜的桥。单人灵语可以整理思绪、回看手记。双人灵语提供同机体验，联机共读请运行主机版。'
 // This small classic script follows the blocking stylesheet. The entry script
 // starts first; the painting can then transfer while the JS finishes loading.
 // The LAN server uses a strict script policy and the offline HTML already embeds its art.

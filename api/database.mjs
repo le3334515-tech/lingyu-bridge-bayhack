@@ -54,6 +54,17 @@ export function openLibrary(path){
   const id=q('SELECT person FROM sessions WHERE token=? AND expires>?').get(hash(token),Date.now())
   return id?load(id.person):null
  }
+ // Heartbeats need the authenticated seat, not the book, drafts or shared album.
+ function duoSeat(token){
+  if(!token)return null
+  const login=hash(token)
+  const row=q(`SELECT m.uid,m.room,r.sideA,r.sideB FROM sessions s
+   JOIN members m ON m.uid=s.person LEFT JOIN rooms r ON r.code=m.room
+   WHERE s.token=? AND s.expires>?`).get(login,Date.now())
+  if(!row)return null
+  const {uid,room,sideA,sideB}=row
+  return {uid,room,login,role:uid===sideA?'a':uid===sideB?'b':null}
+ }
  function issue(m){
   const token=fresh(),now=Date.now()
   q('DELETE FROM sessions WHERE expires<=?').run(now)
@@ -172,6 +183,6 @@ export function openLibrary(path){
    return load(uid)
   })
  }
- return {enter,resolve,state,logout,issueInvite,cancelInvite,lookup,join,rename,accountAction,mutate,close:()=>db.close()}
+ return {enter,resolve,duoSeat,state,logout,issueInvite,cancelInvite,lookup,join,rename,accountAction,mutate,close:()=>db.close()}
 }
 

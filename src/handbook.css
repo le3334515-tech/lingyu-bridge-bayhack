@@ -87,6 +87,26 @@
 .hb-paths strong svg,.hb-result b svg{margin-left:7px;vertical-align:-.12em;color:#9d4a2b}
 .hb-aside{display:flex;gap:10px;align-items:flex-start;padding:14px 18px;margin:4px 0 18px;background:#f2dfc479;color:#673823;font-size:15px;line-height:1.86;border-radius:5px}
 .hb-aside svg{margin-top:5px}
+/* Guide overview: two entry points and the four shared steps. */
+.hb-first .hb-art{min-height:110px}
+.hb-first>div:last-child{padding-block:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.hb-first h2{margin:0;font-size:clamp(25px,2.2vw,34px)}
+.handbook .hb-first .btn.primary{margin:0;padding:6px 0;min-height:44px;border:0;background:transparent;color:#853823;box-shadow:none;font-size:15px}
+.handbook .hb-first .btn.primary:hover{text-decoration:underline}
+.hb-body .orchard-map{margin-bottom:18px}
+.hb-body .orchard-forks{grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));padding:0;margin:0;border:0}
+.hb-body .orchard-forks:before,.hb-body .orchard-forks:after{display:none}
+.hb-body .orchard-forks section{position:relative;display:grid;grid-template-columns:28% minmax(0,1fr);align-items:start;border-radius:6px;text-align:left}
+.hb-body .orchard-forks img{grid-row:span 2;height:100%;min-height:88px;mask-image:linear-gradient(90deg,#000 65%,transparent)}
+.hb-body .orchard-forks h3{margin:4px 8px 0;align-self:end}
+.hb-body .orchard-forks button{padding:0;min-height:44px;font:inherit}
+.hb-body .orchard-forks button:active{transform:none}
+.hb-body .orchard-forks button:after{content:'';position:absolute;inset:0}
+.hb-body .orchard-forks p{padding:0 12px 12px 8px;font-size:15px;line-height:1.55}
+.hb-body .orchard-origin{display:flex;gap:7px;margin:0 0 4px}
+.hb-first+.hb-body .hb-steps li{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px;padding-block:9px}
+.hb-first+.hb-body .hb-word{margin:0;flex:1 1 9em}
+.hb-first+.hb-body .hb-aside{margin-top:8px;padding:9px 12px}
 .hb-index,.hb-suggestions{margin:0 0 18px}
 .hb-index a,.hb-suggestions button{display:inline-block;width:auto;vertical-align:middle;padding:9px 13px;min-height:44px;line-height:1.5;font-size:16px;border-radius:5px;border:1px solid #ab825447;color:#773b27;margin:0 7px 7px 0}
 .hb-index a:hover,.hb-suggestions button:hover{background:#f5e4c688}
