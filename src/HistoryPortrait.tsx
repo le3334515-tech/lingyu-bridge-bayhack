@@ -47,7 +47,7 @@ function Evidence({signal,index,selected,toggle}:{
 }
 
 function Results({rows,lens}:{rows:HistoryItem[];lens:Lens}){
-  const {signals,note,question,examples}=useMemo(()=>portrait(rows,lens),[rows,lens])
+  const {signals,note,question,step,examples}=useMemo(()=>portrait(rows,lens),[rows,lens])
   const index=useMemo(()=>new Map(rows.map(row=>[row.key,row])),[rows])
   const groups=lens==='MBTI'?['精力从何而来','留意哪些信息','如何做判断','怎样安排生活']:null
   const visible=lens==='荣格八维'?signals:signals.filter(s=>s.hits.length)
@@ -69,6 +69,7 @@ function Results({rows,lens}:{rows:HistoryItem[];lens:Lens}){
         </blockquote>)}
       </div>}
       {question&&<strong>{question}</strong>}
+      {step&&<p className="hp-next">可以试试　{step}</p>}
     </div>
     {interactive&&<div className="hp-practice">
       <p>点开一项，选「这次像我」，试着把你的想法说出来。可多选。</p>

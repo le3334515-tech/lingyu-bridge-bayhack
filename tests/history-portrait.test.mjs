@@ -91,17 +91,21 @@ test('自卷按单人或双人历史筛选本人原话，四种视角可切换�
  const lenses=['心理学','社会学','MBTI','荣格八维']
  const tabs=()=>s.all('.history-portrait button.lens-tab')
  assert.deepEqual(tabs().map(el=>el.textContent.trim()).sort(),[...lenses].sort())
- const views=new Set()
+ const views=new Set(),steps=new Set()
  for(const title of lenses){
   await s.tap(tabs().find(el=>el.textContent.trim()===title))
   assert.deepEqual(tabs().filter(el=>el.getAttribute('aria-pressed')==='true').map(el=>el.textContent.trim()),[title])
   const text=results(s)
   assert.ok(text,title)
+  const step=s.q('.hp-observation .hp-next')?.textContent
+  assert.match(step,/^可以试试.{15,}/)
+  steps.add(step)
   assert.doesNotMatch(text,/\b[EI][NS][TF][JP]\b/i)
   assert.doesNotMatch(panel(s).textContent,privateOrDemo)
   views.add(text)
  }
  assert.equal(views.size,4)
+ assert.equal(steps.size,4)
  for(const fn of [/Ni|内[倾向]直觉/,/Ne|外[倾向]直觉/,/Si|内[倾向](?:感觉|实感)/,/Se|外[倾向](?:感觉|实感)/,
                   /Ti|内[倾向]思[维考]/,/Te|外[倾向]思[维考]/,/Fi|内[倾向]情感/,/Fe|外[倾向]情感/]){
   assert.match(results(s),fn)
