@@ -2,15 +2,19 @@
 
 [逐步更新记录](./CHANGELOG.md)
 
-BayHack 参赛开源版　·　[v1.5.8 双向联机](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.5.9 自卷深读](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **一座两个人之间不用猜的桥**
 
-[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
+[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=159#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
 
-[手机横屏体验](https://le3334515-tech.github.io/lingyu-bridge/?v=158)　手机横过来就能左右对照两张牌。转屏后继续写，原来的房间和草稿都会保留。竖屏锁定时，页面也会横向排版。 [查看横屏截图和测试](./evidence/v1.5.6/README.md)
+[手机横屏体验](https://le3334515-tech.github.io/lingyu-bridge/?v=159)　手机横过来就能左右对照两张牌。转屏后继续写，原来的房间和草稿都会保留。竖屏锁定时，页面也会横向排版。 [查看横屏截图和测试](./evidence/v1.5.6/README.md)
 
-[手机和电脑互邀](https://le3334515-tech.github.io/lingyu-bridge/?v=158#duo)　两边都打开「双人灵语」，任意一方发出 10 位同行码，另一方输码点「加入」。不用同一个 Wi-Fi。也可扫码或粘贴邀请链接。 [联机验证](./evidence/v1.5.8/README.md)
+[打开自卷](https://le3334515-tech.github.io/lingyu-bridge/?v=159#profile)　先在「观心」点「保存给自己」，或在「结灯」点「存入我的自卷」。选心理学、社会学、MBTI 或荣格八维，展开「AI 深读」。勾选 1 至 4 条自己的记录，去掉不想分享的行，确认后点「开始分析」。
+
+默认在本机整理。只有本次选中的原话和视角会在确认后发往阿里云百炼 DeepSeek V4.1 Flash。请先去掉私人信息。应用不选取对方的卡牌、示例或草稿。结果包含一段引文、一种可能的理解和一个问题，不自动保存。
+
+[手机和电脑互邀](https://le3334515-tech.github.io/lingyu-bridge/?v=159#duo)　两边都打开「双人灵语」，任意一方发出 10 位同行码，另一方输码点「加入」。不用同一个 Wi-Fi。也可扫码或粘贴邀请链接。 [联机验证](./evidence/v1.5.8/README.md)
 
 加入方访问不到共读接口时，页面会尝试通过邀请方连接原房间。发起方访问不到接口时，页面会尝试生成以 1 开头的直连码。也可点「直连邀请」重新发码。双方需保持页面打开。
 
@@ -18,7 +22,7 @@ BayHack 参赛开源版　·　[v1.5.8 双向联机](./VERSION.md)　·　[五�
 
 > 周五的晚饭改到了周日。我回了句「都行」，其实挺期待今晚见你。
 
-[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide)从一句「都行」讲起。跟着[改约示例](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide/cards)走一遍落子、听潮、寻根、结灯。一个人可以同机练习，两个人可以按[扫码步骤](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide/together)开始共读。
+[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=159#guide)从一句「都行」讲起。跟着[改约示例](https://le3334515-tech.github.io/lingyu-bridge/?v=159#guide/cards)走一遍落子、听潮、寻根、结灯。一个人可以同机练习，两个人可以按[扫码步骤](https://le3334515-tech.github.io/lingyu-bridge/?v=159#guide/together)开始共读。
 
 **单人灵语**里，用「观心」整理一件事，在[自卷](https://le3334515-tech.github.io/lingyu-bridge/#profile)对照手记和共读，回看自己在不同场合的选择。
 
@@ -55,7 +59,7 @@ BayHack 参赛开源版　·　[v1.5.8 双向联机](./VERSION.md)　·　[五�
 
 切换「心理学」「社会学」「MBTI」或「荣格八维」，展开依据核对原话。例如，同样是临时改约，在朋友面前说「都行」，在工作中却直接问清时间。回看当时的关系和处境，有助于判断哪种说法贴近自己。
 
-画像由浏览器按规则整理，不调用模型。结果只供回顾，不提供人格测评或心理诊断。可在记录列表中移除本机保存的共读副本，房间记录与对方保存的内容不受影响。
+画像默认由浏览器按规则整理。公开版可另选 AI 深读。结果只供回顾，不提供人格测评或心理诊断。可在记录列表中移除本机保存的共读副本，房间记录与对方保存的内容不受影响。
 
 ### 结灯后一起游园
 
@@ -158,7 +162,7 @@ npm run start:local
 
 ## 哪些内容会被看见
 
-- 公网房间按席位同步本人保存的昵称。房间昵称、已提交的共读文字、游园互动、信笺和拾景压缩图存入 Cloudflare D1。对方根据活动进度查看内容。请勿发送私密资料。未发送的草稿、观心与自卷留在本机。
+- 公网房间按席位同步本人保存的昵称。房间昵称、已提交的共读文字、游园互动、信笺和拾景压缩图存入 Cloudflare D1。对方根据活动进度查看内容。请勿发送私密资料。草稿、观心与自卷不进共读房间。自卷 AI 深读需单独确认选文。
 - 听写前由浏览器请求麦克风权限。公开网页的浏览器听写可能联网，转写后可先校对，不会自动分享。局域网 HTTP 页面若无法直接录音，可用键盘听写，或在启用主机转写后选取录音。
 - 同机交接页用于遮挡上一位的内容。登录自建服务后，改名只更新本人账号。账号、昵称和草稿保存在主机的 `.private/` 目录中，主机管理员可以访问这些记录。演示请用虚构案例和可信网络。
 - 自建服务在主机进程内存中维护四幕记录。重开一轮、解除结伴或重启服务时清空。公网房间的数据期限见上文。两种服务中，主动存入自卷的共读副本都保留在个人浏览器中，清除网站数据会丢失这些副本。
