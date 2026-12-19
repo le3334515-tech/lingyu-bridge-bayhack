@@ -5,6 +5,7 @@ import Voice from './Voice'
 import {Excerpt,clauses} from './Excerpt'
 import {ChoiceDeck} from './ChoiceDeck'
 import {Perspective} from './SelfPerspective'
+import {HistoryPortrait} from './HistoryPortrait'
 import {useBookExcerpts,SharedLines,ShareLine} from './BookExcerpts'
 import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, Copy, Eye, Feather, History, LockKeyhole, Mail, PencilLine, Plus, Sparkles, Trash2 } from 'lucide-react'
@@ -479,7 +480,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
         <div className="sy-lead">
           <div>
             <h3 aria-level={2}>我在怎样的时刻，会怎样选择</h3>
-            <small>{ownPages.length?ownPages.length+' 页自己的手记 · '+ownPatterns.filter(p=>p.status==='accepted').length+' 条已确认观察':'还没有自己的手记。从一件小事开始吧。'}</small>
+            <small>{ownPages.length?ownPages.length+' 页自己的手记 · '+ownPatterns.filter(p=>p.status==='accepted').length+' 条已确认观察':'从手记和共读里，回看自己当时的选择。'}</small>
           </div>
           <i aria-hidden="true" className="study-scene study"/>
         </div>
@@ -489,10 +490,11 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
         </div>
         <SharedLines items={shared.items} role={role} revoke={item=>toast(shared.revoke(item)?online.member?'撤回已提交，等待同步':'已撤回这段':'暂时无法撤回')}/>
         <h3 aria-level={2} className="sy-accent">我的性格画像</h3>
+        <HistoryPortrait role={role} pages={ownPages} stories={stories} toast={toast} go={go} inspect={e=>inspect(e,'profile')}/>
+        {ownPatterns.length>0&&<h3 aria-level={2}>手记里的观察</h3>}
         {ownPatterns.map(p => <Portrait key={p.key} pattern={p} inspect={e => inspect(e, 'profile')}
           share={()=>shareOne([{label:'已确认的观察',text:p.text}])}
           review={() => { setReview(p); setView('review') }} />)}
-        {!ownPatterns.length && <p className="sy-empty">记下当时的选择与感受。两件小事里有了相似的选择，就能在这里对照不同场合和关系。</p>}
         <Perspective pages={ownPages} useDraft={(text,pages,lens)=>{
           const key='picked:'+uid(),sources=versions(pages)
           const value:Review={status:'pending',byAI:true,lens,text,sources,chosen:[pages.map(p=>p.id),[]]}
@@ -500,7 +502,6 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
           toast('放入待确认画像，可继续修改')
         }}/>
         <Discover book={book} add={({key,chosen,text,sources,byAI,status})=>store({...book,reviews:{...book.reviews,[key]:{chosen,text,sources,byAI,status}}})}/>
-        <small className="sy-tip">本地按改约、回信与日常选择归纳。示例与草稿不会记入你的画像。</small>
         <div className="sy-row sy-setting">
           <div><strong>观心可引用历史</strong><small>下次想一想时，要参考以前的记录吗？仅引用你已确认的观察。</small></div>
           <button role="switch" aria-label="观心可引用历史" aria-checked={book.history} onClick={() => store({ ...book, history: !book.history })}><i/></button>
