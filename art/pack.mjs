@@ -10,7 +10,7 @@ for (const name of ['mark.svg',...readdirSync('dist/sound').map(s=>'sound/'+s),.
 }
 const doc=read('index.html')
 const js=standalone()
-const css=read(doc.match(/href="(.+?\.css)"/)[1])
+const css=read(doc.match(/href="(.+?\.css)"/)[1]).replace(/(home-brush\.woff2)\?v=\d+/g,'$1')
 const license=[read('art/font-OFL.txt'),readFileSync('licenses/NotoSerifSC-OFL.txt','utf8'),readFileSync('THIRD-PARTY.txt','utf8'),readFileSync('licenses/PeerJS-LICENSES.txt','utf8')].join('\n').replace(/-->/g,'-- >')
 if (js.includes('import.meta') || js.includes('</script>')) throw new Error('Unexpected script syntax')
 const html=doc.replace(/<link rel="(?:manifest|apple-touch-icon)".*?>/g,'').replace(/<script type="module".*?<\/script>/,'').replace(/<link rel="stylesheet".+?>/,'').replace('./mark.svg',files['./mark.svg'])

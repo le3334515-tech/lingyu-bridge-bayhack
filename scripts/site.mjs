@@ -16,7 +16,7 @@ const copy=(name,to=name)=>{
  copyFileSync(src,dst)
 }
 const original=readFileSync(resolve(source,'index.html'),'utf8')
-const description='一座两个人之间不用猜的桥。单人灵语可以整理思绪、回看手记。双人灵语扫码加入，一起落子、听潮、寻根、结灯。'
+const description='情侣别猜，翻牌对一下。单人灵语可以整理思绪、回看手记。双人灵语扫码加入，一起落子、听潮、寻根、结灯。'
 // This small classic script follows the blocking stylesheet. The entry script
 // starts first; the painting can then transfer while the JS finishes loading.
 // The LAN server uses a strict script policy and the offline HTML already embeds its art.
@@ -49,7 +49,7 @@ const html=original.replace('<html lang="zh-CN">','<html lang="zh-CN" data-editi
 <meta name="description" content="${description}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="灵语桥 · 先读懂自己，再读懂彼此">
+<meta property="og:title" content="灵语桥 · 情侣别猜，翻牌对一下">
 <meta property="og:description" content="${description}">
 <meta property="og:image" content="${origin?new URL('./cover.jpg',origin):'./cover.jpg'}">
 <meta name="twitter:card" content="summary_large_image">

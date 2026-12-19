@@ -37,7 +37,7 @@ small{display:block;color:#77523b;font-size:14px;line-height:1.7;margin-top:8px}
 @media print{body{padding:0}main{box-shadow:none;display:block}.art{height:18vh;min-height:0}img{max-width:105mm}nav{display:none}}
 </style></head>
 <body><main><div class="art" aria-hidden="true"></div>
-<section><h1>灵语桥</h1><p>先读懂自己，再读懂彼此。</p>
+<section><h1>灵语桥</h1><p>情侣别猜，翻牌对一下。</p>
 <img width="960" height="960" alt="扫码打开灵语桥公开体验版" src="data:image/png;base64,${png.toString('base64')}">
 <p><strong>扫码入园 · 无需登录</strong></p>
 <nav aria-label="公开体验"><a href="${url}">进入园子</a><a href="${publicDuo}">双人灵语</a><a href="${url}#guide">新手指南</a><a href="${url}#practice">跟着做一遍</a></nav>

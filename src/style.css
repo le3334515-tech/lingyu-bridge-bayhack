@@ -2,7 +2,7 @@
 @font-face{font-family:LingInk;src:url(/art/ink.woff2) format('woff2');font-display:swap;unicode-range:U+2E80-9FFF}
 @font-face{font-family:LingBody;src:url(/art/body.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap;unicode-range:U+2E80-9FFF}
 @font-face{font-family:LingSong;src:url(/art/song.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap}
-@font-face{font-family:GardenBrush;src:url(/art/home-brush.woff2) format('woff2');font-display:swap}
+@font-face{font-family:GardenBrush;src:url(/art/home-brush.woff2?v=2) format('woff2');font-display:swap}
 @font-face{font-family:GardenSong;src:url(/art/home-song.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap}
 :root{--ink:#342922;--red:#ad3929;--muted:#806e60;--paper:#fffbf3;--line:#e6d8c4;--serif:LingSong,LingBody,"Noto Serif SC","Songti SC","Source Han Serif SC","STSong","SimSun",serif;--brush:LingBrush,LingInk,"Kaiti SC","STKaiti","KaiTi",var(--serif);
  font:16px/1.65 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:var(--ink);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}

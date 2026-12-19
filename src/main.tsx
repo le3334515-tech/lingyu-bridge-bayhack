@@ -154,8 +154,7 @@ function Garden({go}:Props){
     {[0,1,2,3,4,5,6].map(i=><i className={'petal petal-'+i} key={i}/>)}
    </div>
    <div className="intro">
-    <h1><span>先读懂自己，</span><span>再读懂<em>彼此。</em></span></h1>
-    <p>一座两个人之间不用猜的桥</p>
+    <h1><span>情侣<em>别猜</em></span><span>翻牌对一下</span></h1>
     <button className="hb-home" onClick={()=>{feedback('paper');go('guide')}}><BookOpenText size={17} strokeWidth={1.75}/>新手指南</button>
    </div>
   </div>
@@ -235,7 +234,7 @@ function App(){
   return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('storage',refresh);window.removeEventListener('keydown',key);window.removeEventListener('lingyu:audio-issue',audioIssue)
    stopLandscape()}
  },[go,toast])
- useEffect(()=>{document.title='灵语桥 · '+(route.page==='home'?'先读懂自己，再读懂彼此':route.page==='duo'?'双人灵语':routes.find(n=>n[0]===route.page)?.[1])},[route.page])
+ useEffect(()=>{document.title='灵语桥 · '+(route.page==='home'?'情侣别猜，翻牌对一下':route.page==='duo'?'双人灵语':routes.find(n=>n[0]===route.page)?.[1])},[route.page])
  const followed=useRef('')
  const focus=online.garden?.focus
  useEffect(()=>{
