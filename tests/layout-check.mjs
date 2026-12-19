@@ -41,7 +41,7 @@ async function review(engine,kind){
    await settle()
    await page.screenshot({path:folder+kind+'-'+name+'.jpg',type:'jpeg',quality:86,fullPage:full,animations:'disabled',timeout:12000})
   }
-  await page.goto(url+'#classic',{waitUntil:'networkidle',timeout:30000})
+  await page.goto(url,{waitUntil:'networkidle',timeout:30000})
   await find('.hb-home').waitFor()
   console.log(kind,await page.title(),await page.locator('script[type=module]').first().getAttribute('src'))
   async function audit(name,width,height,factor=1,take=false){
@@ -203,7 +203,7 @@ async function review(engine,kind){
   }
   await click('.hb-contents')
   await click('.hb-nav a[href="#guide/start"]')
-  await click('.hb-legacy')
+  await click('.hb-first .primary')
   await find('.hb-practice .j-0').waitFor()
   await across('practice')
   await click('.hb-practice .j-0')
@@ -323,7 +323,7 @@ async function review(engine,kind){
   await click('.choice-face')
   await press('选这张')
   assert.equal(await page.locator('.choice-face[aria-pressed=true]').count(),1)
-  await route('classic')
+  await route('home')
   await click('.first-names button')
   await find('.named-dialog[open]').waitFor()
   await shot('nickname',false)

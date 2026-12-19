@@ -167,12 +167,7 @@ export function openLibrary(path){
     const next=apply(read(room.shared),c.data,meIn(m,room),m.name)
     const payload=toRow(next)
     insist(payload.length<=30000000,'园中空间已满，请整理一些照片后再试。')
-    if(c.data.op==='duet'&&['draft','private','seen'].includes(c.data.event.type)){
-     // These writes change only this member's view. The other side's poll
-     // should not signal typing, private reflections or reading activity.
-     q('UPDATE rooms SET shared=? WHERE code=?').run(payload,room.code)
-     q('UPDATE members SET rev=rev+1 WHERE uid=?').run(uid)
-    }else q('UPDATE rooms SET shared=?, rev=rev+1 WHERE code=?').run(payload,room.code)
+    q('UPDATE rooms SET shared=?, rev=rev+1 WHERE code=?').run(payload,room.code)
    }
    return load(uid)
   })

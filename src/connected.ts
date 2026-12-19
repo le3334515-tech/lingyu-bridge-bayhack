@@ -1,10 +1,9 @@
 import {useSyncExternalStore} from 'react'
-import {localNames,names,other,uid,type Role,type Story} from './shared.ts'
+import {localNames,names,other,uid,type Role,type Story} from './shared'
 import type {Book} from './self-book'
 import type {CardName,Leaf,Letter} from './memory-store'
 import type {Move,Visit} from './visits'
-import {changeVisits} from './visits.ts'
-import type {Duet,DuetEvent} from '../api/duets.ts'
+import {changeVisits} from './visits'
 
 export interface Member {uid:string;name:string;account:string;room:string|null;peer:string;role:Role;version:number}
 type Service={external:boolean;address:string;model:{available:boolean;state:string;engine:string;remote?:string};voice:boolean}
@@ -12,14 +11,13 @@ export type BookExcerpt={id:string;from:Role;sent:number;text:string}
 export interface LetterDraft {note:string;card?:CardName;greeting?:string}
 export interface Keepsakes {mail:Letter[];album:Leaf[]}
 interface State extends Keepsakes {
- duets:Duet[]
  excerpts?:BookExcerpt[]
  service?:Service;member:Member|null;revision?:string;book?:Book;drafts:Record<string,LetterDraft>;stories:Story[];visits:Visit[]
 }
 interface Front extends State {busy:boolean;pending:number;offline:boolean;warning:string}
 export const publicVisit=document.documentElement.dataset.edition==='visit'
 const canServe=!publicVisit&&/^https?:$/.test(location.protocol)&&typeof window.fetch==='function'
-const blank=():State=>({member:null,revision:undefined,book:undefined,service:undefined,stories:[],mail:[],album:[],drafts:{},visits:[],excerpts:[],duets:[]})
+const blank=():State=>({member:null,revision:undefined,book:undefined,service:undefined,stories:[],mail:[],album:[],drafts:{},visits:[],excerpts:[]})
 let current:Front={...blank(),busy:canServe,pending:0,offline:false,warning:''}
 const watchers=new Set<()=>void>()
 export const live=()=>current
@@ -147,12 +145,6 @@ export const putDraft=(key:string,value:LetterDraft|null)=>{
 function room(data:unknown,patch:Partial<State>,batch?:string){
  return enqueue({op:'room',data},patch,batch)
 }
-export function sendDuet(id:string,event:DuetEvent,duets:Duet[]){
- if(!current.member?.room)return false
- const batch=event.type==='draft'?'duet:'+id+':'+event.index:undefined
- return room({op:'duet',id,event},{duets},batch)
-}
-export function signalDuet(warning?:string){publish(warning?{warning}:{})}
 const changed=(a:unknown,b:unknown)=>JSON.stringify(a)!==JSON.stringify(b)
 export function putStory(s:Story){
  const {member,stories}=current

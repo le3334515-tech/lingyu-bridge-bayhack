@@ -1,7 +1,7 @@
 {
   "name": "灵语桥",
   "short_name": "灵语桥",
-  "description": "不用猜，一起翻张牌。",
+  "description": "先读懂自己，再读懂彼此。",
   "lang": "zh-CN",
   "start_url": "./",
   "id": "./",
@@ -17,7 +17,7 @@
   "shortcuts": [
     {"name": "新手指南", "url": "./#guide"},
     {"name": "观心", "url": "./#solo"},
-    {"name": "桃花共读", "url": "./#flip/start"},
+    {"name": "桃花共读", "url": "./#read"},
     {"name": "园中回音", "url": "./#echoes"}
   ]
 }

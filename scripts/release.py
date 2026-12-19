@@ -12,7 +12,7 @@ ap.add_argument('--source',action='store_true')
 ap.add_argument('--extract-to',type=Path)
 args=ap.parse_args()
 if not args.windows and not args.source:raise SystemExit('choose --source or --windows')
-entry=['LICENSE','HISTORY.md','STEPS.md','MATERIALS.md','ARCHITECTURE.md','VERSION.md','README.md','THIRD-PARTY.txt','serve.mjs','package.json','启动灵语桥.cmd','手动开启外网.cmd','停止同网服务.cmd']
+entry=['LICENSE','HISTORY.md','MATERIALS.md','ARCHITECTURE.md','VERSION.md','README.md','THIRD-PARTY.txt','serve.mjs','package.json','启动灵语桥.cmd','手动开启外网.cmd','停止同网服务.cmd']
 models=['Qwen3-4B-Q4_K_M.gguf','asr/tokens.txt','asr/LICENSE','asr/model.int8.onnx']
 tools=['service.mjs','stop.mjs','entrance.mjs','models.mjs']
 media=['灵语桥-题图.jpg','桃花共读-双人入画.jpg','入画-投石.jpg','灵语桥-桃花灯.png','结灯-练习完成.jpg','灵语桥.html','桃花共读.html']

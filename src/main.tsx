@@ -25,13 +25,12 @@ import './handbook.css'
 import {BookOpenText} from 'lucide-react'
 import Handbook,{topicFor} from './Handbook'
 import {closeVoice} from './Voice'
-import FlipGarden from './FlipGarden'
 
 const nav:[Page,string][]=[['home','园子'],['read','共读'],['visits','游园'],['lights','桥灯'],['profile','自卷'],['letters','传笺'],['album','拾景']]
 const mobile:[Page,string,typeof Mail][]=[['home','园子',HomeIcon],['read','共读',MessagesSquare],['visits','游园',Flower2],['letters','传笺',Mail],['profile','自卷',BookOpen]]
 const extra:[Page,string][]=[['connect','两人同游'],['echoes','园中回音'],['settings','声音与动效'],['story','四幕长卷'],['solo','观心'],['daily','桥边抽题'],['scroll','桃花共读']]
 const routeGuide:[Page,string]=['guide','新手指南']
-const routes:[Page,string][]=[...nav,...extra,routeGuide,['practice','新手练习'],['flip','一起翻牌'],['classic','旧园子']]
+const routes:[Page,string][]=[...nav,...extra,routeGuide,['practice','新手练习']]
 const parse=():{page:Page;id?:string}=>{
  const [key,id]=location.hash.slice(1).split('/')
  const page=routes.find(n=>n[0]===key)?.[0]||'home'
@@ -185,9 +184,7 @@ function App(){
  const online=useLive()
  const [local,setRole]=useState<Role>(localRole)
  const [drafts,setStories]=useState<Story[]>(load)
- const [handoff,cover]=useState<Role|null>(()=>{
-  try{const r=sessionStorage.getItem('lingyu.handoff');return r==='a'||r==='b'?r:null}catch{return null}
- })
+ const [handoff,cover]=useState<Role|null>(null)
  const [notice,setNotice]=useState('')
  const timeout=useRef(0)
  const role=online.member?.role||local
@@ -243,7 +240,7 @@ function App(){
   return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('storage',refresh);window.removeEventListener('keydown',key);window.removeEventListener('lingyu:audio-issue',audioIssue)
    window.visualViewport?.removeEventListener('resize',viewport);window.visualViewport?.removeEventListener('scroll',viewport)}
  },[go,toast])
- useEffect(()=>{document.title='灵语桥 · '+(route.page==='home'?'不用猜，一起翻张牌。':routes.find(n=>n[0]===route.page)?.[1])},[route.page])
+ useEffect(()=>{document.title='灵语桥 · '+(route.page==='home'?'先读懂自己，再读懂彼此':routes.find(n=>n[0]===route.page)?.[1])},[route.page])
  const put=(s:Story)=>{
    if(online.member){putStory(s);return}
    const updated=drafts.some(old=>old.id===s.id)?drafts.map(old=>old.id===s.id?s:old):[s,...drafts]
@@ -252,31 +249,27 @@ function App(){
  }
  function switchRole(){
   if(online.member){go('connect');return}
-  closeVoice()
-  try{sessionStorage.setItem('lingyu.handoff',other(local))}catch{}
   if(history.state?.lyqLeaf)history.replaceState(null,'',location.href)
   forgetMusic();setNotice('');cover(other(local));feedback('paper')
  }
  function accept(){
   if(!handoff)return
   setRole(handoff);cover(null)
-  if(page==='flip')show(parse())
-  try{sessionStorage.setItem('lingyu.role',handoff);sessionStorage.removeItem('lingyu.handoff')}catch{}
+  try{sessionStorage.setItem('lingyu.role',handoff)}catch{}
   if(['letters','album','solo','profile'].includes(page))go(page)
   window.scrollTo(0,0)
  }
  const p={role,page,id,go,switchRole,toast,stories,put}
  const shared=['read','daily','visits','letters','album','lights'].includes(page)
  const needJoin=!!(online.member&&!online.member.room&&shared)
- const flip=page==='home'||page==='flip'
- const immersive=flip||page==='scroll'||page==='story'||(page==='read'&&stories.some(s=>s.kind==='read'&&!s.closed&&s.id===id))
- if(!learning)underneath.current=immersive&&!flip?{page:'home',id:undefined}:route
- const Screen=flip?FlipGarden:needJoin||page==='connect'?Connect:page==='classic'?Garden:page==='solo'||page==='profile'?Self:page==='album'||page==='letters'?Memories:page==='visits'?Visits:page==='echoes'?Echoes:page==='settings'?Preferences:page==='scroll'&&!online.member?Experience:page==='story'||page==='scroll'?Journey:Pair
+ const immersive=page==='scroll'||page==='story'||(page==='read'&&stories.some(s=>s.kind==='read'&&!s.closed&&s.id===id))
+ if(!learning)underneath.current=immersive?{page:'home',id:undefined}:route
+ const Screen=needJoin||page==='connect'?Connect:page==='home'?Garden:page==='solo'||page==='profile'?Self:page==='album'||page==='letters'?Memories:page==='visits'?Visits:page==='echoes'?Echoes:page==='settings'?Preferences:page==='scroll'&&!online.member?Experience:page==='story'||page==='scroll'?Journey:Pair
  if(online.busy)return <main className="loading"><img src={media('./mark.svg')} width="58" alt="灵语桥"/>正在入园</main>
- if(handoff&&!online.member)return <Handoff name={names[handoff]} accept={accept}/>
- const extras=!online.member&&online.service&&!immersive&&page!=='classic'&&page!=='connect'
+ if(handoff)return <Handoff name={names[handoff]} accept={accept}/>
+ const extras=!online.member&&online.service&&!immersive&&page!=='home'&&page!=='connect'
  return <>
-  <div hidden={learning} inert={learning} className={'shell '+(page==='home'||page==='classic'?'at-home':'inside')+(immersive?' full-scene':' with-dock')+(flip?' flip-shell':'')}>
+  <div hidden={learning} inert={learning} className={'shell '+(page==='home'?'at-home':'inside')+(immersive?' full-scene':' with-dock')}>
    <div className="page-flow" ref={flow}>
    {!immersive&&<><button className="skip-to-main" onClick={()=>{const el=document.querySelector<HTMLElement>('main');if(el){el.tabIndex=-1;el.focus()}}}>跳到正文</button><Header {...p}/></>}
    {extras&&<div className="demo-strip"><LockKeyhole size={13}/> 本机演示 · {names[role]}<button className="switch" onClick={switchRole}>交给{names[other(role)]}<ArrowLeftRight size={15}/></button></div>}

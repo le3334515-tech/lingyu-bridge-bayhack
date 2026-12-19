@@ -1,6 +1,6 @@
 # 灵语桥的开发记录
 
-评审可以从早期的同机 HTML、带独立账号的服务端、手机性能优化，一路比较到游园版和翻牌版。下面按证据来源分别列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
+评审可以从早期的同机 HTML、带独立账号的服务端、手机性能优化，一路比较到本次游园版。下面按证据来源分别列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
 ## 早期原型
 
@@ -24,26 +24,14 @@
 | [保留两支历史的合并](https://github.com/le3334515-tech/lingyu-bridge-bayhack/commit/1711adf) | 合并两支历史，公开版保留原有 MIT 文本与文档。开发库的 12 条历史仍保有原作者、原时间及原提交哈希。 |
 | [游园版改动](https://github.com/le3334515-tech/lingyu-bridge-bayhack/compare/v1.1.1..v1.2.0) | 从旧版到新版本，逐项检查小游戏、声音、昵称、手记、授权、灯下共创与测试。 |
 
-## 游园版之后的改动
-
-游园版对应 `225b3a3`。随后 `9a6f162` 加入五步导览、阶段索引和同路径文件复核。两次提交都可以从当前克隆内用 `git show --stat` 查看。五个回顾标签的范围止于游园版，沿用它们原本指向的提交。
-
-翻牌版的变更可以沿三条路径检查。
-
-- [首页与菜单](./src/FlipGarden.tsx)和[三张选择牌](./src/TurnCards.tsx)将预设示例和双方实际参与的牌局分开。旧版入口仍在 `#classic`。
-- [四题共读](./src/FlipRound.tsx)使用[逐牌状态](./api/duets.ts)。对方未交同一道题时，服务只提供是否已交牌的标记。双方交牌后，返回给另一人的字段限于已确认的文字、可选标签和分享状态。
-- [交互测试](./tests/flip-round.test.mjs)检查选牌、交接和共同收藏。[双人数据测试](./tests/duets.test.mjs)检查私藏、单句分享和撤回后恢复原稿。请在检出对应版本后运行测试，版本记录与当前环境的实测结果分开核对。
-
 ## 复核步骤
 
-请在完整 Git 克隆的主分支上运行。脚本核对五个回顾阶段的顺序及 v1.1.1、v1.2.0 两个历史版本的标签。若本地克隆早于这次整理，请先更新主分支并执行 `git fetch --tags`。仅下载 ZIP 无法读取提交历史。
+请在完整 Git 克隆的主分支上运行。脚本会核对五个阶段的顺序和两个版本的标签。若本地克隆早于这次整理，请先更新主分支并执行 `git fetch --tags`。仅下载 ZIP 无法读取提交历史。
 
 ```sh
 git log --graph --date=iso-strict --pretty=format:"%h %aI %s" --all
 node scripts/verify-history.mjs
 git diff v1.1.1 v1.2.0 -- src api tests
-git log --reverse --oneline 9a6f162..HEAD
-git diff v1.2.0 HEAD -- src/FlipGarden.tsx src/FlipRound.tsx api/duets.ts tests/duets.test.mjs
 npm ci --ignore-scripts
 npm run build
 npm test
