@@ -20,7 +20,7 @@
 .card-name,.card-purpose{position:absolute;display:block;inset-inline:0;font-weight:400;line-height:1.2;text-align:center}
 .card-name{font:400 4.9cqw/1.1 var(--brush);letter-spacing:.17em;text-indent:.17em;top:74.2%;transition:color .25s,transform .25s}
 .card-purpose{top:86.8%;font-size:1.63cqw;letter-spacing:.2em;text-indent:.2em;font-family:var(--serif);font-weight:600;color:#624128}
-.leaf-back{transform:rotateY(180deg);background:linear-gradient(#fff5de55,#ffefd899),url(/art/paper.webp) center/cover;display:grid;place-items:center}
+.leaf-back{transform:rotateY(180deg);background:linear-gradient(#fff5de55,#ffefd899),var(--paint-paper) center/cover;display:grid;place-items:center}
 .leaf-text{display:flex;flex-direction:column;gap:1.5cqw;align-items:center;width:81%;opacity:0;transition:opacity 60ms;line-height:1.7}
 .leaf[aria-pressed=true] .leaf-text{opacity:1;transition:opacity 70ms 440ms}
 .leaf-title{font:400 3.24cqw/1.18 var(--brush);color:#852d22;white-space:nowrap}

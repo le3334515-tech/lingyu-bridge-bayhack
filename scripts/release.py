@@ -15,7 +15,7 @@ if not args.windows and not args.source:raise SystemExit('choose --source or --w
 entry=['README.md','THIRD-PARTY.txt','serve.mjs','package.json','启动灵语桥.cmd','手动开启外网.cmd','停止同网服务.cmd']
 models=['Qwen3-4B-Q4_K_M.gguf','asr/tokens.txt','asr/LICENSE','asr/model.int8.onnx']
 tools=['service.mjs','stop.mjs','entrance.mjs','models.mjs']
-media=['入画-投石.jpg','新手指南-手机排版.png','新手指南-完整导读.jpg','横屏首页-三个入口.jpg','小屏练习-落子.jpg','灵语桥-公网入口.html','灵语桥-公网入口.png','灵语桥.html','桃花共读.html','路演手卡.txt','视觉复核.md','灯下小桌-画笺.png','桃花共读-画笺.png','灵语桥-题图.jpg','桃花共读-横卷.jpg','听潮-两岸各一句.jpg','桃花共读-横屏演示.mp4','桃花共读-四牌动效实录.mp4','灵语桥-四张牌展开与收回.mp4']
+media=['灵语桥-桥灯映水.mp4','灵语桥-桃花灯.png','桃花共读-双人入画.jpg','入画-投石.jpg','新手指南-手机排版.png','新手指南-完整导读.jpg','横屏首页-三个入口.jpg','小屏练习-落子.jpg','灵语桥-公网入口.html','灵语桥-公网入口.png','灵语桥.html','桃花共读.html','路演手卡.txt','视觉复核.md','灯下小桌-画笺.png','桃花共读-画笺.png','灵语桥-题图.jpg','桃花共读-横卷.jpg','听潮-两岸各一句.jpg','桃花共读-横屏演示.mp4','桃花共读-四牌动效实录.mp4','灵语桥-四张牌展开与收回.mp4']
 prefix='灵语桥/'
 class Bundle:
     def __init__(self, name):
@@ -89,7 +89,7 @@ if args.windows:
     for tool in tools:s.put('scripts/'+tool)
     for f in ('visits.ts','shared.ts'):s.put('src/'+f)
     for f in media:
-        if f.endswith(('.html','.jpg','.png')) or f=='桃花共读-横屏演示.mp4':s.put('release/'+f)
+        if f.endswith(('.html','.jpg','.png')) or f in ('桃花共读-横屏演示.mp4','灵语桥-桥灯映水.mp4'):s.put('release/'+f)
     s.put(node,'runtime/node.exe')
     s.put(cloud,'runtime/cloudflared.exe')
     dependencies(s)

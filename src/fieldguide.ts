@@ -5,9 +5,9 @@ export type Chapter={
  steps:[string,string][]; aside:string; faq:[string,string][]; tags?:string
  action:[string,Page,string?]
 }
-type Environment={online:boolean;member:boolean;paired:boolean;voice:boolean;model:boolean;external:boolean}
+type Environment={publicVisit:boolean;online:boolean;member:boolean;paired:boolean;voice:boolean;model:boolean;external:boolean}
 
-export function chapters({online,member,paired,voice,model,external}:Environment):Chapter[]{
+export function chapters({publicVisit,online,member,paired,voice,model,external}:Environment):Chapter[]{
  const needPair=member&&!paired
  const onePhone='一部手机时，点园子里的「入画共读」。一个人也可以扮演两边，用示例走完一轮。'
  const sharing=member?'登录后，只有你勾选并确认的片段会进入共读。':'这台设备的演示角色可以互相切换。交接页只遮挡当前画面，共用设备时请使用虚构的例子。'
@@ -73,15 +73,15 @@ export function chapters({online,member,paired,voice,model,external}:Environment
    aside:sharing,faq:[['我的文字存在哪里？','练习和同机五幕退出即清空。其他演示手记存在本浏览器。双机账号的记录存放在提供网页的电脑上，主机管理者有访问能力。'],['没有找到撤回按钮？','同机五幕在交接前可返回修改，交接后可结束本次体验。正式共读可撤回自己的分享，信笺只有对方未拆时能撤回。']],
    action:['练习选择分享片段','practice','cards'],tags:'隐私 只给自己看 原话 可见 草稿 私密 删除 记录 保密 选句 自己改写'},
   {key:'voice',title:'语音与声音',art:'lake',headline:'用说的，也可以',
-   summary:voice?'录音结束后先校对，满意了再填入。':'可以用输入法上的麦克风直接听写，改好文字再继续。',
+   summary:voice?'园子主机会把录音转成文字。先校对，满意了再填入。':publicVisit?'浏览器支持听写时，点一次「语音」就能说。识别可能需要联网。':'设备支持时可以用「本机听写」，也可以用输入法上的麦克风。',
    steps:[
-    ['找到语音入口','打开「观心」或一张可以写字的牌，点输入框里的「语音」。可用方式会随设备和版本变化。'],
-    ['说一句话',voice?'点「开始录音」并允许麦克风，或选择 60 秒内的录音。说完点停止，等候转写。若只看到选取录音，可以用手机录音机先录一段。':'若有「本机听写」，点它后说话。否则点「打开输入框」，再点手机键盘上的麦克风。可以试试「其实我挺期待今晚见面的」。'],
-    ['校对后再分享','出现校对区时，可以改字，再选填入或追加。用键盘听写时，文字直接出现在输入框，照常删改。完成输入不会自动分享。'],
-    ['调整音乐和动效','点顶部声音图标开关乐声。在「声音与动效」分别调节园中配乐和操作音效。觉得画面晃动时，可以开启「减少动态效果」。']
-   ],aside:voice?'园中转写会把录音发送到提供网页的主机识别，主机不保存原音。系统录音程序可能保存原文件。':'键盘听写由你的手机和输入法处理。公开体验版不连接比赛电脑上的语音模型。',
-   faq:[['没有麦克风按钮怎么办？','可以直接打字。也可以先打开系统的键盘听写，再点输入框。独立的录音转写入口由当前页面和设备决定。'],['没有音乐或投石动画？','先点声音图标并检查设备媒体音量。若直接看到了牌组，请检查应用和系统的减少动态设置。']],
-   action:['去观心试一句','solo'],tags:'听写 声音 转写 录音 语音识别 麦克风 打字 音效 音乐 静音 动画 暂停'},
+    ['轻点语音，说一句话','在「观心」或画牌的输入框里点「语音」。首次使用请允许访问麦克风。看到「正在听」就可以说，讲完可点「说好了」。'],
+    ['校对后再填入','改好文字，点「放入输入框」。已经写了一点，就点「追加到末尾」。填入后不会自动分享。'],
+    voice?['如果打开了录音机或文件夹','用手机录一段，或点「选取录音」用已有文件。录音请控制在 60 秒、16 MB 以内。也可以用输入法听写。']:['如果直接出现键盘','点输入法上的麦克风听写。文字直接出现在输入框里，可以随时改。'],
+    ['调整音乐和动效','点顶部声音图标开关乐声。「声音与动效」里可以分别调节配乐和音效，也可以开启「减少动态效果」。']
+   ],aside:voice?(external?'录音将经临时隧道传到园子主机，主机不保存原音。':'园子主机不保存原音。手机录音机可能保留原文件。'):publicVisit?'浏览器可能把语音发到它的识别服务。键盘听写由手机或输入法处理。':'本机听写使用设备上的普通话语言包。键盘听写由手机或输入法处理。',
+   faq:[['没有听到我说的话？','检查浏览器和系统的麦克风权限，再试一次。浏览器听写不可用时，可以直接在输入框里打字。'],['没有音乐或投石动画？','先点声音图标并检查设备媒体音量。若直接看到了牌组，请检查应用和系统的减少动态设置。']],
+   action:['去观心试一句','solo'],tags:'一键语音 听写 声音 转写 录音 语音识别 麦克风 权限 打字 音效 音乐 静音 动画 暂停'},
 
 
   {key:'daily',title:'桥边抽题',art:'visits',headline:'先答同一道小问题',

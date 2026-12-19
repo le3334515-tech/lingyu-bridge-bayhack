@@ -11,7 +11,7 @@
  width:min(86vw,1120px);height:min(75dvh,615px);min-height:min(100%,456px);
  max-height:100%;max-width:100%;overflow:hidden;isolation:isolate;
  color:#46291d;font-family:var(--serif);border:1px solid #edc789;border-radius:5px;
- background:linear-gradient(100deg,#edc78dab,#fff3dcab 45%,#ffefd192),url(/art/paper.webp) center/cover;
+ background:linear-gradient(100deg,#edc78dab,#fff3dcab 45%,#ffefd192),var(--paint-paper) center/cover;
  box-shadow:0 20px 88px #1b0c075e,0 4px 7px #2f1d1547,inset 0 0 52px #ad622225;
 }
 .journey .j-focus:after{content:"";position:absolute;inset:8px;border:1px solid var(--frame);pointer-events:none;z-index:4;

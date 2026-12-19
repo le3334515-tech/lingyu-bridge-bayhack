@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,useLayoutEffect,type ReactNode} from 'react'
 import {ChevronLeft,ChevronRight,Pause,Play,RotateCcw,SkipForward,VolumeX,Volume2,X} from 'lucide-react'
 import {approachTime,definitions,motion,times,impact,waterPoint,type Point,finale} from './scene'
 import {note,enabled,music,feedback} from './sound'
-import {media} from './media'
+import {sceneArt} from './media'
 import {LeafPainting} from './LeafPainting'
 import {Print} from './Keepsake'
 import type {Props} from './shared'
@@ -72,6 +72,9 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
  const done=useRef(complete);done.current=complete
  useLayoutEffect(()=>{
   const canvas=svg.current!
+  // Leave the silk, goldwork and paint definitions in place between frames.
+  canvas.innerHTML=definitions+'<g data-ink-frame=""></g>'
+  const layer=canvas.lastElementChild!
   const s:typeof state.current=state.current={position:still?times[act]:act===0?-approachTime:0,clock:0,pause:false,waiting:false,done:false,ready:false}
   const draw=()=>{
    const k=s.position-impact(target.current)
@@ -86,7 +89,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
     parent.style.transform='scale('+(1+u**3*2.65)+')'
     parent.style.opacity=String(1-Math.max(0,(u-.7)/.3))
    }
-   canvas.innerHTML=definitions+motion(act,s.position,s.clock,target.current,!film)
+   layer.innerHTML=motion(act,s.position,s.clock,target.current,!film)
   }
   pause(false);reveal(still);hold(false)
   let token=0,last=0,painted=0
@@ -128,8 +131,17 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
   }
   token=requestAnimationFrame(tick)
   const photo=new Image()
-  photo.onload=()=>{s.ready=true};photo.onerror=()=>{s.ready=true}
-  photo.src=media('./art/lake.webp')
+  photo.onload=()=>{
+   s.ready=true
+   // The next screen always shows the four leaves. Let the bridge paint first.
+   if(!s.done&&!film&&!(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData){
+    const leaves=new Image()
+    leaves.fetchPriority='low'
+    leaves.src=sceneArt('emblems')
+   }
+  }
+  photo.onerror=()=>{s.ready=true}
+  photo.src=sceneArt('lake')
   if(photo.complete)s.ready=true
   const unblock=setTimeout(()=>{s.ready=true},950)
   return ()=>{s.done=true;cancelAnimationFrame(token);clearTimeout(unblock)}
@@ -324,6 +336,9 @@ export function Finish({onDone,again,caption,inscription,practice=false}:{onDone
  const stopped=useRef(false)
  useLayoutEffect(()=>{
   const canvas=svg.current!
+  // Leave the silk, goldwork and paint definitions in place between frames.
+  canvas.innerHTML=definitions+'<g data-ink-frame=""></g>'
+  const layer=canvas.lastElementChild!
   let stamp=0,last=0,token=0,elapsed=quiet()?3.3:0,lit=false
   function show(now:number){
    const dt=stamp?Math.min(.06,(now-stamp)/1000):0
@@ -335,7 +350,7 @@ export function Finish({onDone,again,caption,inscription,practice=false}:{onDone
     if(previous<.12&&elapsed>=.12)feedback('far')
     if(!lit&&elapsed>=.73){lit=true;feedback('lit')}
     if(now-last>32||!last){
-     canvas.innerHTML=definitions+finale(elapsed);last=now
+     layer.innerHTML=finale(elapsed);last=now
     }
     if(elapsed>=3.3){end(true);return}
    }

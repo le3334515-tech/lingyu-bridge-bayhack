@@ -1,4 +1,7 @@
 import http from 'node:http'
+import {createHash} from 'node:crypto'
+import {promisify} from 'node:util'
+import {gzip} from 'node:zlib'
 import {readFile} from 'node:fs/promises'
 import {mkdirSync} from 'node:fs'
 import {extname,resolve,dirname} from 'node:path'
@@ -12,6 +15,63 @@ import {available,transcribe} from './speech.mjs'
 
 const folder=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const types={'.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.css':'text/css','.mp3':'audio/mpeg','.wav':'audio/wav','.webmanifest':'application/manifest+json'}
+const compress=promisify(gzip)
+const textFiles=new Set(['.js','.css','.html','.svg','.webmanifest'])
+function acceptsGzip(header=''){
+ let wildcard=0
+ for(const item of header.toLowerCase().split(',')){
+  const [name,weight]=item.trim().split(/\s*;\s*q\s*=\s*/)
+  const q=weight===undefined?1:Number(weight)
+  if(name==='gzip')return q>0
+  if(name==='*')wildcard=q
+ }
+ return wildcard>0
+}
+function staticFiles(root){
+ // Cache only compressed public assets. Hash the bytes so a running host
+ // can serve a rebuilt file immediately, even on a same-size rewrite.
+ const packed=new Map()
+ let used=0
+ const budget=2*1024*1024
+ return async (req,res,file)=>{
+  const ext=extname(file)
+  const raw=await readFile(resolve(root,file))
+  const hash=createHash('sha256').update(raw).digest('base64url')
+  const text=textFiles.has(ext)
+  const zipped=text&&acceptsGzip(req.headers['accept-encoding'])
+  const tag='"'+hash+(zipped?'-gz':'')+'"'
+  const meta={
+   'Content-Type':types[ext],
+   'Cache-Control':file.startsWith('assets/')?'public, max-age=31536000, immutable':'no-cache',
+   'ETag':'W/'+tag
+  }
+  if(text)meta.Vary='Accept-Encoding'
+  if(req.headers['if-none-match']?.split(',').some(value=>{
+   const token=value.trim()
+   return token==='*'||token.replace(/^W\//,'')===tag
+  })){
+   res.writeHead(304,meta)
+   res.end()
+   return
+  }
+  let blob=raw
+  if(zipped){
+   meta['Content-Encoding']='gzip'
+   blob=packed.get(hash)??await compress(raw)
+   if(!packed.has(hash)&&blob.length<=budget){
+    while(used+blob.length>budget||packed.size>=32){
+     const oldest=packed.keys().next().value
+     used-=packed.get(oldest).length
+     packed.delete(oldest)
+    }
+    packed.set(hash,blob)
+    used+=blob.length
+   }
+  }
+  res.writeHead(200,{...meta,'Content-Length':blob.length})
+  res.end(req.method==='HEAD'?undefined:blob)
+ }
+}
 const headers={
  'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
  'Cross-Origin-Resource-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(self), geolocation=()',
@@ -46,6 +106,7 @@ export async function qrData(url){
 export function libraryServer({path=resolve(folder,'.private/library.sqlite'),model,root=resolve(folder,'dist')}={}){
  if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700})
  const lib=openLibrary(path),guide=createGuide({enabled:model})
+ const sendFile=staticFiles(root)
  const limits=new Map()
  let authenticating=0
  function limit(key,number,window=60000){
@@ -77,9 +138,7 @@ export function libraryServer({path=resolve(folder,'.private/library.sqlite'),mo
      const file=p==='/'?'index.html':p.slice(1)
      if(!/^(index\.html|mark\.svg|app\.webmanifest|(?:art|assets|sound)\/[A-Za-z0-9._-]+)$/.test(file)||!types[extname(file)])return json(res,404,{error:'没有这个页面。'})
      try{
-      const blob=await readFile(resolve(root,file))
-      res.writeHead(200,{'Content-Type':types[extname(file)],'Content-Length':blob.length,'Cache-Control':file.startsWith('assets/')?'public, max-age=31536000, immutable':'no-cache'})
-      res.end(req.method==='HEAD'?'':blob)
+      await sendFile(req,res,file)
      }catch{json(res,404,{error:'没有这份文件。'})}
      return
     }

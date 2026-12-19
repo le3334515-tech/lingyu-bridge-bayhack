@@ -54,6 +54,7 @@ function Preferences({go,toast}:Props){
  const [arrivals,notify]=useState(wantsArrivals)
  const [sound,hear]=useState(enabled)
  const {member,service}=useLive()
+ const host=service?.external&&!member?undefined:service
  return <Panel title="声音与动效" className="preferences">
   <div className="mix-row"><div><strong>桥上听雨</strong><small>园中配乐与触碰声</small></div>
   <button className="btn small" onClick={()=>{try{music(!sound);hear(enabled())}catch{toast('这台设备暂时不能播放声音')}}}>{sound?'静音':'开启乐声'}</button></div>
@@ -70,7 +71,7 @@ function Preferences({go,toast}:Props){
     <button className="btn small" role="switch" aria-label="园中提醒" aria-checked={arrivals} onClick={()=>{notify(!arrivals);rememberArrivals(!arrivals)}}>{arrivals?'已开启':'已关闭'}</button></div>
   <div className="mix-row"><div><strong>{member?'我的账号':'本机体验'}</strong><small>{member?member.name+' · '+(member.peer?'与'+member.peer+'同行':'尚未结伴'):'不同角色共用浏览器，交接时隐藏内容。'}</small></div>
    <button className="btn small" onClick={()=>go('connect')}>{member?'管理账号':'两人同游'}</button></div>
-  <p className="muted">{service?.model.available?'观心由园子主机上的 Qwen3-4B 辅助。':'观心可使用示例或自己写。'}{service?.voice?'录音由主机上的 SenseVoice 转写。':'也可以使用手机输入法的听写键。'}</p>
+  <p className="muted">{host?.model.available?'观心由园子主机上的 Qwen3-4B 辅助。':'观心可使用示例或自己写。'}{host?.voice?'录音由园子主机上的 SenseVoice 转写。':publicVisit?'浏览器听写可能联网，也可以用输入法听写。':'设备支持时可用本机听写，也可以用输入法听写。'}</p>
  </Panel>
 }
 

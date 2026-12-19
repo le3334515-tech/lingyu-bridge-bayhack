@@ -35,3 +35,28 @@ test('四幕关键姿势和无人片尾均能栅格化，连续时间内没有�
  }
  assert.doesNotMatch(finale(3.3),/url\(#sl-(?:red|ivory|sleeve)\)/)
 })
+
+test('两人发饰分别对应入画和结灯，灯穗、灯罩与倒影独立运动',()=>{
+ const ids=[...definitions.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
+ assert.equal(new Set(ids).size,ids.length,'画稿内的颜色与纹样标识不能互相覆盖')
+ const frames=[motion(0,0,4.05),motion(3,1.9,1.9)]
+ for(const frame of frames){
+  assert.match(frame,/data-scene-face="near"/)
+  assert.match(frame,/data-scene-face="far"/)
+  for(const name of ['pin','crown'])assert.ok(frame.includes('href="#sl-'+name+'"'))
+ }
+ const first=finale(.2),dawn=finale(1.35),last=finale(3.3)
+ assert.doesNotMatch(first,/data-lamp-reflection/)
+ assert.match(dawn,/data-lamp-reflection/)
+ assert.doesNotMatch(last,/data-scene-face/)
+ const cord=svg=>svg.match(/href="#ly-fringe" transform="([^"]+)"/)?.[1]
+ assert.ok(cord(dawn))
+ // A pendulum can return to the same angle. Sample its full travel.
+ const positions=Array.from({length:24},(_,i)=>cord(finale(.35+i*.12)))
+ assert.ok(positions.every(Boolean)&&new Set(positions).size>12)
+ for(const frame of [...frames,first,dawn,last]){
+  for(const m of (definitions+frame).matchAll(/(?:href="#|url\(#)([\w-]+)/g)){
+   assert.ok(ids.includes(m[1]),'missing paint '+m[1])
+  }
+ }
+})

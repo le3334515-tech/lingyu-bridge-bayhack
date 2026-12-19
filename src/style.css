@@ -2,8 +2,15 @@
 @font-face{font-family:LingInk;src:url(/art/ink.woff2) format('woff2');font-display:swap;unicode-range:U+2E80-9FFF}
 @font-face{font-family:LingBody;src:url(/art/body.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap;unicode-range:U+2E80-9FFF}
 @font-face{font-family:LingSong;src:url(/art/song.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap}
+@font-face{font-family:GardenBrush;src:url(/art/home-brush.woff2) format('woff2');font-display:swap}
+@font-face{font-family:GardenSong;src:url(/art/home-song.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap}
 :root{--ink:#342922;--red:#ad3929;--muted:#806e60;--paper:#fffbf3;--line:#e6d8c4;--serif:LingSong,LingBody,"Noto Serif SC","Songti SC","Source Han Serif SC","STSong","SimSun",serif;--brush:LingBrush,LingInk,"Kaiti SC","STKaiti","KaiTi",var(--serif);
  font:16px/1.65 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:var(--ink);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+/* Reuse the same file across the CSS backdrop and the active SVG scene. */
+:root{--paint-lake:url(/art/lake.webp);--paint-emblems:url(/art/emblems.webp);--paint-paper:url(/art/paper.webp)}
+@media(max-width:1024px){
+ :root{--paint-lake:url(/art/lake-sm.webp);--paint-emblems:url(/art/emblems-sm.webp);--paint-paper:url(/art/paper-sm.webp)}
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 button,textarea,input,select{font:inherit;color:inherit}
@@ -15,9 +22,9 @@ h1,h2,h3,h4,p{margin:0}
 svg,img{vertical-align:middle;max-width:100%}
 ::selection{color:var(--ink);background:#f5d4b8}
 .shell{position:relative;isolation:isolate;min-height:100svh;background:#fcf5e8;overflow-x:clip}
-.shell:before{content:"";position:absolute;inset:0;z-index:-2;background:url(/art/paper.webp);opacity:.12}
+.shell:before{content:"";position:absolute;inset:0;z-index:-2;background:var(--paint-paper);opacity:.12}
 .shell.inside{padding-bottom:70px}
-.shell.inside:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(100deg,#fff4df9e, #fbf3e9b0 55%,#fbf4e59c),url(/art/lake.webp) center 35%/cover;opacity:.38}
+.shell.inside:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(100deg,#fff4df9e, #fbf3e9b0 55%,#fbf4e59c),var(--paint-lake) center 35%/cover;opacity:.38}
 .mast{height:clamp(76px,6.85vw,102px);width:89%;max-width:1536px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:22px;position:relative;z-index:5}
 .brand,.tools,.switch,.nav-menu,.song,.nav-trigger,.start,.intro-actions,.secondary,.garden-foot{display:flex;align-items:center}
 .brand{gap:10px;font:400 clamp(32px,2.5vw,43px)/1 var(--brush);letter-spacing:.06em;white-space:nowrap;color:#321f18}
@@ -34,7 +41,11 @@ svg,img{vertical-align:middle;max-width:100%}
 .switch img{border-radius:50%;width:36px;height:36px}
 .switch svg{color:var(--muted)}
 .nav-trigger{display:none}
-.at-home{display:flex;flex-direction:column;--cap:clamp(76px,6.85vw,102px)}
+/* Only the garden uses the tiny subsets. Keep user text and all other routes independent. */
+.at-home,.loading{--serif:GardenSong,"Songti SC","STSong","SimSun",serif;--brush:GardenBrush,"Kaiti SC","KaiTi",var(--serif)}
+.at-home{display:flex;flex-direction:column;--cap:clamp(76px,6.85vw,102px);
+ font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,GardenSong,sans-serif}
+.at-home .dock button,.at-home .tools .switch,.at-home .garden-foot button{font-family:var(--serif)}
 .at-home .mast{position:absolute;inset:0 0 auto}.at-home .mast .brand{color:#37211a}
 .garden{position:relative;display:flex;flex-direction:column;justify-content:flex-start;flex:1;width:100%}
 .hero{min-height:clamp(555px,44.8vw,850px);flex:1;display:flex;align-items:center;position:relative;padding:var(--cap) 0 1.9vw;isolation:isolate;max-height:58vw}
@@ -51,7 +62,7 @@ svg,img{vertical-align:middle;max-width:100%}
 .secondary{gap:5px;font-size:14px;letter-spacing:.04em;color:#845539;height:44px}
 .secondary:hover{color:#a33125}
 .entries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(15px,1.8vw,31px);width:84%;max-width:1440px;margin:0 auto;position:relative}
-.entry{display:flex;align-items:center;gap:4%;min-height:clamp(125px,10vw,174px);background:linear-gradient(115deg,#faedd7b3,#fffbf0ea 70%),url(/art/paper.webp);border:1px solid #ccae835e;border-radius:13px;box-shadow:0 6px 20px #50331709;padding:10px 6% 10px 1%;text-align:left;transition:box-shadow .22s,transform .26s}
+.entry{display:flex;align-items:center;gap:4%;min-height:clamp(125px,10vw,174px);background:linear-gradient(115deg,#faedd7b3,#fffbf0ea 70%),var(--paint-paper);border:1px solid #ccae835e;border-radius:13px;box-shadow:0 6px 20px #50331709;padding:10px 6% 10px 1%;text-align:left;transition:box-shadow .22s,transform .26s}
 .entry:is(:hover,:focus-visible){transform:translateY(-4px);box-shadow:0 11px 23px #67381718}
 .entry img{width:38%;object-fit:contain}
 .entry svg{margin-left:auto;color:#926449;flex-shrink:0}

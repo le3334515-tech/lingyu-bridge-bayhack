@@ -6,8 +6,8 @@
 .skip-to-main:focus-visible{top:max(10px,env(safe-area-inset-top))}
 .shell .panel:focus,.garden:focus{outline:0}
 .shell.inside:not(.full-scene){background:#fbead0}
-.shell.inside:not(.full-scene):after{background:linear-gradient(180deg,#ffefd9b5,#f9e8c99c 44%,#fbefd9b3 86%),url(/art/lake.webp) center/cover;opacity:.65}
-.shell .panel{position:relative;isolation:isolate;background:linear-gradient(103deg,#fff6e7f5,#fffbf3f7 65%,#fff7ebf2),url(/art/paper.webp);border-radius:8px;border-color:#9e662b4d;box-shadow:0 14px 46px #6a35131a,inset 0 0 0 5px #fff8e779,inset 0 0 0 6px #b0824529}
+.shell.inside:not(.full-scene):after{background:linear-gradient(180deg,#ffefd9b5,#f9e8c99c 44%,#fbefd9b3 86%),var(--paint-lake) center/cover;opacity:.65}
+.shell .panel{position:relative;isolation:isolate;background:linear-gradient(103deg,#fff6e7f5,#fffbf3f7 65%,#fff7ebf2),var(--paint-paper);border-radius:8px;border-color:#9e662b4d;box-shadow:0 14px 46px #6a35131a,inset 0 0 0 5px #fff8e779,inset 0 0 0 6px #b0824529}
 .panel>.panel-head{gap:13px;padding-bottom:17px;margin-bottom:20px;border-bottom:1px solid var(--rule);position:relative}
 .panel>.panel-head:after{position:absolute;content:"";width:6px;height:6px;bottom:-3px;right:2px;transform:rotate(45deg);background:#ad5434;box-shadow:-4px 4px 0 -1.5px #dfa866}
 .panel>.panel-head>div{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -175,7 +175,7 @@
  .journey .j-focus .j-inside>:first-child{margin-top:auto}
  .journey .j-focus .j-inside>:last-child{margin-bottom:auto}
 }
-.night-bridge{display:block;width:100%;height:auto;aspect-ratio:1672/941;background:url(/art/lake.webp) center/cover}
+.night-bridge{display:block;width:100%;height:auto;aspect-ratio:1672/941;background:var(--paint-lake) center/cover}
 .evening .evening-words p{text-wrap:pretty}
 .j-finale .actions .btn.again{border-color:transparent;color:#692d1d;background:none;box-shadow:none}
 .j-finale .actions .btn.again:hover{text-decoration:underline;text-underline-offset:.28em}
@@ -216,7 +216,6 @@
  .journey .j-card .j-way{bottom:max(4px,env(safe-area-inset-bottom));font-size:12px}
  .j-tools{top:max(5px,env(safe-area-inset-top))}
  .j-tools .j-tool{height:44px;min-height:44px}
- .j-finale .end-note{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 }
 @media(orientation:landscape) and (max-height:370px){
  .journey .j-card strong{font-size:min(5vw,9dvh)}

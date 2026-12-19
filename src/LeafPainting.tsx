@@ -1,7 +1,7 @@
 import {useId,useRef,useState,type AnimationEvent} from 'react'
 import {feedback,type SceneCue} from './sound'
 import {RotateCcw} from 'lucide-react'
-import {media} from './media'
+import {sceneArt} from './media'
 
 // Draw in the same 418 × 941 coordinates as each panel of the original painting.
 // Keeping the plate and the moving marks in one viewBox preserves their alignment.
@@ -95,7 +95,7 @@ export function LeafPainting({name,preview=false}:{name:Chapter;preview?:boolean
   <defs><radialGradient id={glow}>
    <stop stopColor="#fffcd4"/><stop offset=".4" stopColor="#ffdc75" stopOpacity=".68"/><stop offset="1" stopColor="#ff9c30" stopOpacity="0"/>
   </radialGradient></defs>
-  <image href={media('./art/emblems.webp')} x={-418*column} width="1672" height="941"/>
+  <image href={sceneArt('emblems')} x={-418*column} width="1672" height="941"/>
   <g key={play} className="leaf-accents" onAnimationStart={preview?undefined:sound}>
    <Paint glow={glow}/>
    {[0,1,2,3].map(i=><g key={i} transform={`translate(${[90,268,47,347][i]} ${[95,118,254,228][i]})`}>

@@ -1,19 +1,19 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
 import {Check,Mic,FileAudio2,Square,X} from 'lucide-react'
-import {api,useLive} from './connected'
+import {api,publicVisit,useLive} from './connected'
 import {duck} from './sound'
 import './voice.css'
 
-type Phase='closed'|'choose'|'starting'|'record'|'loading'|'review'
+type Phase='closed'|'options'|'keyboard'|'starting'|'record'|'loading'|'review'
 type Input={text:string;write:(text:string)=>void;max?:number;label:string}
 let active: (()=>void)|undefined
 export function closeVoice(){active?.()}
-type LocalHearing={
+type Hearing={
  lang:string;processLocally:boolean;continuous:boolean;interimResults:boolean
  onresult:(e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void
- onerror:()=>void;onend:()=>void;start:()=>void;stop:()=>void;abort:()=>void
+ onstart:()=>void;onerror:(e:{error:string})=>void;onend:()=>void;start:()=>void;stop:()=>void;abort:()=>void
 }
-type Speech={new():LocalHearing;available?:(options:{langs:string[];processLocally:true})=>Promise<string>}
+type Speech={new():Hearing;available?:(options:{langs:string[];processLocally:true})=>Promise<string>}
 const browser=window as typeof window&{SpeechRecognition?:Speech;webkitSpeechRecognition?:Speech}
 const Engine=browser.SpeechRecognition||browser.webkitSpeechRecognition
 const here=!!(Engine&&'processLocally' in Engine.prototype&&Engine.available&&window.isSecureContext)
@@ -46,162 +46,261 @@ export default function Voice({text,write,max=260,label}:Input){
  const [draft,edit]=useState('')
  const [error,warn]=useState('')
  const [time,tick]=useState(0)
- const [denied,deny]=useState(false)
  const [local,localReady]=useState(false)
- const recognizer=useRef<LocalHearing|undefined>(undefined)
+ const hintId=useId()
  const tray=useRef<HTMLDivElement>(null)
  const upload=useRef<HTMLInputElement>(null)
  const meter=useRef<HTMLDivElement>(null)
  const record=useRef<MediaRecorder|undefined>(undefined)
+ const recognizer=useRef<Hearing|undefined>(undefined)
  const mic=useRef<MediaStream|undefined>(undefined)
  const ctx=useRef<AudioContext|undefined>(undefined)
  const req=useRef<AbortController|undefined>(undefined)
- const epoch=useRef(0),timer=useRef(0)
- const supported=!!(window.isSecureContext&&typeof navigator.mediaDevices?.getUserMedia==='function'&&typeof window.MediaRecorder==='function'&&!denied)
+ const epoch=useRef(0),timer=useRef(0),deadline=useRef(0)
+ const muted=useRef(false)
+ const picking=useRef(false)
  const canRun=!!live.service?.voice&&(!live.service.external||!!live.member)
+ const supported=!!(window.isSecureContext&&typeof navigator.mediaDevices?.getUserMedia==='function'&&typeof window.MediaRecorder==='function')
+ // A private session never silently switches to a browser's network recognizer.
+ const canHear=!!(Engine&&window.isSecureContext&&(local||publicVisit))
+ const hint=canRun?(live.service?.external?'录音经隧道传到园子主机转写':'录音交给园子主机转写')
+  :local?'本机听写':canHear?'浏览器听写可能联网':'可用键盘听写'
+ const closer=useRef(close)
  function release(){
   clearInterval(timer.current)
+  clearTimeout(deadline.current)
   mic.current?.getTracks().forEach(t=>t.stop())
   mic.current=undefined
   if(ctx.current)void ctx.current.close().catch(()=>{})
   ctx.current=undefined
-  if(record.current||recognizer.current){duck(false);record.current=undefined;recognizer.current=undefined}
+  record.current=undefined
+  recognizer.current=undefined
+  if(muted.current){muted.current=false;duck(false)}
  }
  function abort(){
   epoch.current++
   req.current?.abort()
-  if(record.current?.state==='recording')record.current.stop()
-  recognizer.current?.abort()
+  req.current=undefined
+  picking.current=false
+  try{if(record.current?.state==='recording')record.current.stop()}catch{}
+  try{recognizer.current?.abort()}catch{}
   release()
  }
  function close(){
   if(active===closer.current)active=undefined
   abort();edit('');warn('');set('closed')
  }
- useEffect(()=>{
-  const leave=()=>{if(document.hidden&&(record.current||recognizer.current))close()}
-  document.addEventListener('visibilitychange',leave)
-  return ()=>{abort();if(active===closer.current)active=undefined;document.removeEventListener('visibilitychange',leave)}
- },[])
- const closer=useRef(close)
- useEffect(()=>{
-  if(phase!=='choose'||canRun||!here||!Engine?.available)return
-  let alive=true
-  void Engine.available({langs:['zh-CN'],processLocally:true}).then(answer=>{if(alive)localReady(answer==='available')}).catch(()=>{})
-  return ()=>{alive=false}
- },[phase,canRun])
- useEffect(()=>{
-  if(phase!=='closed')tray.current?.scrollIntoView?.({block:'nearest',behavior:'instant'})
- },[phase])
- function hearOffline(){
-  if(!Engine||!local||!here)return
-  const token=++epoch.current
-  set('record');tick(0);warn('')
-  let heard=''
-  const finish=()=>{
-   if(token!==epoch.current)return
-   epoch.current++;release()
-   if(heard){edit(heard);set('review')}
-   else{set('choose');warn('没能听清。请检查麦克风和本机语言包，或直接用键盘听写。')}
+ useLayoutEffect(()=>{
+  const leave=()=>{if(active===closer.current)close()}
+  const hide=()=>{if(document.hidden&&!picking.current)leave()}
+  document.addEventListener('visibilitychange',hide)
+  window.addEventListener('pagehide',leave)
+  return ()=>{
+   abort()
+   if(active===closer.current)active=undefined
+   document.removeEventListener('visibilitychange',hide)
+   window.removeEventListener('pagehide',leave)
   }
+ },[])
+ useEffect(()=>{
+  const input=upload.current
+  const cancel=()=>{picking.current=false}
+  input?.addEventListener('cancel',cancel)
+  return ()=>input?.removeEventListener('cancel',cancel)
+ },[canRun])
+ useEffect(()=>{
+  // Probe installed language packs before the click. Starting recognition after
+  // an await would lose the microphone gesture on some mobile browsers.
+  if(canRun||!here||!Engine?.available)return
+  let alive=true
+  const check=async()=>{
+   try{
+    const answer=await Engine.available!({langs:['zh-CN'],processLocally:true})
+    if(alive)localReady(answer==='available')
+   }catch{}
+  }
+  void check()
+  return ()=>{alive=false}
+ },[canRun])
+ useEffect(()=>{
+  if(phase!=='closed'&&phase!=='keyboard')tray.current?.scrollIntoView?.({block:'nearest',behavior:'instant'})
+ },[phase])
+ function failure(message:string){
+  abort();edit('');warn(message);set('options')
+ }
+ function review(heard:string){
+  if(!heard.trim()){failure('没听清这句话，请靠近麦克风再试。');return}
+  epoch.current++
+  release()
+  edit(heard.trim());set('review')
+ }
+ function keyboard(){
+  abort();edit('');warn('');set('keyboard')
+  tray.current?.closest('.voice-field')?.querySelector('textarea')?.focus()
+ }
+ function stop(){
+  const token=epoch.current
+  clearInterval(timer.current)
+  set('loading')
+  deadline.current=window.setTimeout(()=>{
+   if(token===epoch.current)failure('没有收到听写结果，请再试一次。')
+  },6000)
+  try{
+   if(record.current?.state==='recording')record.current.stop()
+   else recognizer.current?.stop()
+  }catch{failure('听写中断了，请再试一次。')}
+ }
+ function hear(){
+  if(!Engine)return
+  const token=++epoch.current
+  let heard=''
   try{
    const speech=recognizer.current=new Engine()
-   speech.lang='zh-CN';speech.processLocally=true
-   if(speech.processLocally!==true)throw Error('local')
-   speech.continuous=false;speech.interimResults=false
-   speech.onresult=e=>{heard=Array.from(e.results).map(a=>a[0].transcript).join('').trim()}
-   speech.onerror=finish;speech.onend=finish
-   duck(true);speech.start()
-   let elapsed=0
-   timer.current=window.setInterval(()=>{tick(++elapsed);if(elapsed===58)speech.stop();if(elapsed===61)finish()},1000)
-  }catch{finish()}
- }
- function useKeyboard(){
-  const field=tray.current?.closest('.voice-field')?.querySelector('textarea')
-  close()
-  field?.focus()
+   speech.lang='zh-CN'
+   if(local){
+    speech.processLocally=true
+    if(speech.processLocally!==true)throw Error('local')
+   }
+   speech.continuous=false
+   speech.interimResults=true
+   speech.onstart=()=>{
+    if(token!==epoch.current)return
+    set('record')
+    let elapsed=0
+    timer.current=window.setInterval(()=>{tick(++elapsed);if(elapsed===59)stop()},1000)
+   }
+   speech.onresult=e=>{
+    if(token!==epoch.current)return
+    heard=Array.from(e.results).map(a=>a[0]?.transcript||'').join('').trim()
+    edit(heard)
+   }
+   speech.onend=()=>{if(token===epoch.current)review(heard)}
+   speech.onerror=e=>{
+    if(token!==epoch.current)return
+    const code=e?.error
+    failure(code==='not-allowed'||code==='service-not-allowed'
+     ?'无法使用麦克风，请检查权限。'
+     :code==='no-speech'?'没听清这句话，请再说一遍。'
+     :code==='network'?'浏览器听写连接中断，请检查网络。'
+     :code==='audio-capture'?'没有找到可用的麦克风，请检查设备。'
+     :'听写暂时不可用，可以改用键盘听写。')
+   }
+   muted.current=true;duck(true)
+   set('starting')
+   speech.start()
+  }catch{if(token===epoch.current)failure('无法开启听写，请检查权限。')}
  }
  async function read(blob:Blob){
   const token=++epoch.current
   warn('');set('loading')
-  req.current=new AbortController()
+  const request=req.current=new AbortController()
   try{
    const pcm=await toPCM(blob)
    if(token!==epoch.current)return
-   const out=await api<{text:string}>('voice',{pcm},req.current.signal)
-   if(token!==epoch.current)return
-   edit(out.text);set('review')
-  }catch(e){if(token===epoch.current){warn((e as Error).message);set('choose')}}
+   const out=await api<{text:string}>('voice',{pcm},request.signal)
+   if(token===epoch.current)review(out.text)
+  }catch(e){if(token===epoch.current)failure((e as Error).message)}
+  finally{if(req.current===request)req.current=undefined}
+ }
+ function selectFile(capture:boolean){
+  const input=upload.current
+  if(!input)return
+  abort();warn('');edit('');set('options')
+  picking.current=true
+  if(capture)input.setAttribute('capture','user')
+  else input.removeAttribute('capture')
+  input.click()
  }
  async function start(){
   const token=++epoch.current
-  set('starting');tick(0);warn('')
+  set('starting')
   try{
+   muted.current=true;duck(true)
    const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false})
    if(token!==epoch.current){stream.getTracks().forEach(t=>t.stop());return}
    mic.current=stream
-   const rec=new MediaRecorder(stream)
-   record.current=rec
+   const rec=record.current=new MediaRecorder(stream)
    const blobs:Blob[]=[]
-   rec.ondataavailable=e=>{if(e.data.size)blobs.push(e.data)}
+   rec.ondataavailable=e=>{if(token===epoch.current&&e.data.size)blobs.push(e.data)}
    rec.onstop=()=>{
     if(token!==epoch.current)return
     release();void read(new Blob(blobs,{type:rec.mimeType}))
    }
-   rec.onerror=()=>{if(token!==epoch.current)return;abort();warn('录音中断了，可以再试一次。');set('choose')}
-   duck(true)
-   const a=new AudioContext()
-   ctx.current=a
-   const level=a.createAnalyser();level.fftSize=256
-   a.createMediaStreamSource(stream).connect(level)
-   const bars=new Uint8Array(level.frequencyBinCount)
-   rec.start();set('record')
-   const start=performance.now()
+   rec.onerror=()=>{if(token===epoch.current)failure('录音中断了，可以再试一次。')}
+   let measure:(()=>void)|undefined
+   try{
+    const a=ctx.current=new AudioContext()
+    const level=a.createAnalyser();level.fftSize=256
+    a.createMediaStreamSource(stream).connect(level)
+    const bars=new Uint8Array(level.frequencyBinCount)
+    measure=()=>{
+     level.getByteFrequencyData(bars)
+     if(meter.current)Array.from(meter.current.children).forEach((el,i)=>{
+      ;(el as HTMLElement).style.transform='scaleY('+(.09+bars[(i*3+1)%30]/275)+')'
+     })
+    }
+   }catch{/* A device without a level meter may still record. */}
+   rec.start()
+   if(token!==epoch.current)return
+   set('record')
+   const when=performance.now()
    timer.current=window.setInterval(()=>{
-    const age=(performance.now()-start)/1000
+    const age=(performance.now()-when)/1000
     tick(Math.floor(age))
-    if(age>=59&&rec.state==='recording')rec.stop()
-    level.getByteFrequencyData(bars)
-    if(meter.current)Array.from(meter.current.children).forEach((el,i)=>{
-     ;(el as HTMLElement).style.transform='scaleY('+(.09+bars[(i*3+1)%30]/275)+')'
-    })
+    if(age>=59&&rec.state==='recording'){stop();return}
+    measure?.()
    },90)
-  }catch{if(token!==epoch.current)return;abort();deny(true);warn('暂时无法使用麦克风，请检查权限，或选择一段录音。');set('choose')}
+  }catch{if(token===epoch.current)failure('无法使用麦克风，请检查权限，或选择一段录音。')}
+ }
+ function begin(){
+  active?.();active=closer.current
+  tick(0)
+  if(canRun){
+   if(supported)void start()
+   else selectFile(true)
+  }else if(canHear)hear()
+  else keyboard()
  }
  const remain=max-text.length
- return <div ref={tray} className={'speech '+(phase==='closed'?'':'expanded')} onClick={e=>e.stopPropagation()}>
-  {phase==='closed'?<button type="button" className="mic-key" title={'语音输入 · '+label} aria-label={'语音输入 · '+label} onClick={()=>{
-   active?.();active=closer.current;set('choose')
-  }}><Mic size={15}/>语音</button>:<>
-   <div className="speech-head"><b><Mic size={16}/>{phase==='record'?'正在听 · '+time+' 秒':phase==='review'?'听写好了，先校对':phase==='loading'?'正在转成文字…':phase==='starting'?'请允许使用麦克风':'语音输入'}</b>
+ const head=phase==='record'?'正在听 · '+time+' 秒':phase==='review'?'听写好了，先校对':phase==='loading'?'正在转成文字…':phase==='starting'?'请允许使用麦克风':phase==='keyboard'?'点键盘上的麦克风听写，也可以直接打字。':'语音输入'
+ return <div ref={tray} className={'speech '+(phase==='closed'?'idle':'expanded')+' speech-'+phase} onClick={e=>e.stopPropagation()}>
+  {phase==='closed'?<>
+   <small id={hintId} className="mic-note">{hint}</small>
+   <button type="button" className="mic-key" title={'语音输入 · '+label} aria-label={'语音输入 · '+label} aria-describedby={hintId} onClick={begin}><Mic size={16}/>语音</button>
+  </>:<>
+   <div className="speech-head"><b role="status">{phase!=='keyboard'&&<Mic size={16}/>}{head}</b>
     <button type="button" aria-label="取消语音输入" onClick={close}><X size={18}/></button></div>
-   {phase==='choose'&&!canRun&&<>
-     <small>{local?'使用设备上已安装的普通话语言包。转成文字后可先修改。':live.service?.external&&!live.member?'登录后可用园中转写。也可以点键盘上的麦克风，直接听写。':'点键盘上的麦克风可以直接听写。使用电脑上启动的灵语桥，还能转写手机录音。'}</small>
-     <div className="actions">{local&&<button type="button" className="btn small primary" onClick={hearOffline}><Mic size={16}/>本机听写</button>}
-     <button type="button" className={'btn small'+(local?'':' primary')} onClick={useKeyboard}>打开输入框</button></div>
-   </>}
-   {phase==='choose'&&canRun&&<>
-    <small>{supported?'说一段 60 秒以内的话。':'可用手机录音或选择已有录音，最长 60 秒。'}{live.service?.external?'音频将经临时隧道传到园子主机。':'音频传到园子主机识别。'}主机不保存原音，确认后填进当前输入框。</small>
+   {error&&<small role="alert">{error}</small>}
+   {phase==='options'&&<>
+    {canRun&&<small>录音最长 60 秒，文件不超过 16 MB。{hint}，主机不保存原音。</small>}
     <div className="actions">
-     {supported&&<button type="button" className="btn small primary" onClick={start}><Mic size={16}/>开始录音</button>}
-     {!supported&&<button type="button" className="btn small primary" onClick={()=>{upload.current!.setAttribute('capture','user');upload.current!.click()}}>用手机录音</button>}
-     <button type="button" className="btn small" onClick={()=>{upload.current!.removeAttribute('capture');upload.current!.click()}}><FileAudio2 size={16}/>选取录音</button>
+     {error&&(canRun?supported:canHear)&&<button type="button" className="btn small primary" onClick={begin}><Mic size={16}/>再试一次</button>}
+     {canRun&&!supported&&<button type="button" className="btn small primary" onClick={()=>selectFile(true)}><Mic size={16}/>用手机录音</button>}
+     {canRun&&<button type="button" className="btn small" onClick={()=>selectFile(false)}><FileAudio2 size={16}/>选取录音</button>}
+     <button type="button" className="btn small" onClick={keyboard}>键盘听写</button>
     </div>
-    {!supported&&<small>如果手机只打开文件夹，可用录音机录好后再选，或直接用键盘上的听写键。</small>}
    </>}
-   {phase==='record'&&<div className="speech-rec"><div ref={meter} className={canRun?'':'local-hearing'} aria-hidden="true">{Array.from({length:22},(_,i)=><i key={i}/>)}</div>
-    <button className="btn primary small" type="button" onClick={()=>{if(record.current?.state==='recording')record.current.stop();recognizer.current?.stop()}}><Square size={14} fill="currentColor"/>说好了</button>
-   </div>}
+   {phase==='record'&&<>
+    <div className="speech-rec"><div ref={meter} className={ctx.current?'':'local-hearing'} aria-hidden="true">{Array.from({length:22},(_,i)=><i key={i}/>)}</div>
+     <button className="btn primary small" type="button" onClick={stop}><Square size={14} fill="currentColor"/>说好了</button>
+    </div>
+    {draft&&<span className="spoken-line">{draft}</span>}
+    {canRun&&<div className="speech-file"><small>最长 60 秒，主机不保存原音</small><button type="button" onClick={()=>selectFile(false)}>选取录音</button></div>}
+   </>}
    {phase==='review'&&<>
     <textarea className="field" aria-label="校对语音文字" rows={3} value={draft} onChange={e=>edit(e.target.value)}/>
     <div className="actions"><button type="button" className="btn primary small" disabled={!draft.trim()||draft.trim().length>remain} onClick={()=>{write(text+draft.trim());close()}}><Check size={15}/>{text?'追加到末尾':'放入输入框'}</button>
-     <button type="button" className="btn small" onClick={()=>{edit('');set('choose')}}>重新录</button>
+     <button type="button" className="btn small" onClick={begin}>重新录</button>
      <small>{remain<draft.trim().length?'请删减 '+(draft.trim().length-remain)+' 字':'还可写 '+(remain-draft.trim().length)+' 字'}</small>
     </div>
    </>}
    {phase==='loading'&&<span className="moving-ink" role="status">正在辨认字句，随时可取消</span>}
-   {error&&<small role="alert">{error}</small>}
   </>}
-  {canRun&&<input hidden ref={upload} accept="audio/*" type="file" onChange={e=>{const f=e.target.files?.[0];if(f)void read(f);e.target.value=''}}/>}
+  {canRun&&<input hidden ref={upload} accept="audio/*" type="file" onChange={e=>{
+   const file=e.target.files?.[0];e.target.value=''
+   if(active!==closer.current||!picking.current)return
+   picking.current=false
+   if(file)void read(file)
+  }}/>}
  </div>
 }

@@ -101,22 +101,122 @@ test('真实语音模型接收处理过的测试波形，校对前不写入，�
  assert.match(JSON.stringify((await a.sync()).book),/昨天，我其实很想见你/)
  assert.doesNotMatch(JSON.stringify(await b.sync()),/很想见你|周五/)
 })
-test('设备拒绝或延迟授权时，取消录音释放设备，允许继续键入',{skip:!existsSync('.engine/asr/model.int8.onnx')},async t=>{
+// Exercise the host path even on a runner without the optional ASR model.
+function enableHostVoice(w,getUserMedia,transcribe){
+ const request=w.fetch
+ w.isSecureContext=true
+ Object.defineProperty(w.navigator,'mediaDevices',{value:{getUserMedia}})
+ w.fetch=async(url,init)=>{
+  if(url==='/api/voice')return transcribe(init)
+  const res=await request(url,init)
+  if(!url.startsWith('/api/state')||res.status!==200)return res
+  const state=await res.json()
+  state.service.voice=true
+  return Response.json(state)
+ }
+}
+test('设备延迟授权时取消会释放麦克风，拒绝时保留重试、录音文件和键盘输入',async t=>{
  const {a}=await runServer(t)
- let resolve,stopped=false
+ let resolve,stopped=false,attempts=0,uploads=0
  const A=await screen(t,a,'solo',{configure(w){
-  w.isSecureContext=true
   w.MediaRecorder=class{}
-  Object.defineProperty(w.navigator,'mediaDevices',{value:{getUserMedia:()=>new Promise(ok=>{resolve=ok})}})
+  enableHostVoice(w,async()=>{
+   if(++attempts===1)return new Promise(ok=>{resolve=ok})
+   throw new w.DOMException('denied','NotAllowedError')
+  },()=>{uploads++})
  }})
- await A.tap('语音');await A.tap('开始录音')
+ await A.tap('语音')
+ assert.equal(attempts,1)
  await A.tap(A.q('[aria-label="取消语音输入"]'))
  resolve({getTracks:()=>[{stop(){stopped=true}}]});await wait(50)
  assert.ok(stopped);assert.ok(!A.q('.speech.expanded'))
  await A.set('继续手写。');assert.equal(A.q('textarea').value,'继续手写。')
- A.w.navigator.mediaDevices.getUserMedia=async()=>{throw Error('denied')}
- await A.tap('语音');await A.tap('开始录音')
+ await A.tap('语音')
  assert.ok(A.btn('选取录音'))
  assert.match(A.body(),/请检查权限/)
+ await A.tap('再试一次')
+ assert.equal(attempts,3)
+ assert.equal(uploads,0)
+ assert.equal(A.q('textarea').value,'继续手写。')
+})
+test('同网手机无法直接打开麦克风时，一键进入系统录音，可改选文件或取消',async t=>{
+ const {a}=await runServer(t)
+ const captures=[]
+ let uploads=0
+ const A=await screen(t,a,'solo',{configure(w){
+  enableHostVoice(w,undefined,()=>{uploads++})
+  w.isSecureContext=false
+  w.HTMLInputElement.prototype.click=function(){
+   if(this.type==='file')captures.push(this.getAttribute('capture'))
+  }
+ }})
+ await A.set('刚写到这里。')
+ await A.tap('语音')
+ assert.deepEqual(captures,['user'])
+ const file=A.q('.speech input[type=file]')
+ file.dispatchEvent(new A.w.Event('cancel'))
+ await A.tap('选取录音')
+ assert.deepEqual(captures,['user',null])
+ await A.tap(A.q('[aria-label="取消语音输入"]'))
+ assert.equal(uploads,0)
+ assert.equal(A.q('textarea').value,'刚写到这里。')
+})
+test('一按即录，停止后只发送单声道波形；取消中的转写不能覆盖下一条',async t=>{
+ const {a}=await runServer(t)
+ const uploads=[]
+ let requested=0,started=0,released=0
+ const A=await screen(t,a,'solo',{configure(w){
+  enableHostVoice(w,async()=>{
+   requested++
+   return {getTracks:()=>[{stop(){released++}}]}
+  },init=>new Promise(resolve=>uploads.push({init,resolve})))
+  w.Blob=Blob
+  w.AudioContext=class{
+   createAnalyser(){return {frequencyBinCount:128,getByteFrequencyData(){}}}
+   createMediaStreamSource(){return {connect(){}}}
+   async close(){}
+  }
+  w.OfflineAudioContext=class{
+   async decodeAudioData(){
+    return {duration:1,length:16000,numberOfChannels:2,getChannelData:n=>new Float32Array(16000).fill(n ? 0.75 : 0.25)}
+   }
+  }
+  w.MediaRecorder=class{
+   mimeType='audio/webm'
+   start(){this.state='recording';started++}
+   stop(){
+    this.state='inactive'
+    this.ondataavailable?.({data:new Blob(['container-and-tags'])})
+    this.onstop?.()
+   }
+  }
+ }})
+ await A.set('我说，')
+ assert.equal(requested,0)
+ await A.tap('语音')
+ assert.equal(requested,1);assert.equal(started,1)
+ assert.equal(uploads.length,0)
+ await A.tap('说好了')
+ await A.until(()=>uploads.length===1,'收到第一条转写请求')
+ assert.equal(released,1)
+ const payload=JSON.parse(uploads[0].init.body)
+ assert.deepEqual(Object.keys(payload),['pcm'])
+ const pcm=Buffer.from(payload.pcm,'base64')
+ assert.equal(pcm.length,32000)
+ assert.equal(pcm.readInt16LE(),16384)
+ await A.tap(A.q('[aria-label="取消语音输入"]'))
+ assert.equal(uploads[0].init.signal.aborted,true)
+ await A.tap('语音');await A.tap('说好了')
+ await A.until(()=>uploads.length===2,'收到第二条转写请求')
+ assert.equal(released,2)
+ uploads[1].resolve(Response.json({text:'明天见。'}))
+ const review='[aria-label="校对语音文字"]'
+ await A.until(()=>A.q(review),'校对第二条')
+ uploads[0].resolve(Response.json({text:'已取消的私密话。'}))
+ await wait()
+ assert.equal(A.q(review).value,'明天见。')
+ assert.equal(A.q('textarea').value,'我说，')
+ await A.tap('追加到末尾')
+ assert.equal(A.q('textarea').value,'我说，明天见。')
 })
 

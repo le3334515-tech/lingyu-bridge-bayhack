@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeft,BookOpenText,Check,CheckCheck,ChevronDown,ChevronRight,Feather,HelpCircle,List,LockKeyhole,RotateCcw,Search,X} from 'lucide-react'
 import type {Go,Page} from './shared'
-import {useLive} from './connected'
+import {publicVisit,useLive} from './connected'
 import {chapters,matches,type Chapter} from './fieldguide'
 import {media} from './media'
 import {feedback} from './sound'
@@ -26,15 +26,16 @@ export const topicFor=(page:Page)=>names[page]
 const linkNames=['观心','两台手机','语音','撤回','桥灯']
 function Illustration({chapter}:{chapter:Chapter}){
  const {art}=chapter
+ const cover=art==='lake'?'lake-sm':'guide-'+chapter.key
  return <div className={'hb-art hb-'+art} data-topic={chapter.key} aria-hidden="true">
-  <img alt="" src={media('./art/'+art+'.webp')}/>
+  <img alt="" decoding="async" src={media('./art/'+cover+'.webp')}/>
  </div>
 }
 export default function Handbook({go,start,back}:{
  go:Go;start?:string;back:()=>void
 }){
  const {service,member}=useLive()
- const topics=chapters({online:!!service,member:!!member,paired:!!member?.room,
+ const topics=chapters({publicVisit,online:!!service,member:!!member,paired:!!member?.room,
   voice:!!service?.voice&&(!service.external||!!member),model:!!service?.model.available&&(!service.external||!!member),external:!!service?.external})
  const [query,search]=useState('')
  const [drawer,expand]=useState(false)
