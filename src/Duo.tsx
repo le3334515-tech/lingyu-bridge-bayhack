@@ -16,6 +16,7 @@ type Answer='event'|'root'|'light'
 type Phase=Answer|'tide'|'waiting'|'done'
 type Round={
  names?:Record<Role,string>
+ kindle?:boolean
  round:string; phase:Phase
  outing?:{at:Record<Role,boolean>}
  online:Record<Role,boolean>; submitted:Record<Role,boolean>; writing?:Record<Role,boolean>
@@ -54,7 +55,11 @@ export function useRound(room:string,token?:string){
     const result=token?await publicCall<Round>({...body,token,name:action==='sync'?sharedNickname():undefined},ctrl.signal):await api<Round>('duo',body,ctrl.signal)
     if(!ctrl.signal.aborted){
      if(result.phase!=='event'||editor?.round!==result.round||snapshot)editor=undefined
-     setState(result);report('')
+     // Only a transition witnessed on this device lights the lantern.
+     // Polls preserve the animation, while reopening a finished round starts lit.
+     setState(previous=>result.phase==='done'?{...result,kindle:previous?.round===result.round&&
+      (previous.phase==='light'||previous.kindle)}:result)
+     report('')
     }
    }catch(err){
     if(!ctrl.signal.aborted){
@@ -202,7 +207,8 @@ export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state
   <div className="j-shade">
    <div className={'j-focus lypair j-edit j-'+index} ref={focus} tabIndex={-1} role="group" aria-labelledby="duo-title">
     <div className="j-front">
-     <LeafPainting name={chapter.name} onReplay={done?undefined:()=>{if(opened)showCard();play(true)}}/>
+     <LeafPainting name={chapter.name} light={!done?'waiting':state.kindle&&!quiet()?'kindle':'lit'}
+      onReplay={done?undefined:()=>{if(opened)showCard();play(true)}}/>
      <div className="j-heading">
       <div className="j-name"><h1 id="duo-title">{chapter.name}</h1>{!cards&&seal}</div>
       {!cards&&<p>{done?'桥灯已亮':chapter.sub}</p>}

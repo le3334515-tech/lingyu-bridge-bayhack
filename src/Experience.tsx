@@ -77,7 +77,7 @@ export default function Experience({go,id,role,practice=false}:Props&{practice?:
   }
  }
  const prompt=second?'再来一次，你还会这样选吗？':'这件事是从哪一步开始的？'
- return <Board key={round} leave={leave} select={turn} index={index} startFilm={id==='film'&&phase==='begin'}
+ return <Board key={round} leave={leave} select={turn} index={index} waitingForLight={together} startFilm={id==='film'&&phase==='begin'}
   practice={practice?hint:undefined} allowFilm={!practice&&phase==='begin'}
   tapDismiss={!input&&index!==2&&!(index===3&&together)}>
    <div className="one-thought">

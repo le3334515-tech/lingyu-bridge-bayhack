@@ -152,8 +152,8 @@ export function Stage({first,leave,complete}:{first?:number;leave:()=>void;compl
  </div>
 }
 
-type PropsBoard={practice?:{aim:number;hint:string};allowFilm?:boolean;tapDismiss?:boolean;leave:()=>void;startFilm?:boolean;select?:(n:number)=>void;index?:number;invitation?:string;children?:ReactNode;slot?:ReactNode;tools?:ReactNode}
-export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm=false,select,index=0,invitation,children,slot,tools}:PropsBoard){
+type PropsBoard={practice?:{aim:number;hint:string};waitingForLight?:boolean;allowFilm?:boolean;tapDismiss?:boolean;leave:()=>void;startFilm?:boolean;select?:(n:number)=>void;index?:number;invitation?:string;children?:ReactNode;slot?:ReactNode;tools?:ReactNode}
+export function Board({practice,waitingForLight,allowFilm=false,tapDismiss=false,leave,startFilm=false,select,index=0,invitation,children,slot,tools}:PropsBoard){
  const demo=!select
  const [film,stage]=useState(startFilm)
  const [open,display]=useState(false)
@@ -281,7 +281,7 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
      if(demo||tapDismiss||target.closest('.j-front')||target.matches('.j-focus,.j-inside,.one-thought,.lyp-stage'))close()
     }}>
     <div className="j-front" key={'front-'+current}>
-     <LeafPainting name={card.name} onReplay={()=>play('replay')}/>
+     <LeafPainting name={card.name} light={waitingForLight?'waiting':undefined} onReplay={()=>play('replay')}/>
      <div className="j-heading">
       <div className="j-name">
        <h1><button aria-label={'收回'+card.name} onClick={()=>close()}>{card.name}</button></h1>
@@ -308,10 +308,10 @@ export function Finish({onDone,again,caption,inscription,practice=false}:{onDone
  const svg=useRef<SVGSVGElement>(null)
  const [time]=useState(()=>Date.now())
  useLayoutEffect(()=>{
-  // The fourth chapter has already played. Keep the keepsake on its final frame.
+  // Keep the pair still. Only the lamp and its reflection brighten.
   svg.current!.innerHTML=definitions+'<g data-ink-frame="">'+finale(2.38)+'</g>'
  },[])
- return <main className="journey rolling j-finale">
+ return <main className="journey rolling j-finale" data-lantern={quiet()?'lit':'kindle'}>
   <div className="painting-wrap"><div className="j-screen"><svg ref={svg} viewBox="0 0 1672 941" role="img" aria-label="两人走到桥心，一起托起桃花灯。灯火照亮桥栏，金色倒影落入水面。"/></div></div>
   <div className="j-tools"><button className="j-tool" onClick={onDone} aria-label={practice?'返回指南':caption?'回看桥灯':'回园'}><ChevronLeft/></button><div>
    <SoundButton/></div></div>
