@@ -2,6 +2,10 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.14 · 2026-12-20
+
+[共读](./src/Duo.tsx)在双方提交留言后点亮[画页里的灯](./src/LeafPainting.tsx)。[自卷](./src/SelfPerspective.tsx)支持仅填写经过的真实手记，核对两处引文后可以暂存、修改或撤下建议。[服务端](./api/perspective.mjs)与[网页](./src/portraitRequest.ts)分别校验引文。见[验证记录](./evidence/v1.5.14/README.md)。
+
 ## v1.5.13 · 2026-12-20
 
 从[头像菜单](./src/GardenMap.tsx)直接选择本机角色，保留[共用设备时的交接页](./src/Handoff.tsx)。[房间客户端](./src/publicRoom.ts)按本机角色恢复各自的共读席位。[自卷](./src/HistoryPortrait.tsx)移除说明区和外链，保留原话依据。见[字体与切换实测](./evidence/v1.5.13/README.md)。
