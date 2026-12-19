@@ -30,7 +30,7 @@ async function review(engine,kind){
   console.log(kind,await page.title(),await page.locator('script[type=module]').first().getAttribute('src'))
   async function audit(name,width,height,factor=1,take=false){
    await page.setViewportSize({width,height})
-   await page.evaluate(()=>{window.scrollTo(0,0)})
+   await page.evaluate(()=>{window.scrollTo(0,0);const flow=document.querySelector('.page-flow');if(flow)flow.scrollTop=0})
    await settle()
    if(factor!==1){
     await page.evaluate(n=>{
@@ -76,6 +76,12 @@ async function review(engine,kind){
     for(const el of $('.entry strong')){
      const rect=el.getBoundingClientRect(),card=el.closest('.entry').getBoundingClientRect()
      if(rect.right>card.right+1||rect.left<card.left-1||rect.height>parseFloat(getComputedStyle(el).lineHeight)*1.6)message.add('entry label '+label(el))
+    }
+    const view=$('.with-dock .page-flow')[0],nav=$('.with-dock .dock')[0]
+    if(nav){
+     if(!view||overlap(view.getBoundingClientRect(),nav.getBoundingClientRect(),1))message.add('dock overlaps document')
+     if(nav.getBoundingClientRect().bottom>innerHeight+1)message.add('dock offscreen')
+     if(view&&view.scrollWidth>view.clientWidth+2)message.add('document width')
     }
     if($('main.garden').length){
      const dock=$('.at-home .dock')[0]?.getBoundingClientRect()
@@ -225,6 +231,18 @@ async function review(engine,kind){
     await audit(screen,w,h,1,w===390&&kind==='chrome')
    }
    await page.setViewportSize({width:390,height:844})
+   if(['profile','settings','echoes'].includes(screen)){
+    await settle()
+    const reachable=await page.evaluate(async()=>{
+     const view=document.querySelector('.with-dock .page-flow')
+     view.scrollTop=view.scrollHeight
+     await new Promise(r=>requestAnimationFrame(r))
+     const last=view.querySelector('main')
+     return !!last&&last.getBoundingClientRect().bottom<=document.querySelector('.dock').getBoundingClientRect().top+1
+    })
+    assert.ok(reachable,screen+' must be readable to the end')
+    if(kind==='chrome')await shot(screen+'-end',false)
+   }
    if(screen==='solo'){
     await find('textarea').fill('我有点在意今天的事。')
     await click('.nav-trigger')
@@ -235,6 +253,14 @@ async function review(engine,kind){
     assert.equal(await find('textarea').inputValue(),'我有点在意今天的事。')
     await click('.mic-key')
     await shot('microphone')
+    const reach=await page.evaluate(async()=>{
+     const view=document.querySelector('.with-dock .page-flow')
+     view.scrollTop=view.scrollHeight
+     await new Promise(r=>requestAnimationFrame(r))
+     return view.querySelector('.sy').getBoundingClientRect().bottom<=document.querySelector('.dock').getBoundingClientRect().top+1
+    })
+    assert.ok(reach,'voice controls must scroll above the navigation')
+    await shot('voice-end',false)
     await click('[aria-label="取消语音输入"]')
    }
   }

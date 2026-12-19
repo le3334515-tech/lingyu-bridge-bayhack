@@ -171,7 +171,8 @@ function App(){
  const [route,show]=useState(parse)
  const learning=route.page==='guide'||route.page==='practice'
  const underneath=useRef<ReturnType<typeof parse>>({page:'home',id:undefined})
- const spot=useRef<{y:number;button:HTMLElement|null}|null>(null)
+ const flow=useRef<HTMLDivElement>(null)
+ const spot=useRef<{y:number;scroll:number;button:HTMLElement|null}|null>(null)
  const {page,id}=learning?underneath.current:route
  const online=useLive()
  const [local,setRole]=useState<Role>(localRole)
@@ -201,14 +202,19 @@ function App(){
    const next=parse(),guide=next.page==='guide'||next.page==='practice'
    if(guide){
     closeVoice()
-    if(!spot.current)spot.current={y:window.scrollY,button:document.activeElement as HTMLElement|null}
+    if(!spot.current)spot.current={y:window.scrollY,scroll:flow.current?.scrollTop||0,button:document.activeElement as HTMLElement|null}
    }else{
     const old=spot.current
     spot.current=null
     if(old&&next.page===underneath.current.page&&next.id===underneath.current.id){
-     requestAnimationFrame(()=>{old.button?.focus?.({preventScroll:true});window.scrollTo(0,old.y)})
+     requestAnimationFrame(()=>{
+      old.button?.focus?.({preventScroll:true})
+      if(flow.current)flow.current.scrollTop=old.scroll
+      window.scrollTo(0,old.y)
+     })
     }
    }
+   if(!guide&&flow.current)flow.current.scrollTop=0
    show(next);window.scrollTo(0,0);setNotice('')
   }
   const refresh=(event:StorageEvent)=>{if(event.key===storageKey)setStories(load())}
@@ -256,10 +262,12 @@ function App(){
  if(handoff)return <Handoff name={names[handoff]} accept={accept}/>
  const extras=!online.member&&online.service&&!immersive&&page!=='home'&&page!=='connect'
  return <>
-  <div hidden={learning} inert={learning} className={'shell '+(page==='home'?'at-home':'inside')+(immersive?' full-scene':'')}>
+  <div hidden={learning} inert={learning} className={'shell '+(page==='home'?'at-home':'inside')+(immersive?' full-scene':' with-dock')}>
+   <div className="page-flow" ref={flow}>
    {!immersive&&<><button className="skip-to-main" onClick={()=>{const el=document.querySelector<HTMLElement>('main');if(el){el.tabIndex=-1;el.focus()}}}>跳到正文</button><Header {...p}/></>}
    {extras&&<div className="demo-strip"><LockKeyhole size={13}/> 本机演示 · {names[role]}<button className="switch" onClick={switchRole}>交给{names[other(role)]}<ArrowLeftRight size={15}/></button></div>}
    <Screen key={[online.member?.uid||'demo',role,page,id].join('/')} {...p}/>
+   </div>
    {!immersive&&<Dock {...p}/>}
    {!learning&&!immersive&&online.member&&<Arrivals {...p}/>} 
    {notice&&<div role="status" className="toast">{notice}</div>}

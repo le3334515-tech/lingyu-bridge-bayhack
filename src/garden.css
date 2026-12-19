@@ -10,6 +10,11 @@ textarea,input{scroll-margin:24px;font-size:max(16px,1em)}
 .brand{flex-shrink:0}
 .nav-menu{gap:clamp(20px,2.07vw,46px);margin-left:0}
 .nav-menu button{font-size:clamp(15px,1.13vw,19px)}
+.nav-menu .dot{right:0;top:5px}
+@media(min-width:1001px){
+ .nav-menu button:has(.dot){padding-right:7px}
+ .nav-menu button:has(.dot)[aria-current]:after{right:calc(5% + 7px)}
+}
 .mast .tools{gap:4px;flex-shrink:0}
 .bell,.tuning,.song,.nav-trigger,.join,.account{height:44px;min-width:44px;align-items:center;justify-content:center;position:relative}
 .bell,.tuning,.join,.account{display:inline-flex;gap:7px}
@@ -18,6 +23,7 @@ textarea,input{scroll-margin:24px;font-size:max(16px,1em)}
 .join,.account{border:1px solid #ae865982;border-radius:40px;background:#fff8e3bd;padding:0 18px;white-space:nowrap;min-width:0;letter-spacing:.04em;font-size:15px;font-weight:500;margin-left:6px;backdrop-filter:blur(9px)}
 .account{padding:3px 13px 3px 4px}.account span{display:inline-block;overflow:hidden;max-width:6em;text-overflow:ellipsis}
 .account img{border-radius:50%;width:34px;height:34px}
+.page-flow{display:contents}
 .dock{display:none}
 .at-home .hero{min-height:clamp(545px,46vw,1024px);max-height:56vw}
 .hero-art{background-size:100% 100%;background-repeat:no-repeat;mask-image:linear-gradient(#000 86%,transparent 99%);inset:0 0 -6%}
@@ -62,11 +68,15 @@ textarea,input{scroll-margin:24px;font-size:max(16px,1em)}
 .sy .sy-record,.sy .sy-index,.lym .lym-row,.lyp-opts button{font-size:17px}
 .sy .sy-notes p,.lym .lym-paper p,.lyp-views .lyp-frag p,.lyp-stage .lyp-note p{font-family:var(--serif);font-size:clamp(19px,1.5vw,24px);line-height:1.82}
 .sync-status{display:flex;align-items:center;gap:8px;position:fixed;inset:auto auto max(30px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);padding:10px 18px;border-radius:16px;background:#5a2d1a;color:#fff9e9;z-index:66;max-width:92%;width:max-content;min-height:46px;box-shadow:0 6px 30px #482a1526;overflow-wrap:anywhere}
-.echo-list{display:grid;gap:12px}.echo-line,.mix-row{display:flex;align-items:center;gap:14px;width:100%;border-bottom:1px solid var(--line);padding:13px 0;text-align:left;font-size:17px}
+.echo-list{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:12px}
+.echo-line{min-width:0;max-width:100%}
+.echo-line>svg{flex:none}
+.echo-line strong{overflow-wrap:anywhere}
+.echo-line,.mix-row{display:flex;align-items:center;gap:14px;width:100%;border-bottom:1px solid var(--line);padding:13px 0;text-align:left;font-size:17px}
 .echo-line svg:first-child{color:#a24129}
 .echo-line>span{flex:1;min-width:0}
 .echo-line small,.mix-row small{display:block;font-size:14px;color:var(--muted)}
-.echo-line small{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.echo-line small{overflow-wrap:anywhere;white-space:normal;line-height:1.65}
 .echo-line strong{font:600 20px/1.7 var(--serif)}
 .mix-row{justify-content:space-between}.mix-row input{max-width:45%;flex:1;min-height:44px}
 .mix-row .btn{flex:none}.preferences p{margin-top:16px;line-height:1.8}
@@ -231,3 +241,19 @@ html[data-motion=quiet] .j-captions{opacity:1;transform:none}
 .arrival-cue button+button{min-width:44px;padding:0;color:#805844;border-left:1px solid #cfa46850}
 .typing .arrival-cue,.shell:has(.speech.expanded) .arrival-cue{display:none}
 
+
+/* The document and dock occupy separate rows, including when a long page scrolls. */
+@media (max-width:740px) and (orientation:portrait),(max-width:740px) and (min-height:511px),(max-aspect-ratio:4/5){
+ .shell.with-dock:not(.full-scene){
+  display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;min-height:0;
+  padding:0;overflow:hidden
+ }
+ .with-dock .page-flow{
+  display:block;position:relative;flex:1 1 auto;min-width:0;min-height:0;
+  padding-bottom:14px;overflow-x:hidden;overflow-y:auto;scroll-padding-block:12px 20px;
+  -webkit-overflow-scrolling:touch
+ }
+ .with-dock .dock{position:relative;inset:auto;flex:0 0 auto;width:100%;background:#fffbf1}
+ .typing .shell.with-dock:not(.full-scene){height:var(--vv,100dvh)}
+ .typing .with-dock .page-flow{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+}

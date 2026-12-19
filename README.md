@@ -20,6 +20,8 @@
 
 ## 比赛当天
 
+现场给观众扫码时，可以在投影上打开 `release/灵语桥-公网入口.html`，也可以把 `release/灵语桥-公网入口.png` 放在演示文稿里。这个二维码只打开免登录的网页，不会创建账号或让两部手机结伴。双机演示请使用下方的同网入口。
+
 `release/路演手卡.pdf` 是可打印的一页提示，手机版可以看 `release/路演手卡.html`。更详细的操作和加演流程见 `release/路演手卡.txt`。
 
 ### Windows x64 免安装版
@@ -67,6 +69,8 @@
 
 ## 从源码构建
 
+[参赛源码仓库](https://github.com/le3334515-tech/lingyu-bridge-source) 保留功能源码、测试、素材和构建脚本。需要路演视频、手卡与两个可直接打开的离线网页时，使用完整的比赛交付包。
+
 免安装版已经带运行环境，以下命令用于带有源码的比赛交付包。使用 Node.js 24，Windows PowerShell 在此目录执行。项目不要求全局安装其他包。
 
 ```powershell
@@ -83,5 +87,6 @@ npm start
 - `npm run share` 单独打开临时公网隧道，需要可用的 cloudflared。设备绑定地址可指定 `LINGYU_BIND`，端口可指定 `PORT`。设置 `LINGYU_AI=off` 关闭本机语言模型。
 - `src/scene.ts` 是关节、衣袖、投石与灯影程序。`src/LeafPainting.tsx` 把同一张画的动效对应到牌组和大牌。`art/music.py`、`art/stone.py`、`art/film_score.py` 用 NumPy 与 SciPy 合成音频。画稿和声音已经生成，普通构建无需 Python。
 - 重制短片时先生成 `.engine/river.wav` 与 `public/sound/stone.wav`，运行 `python art/film_score.py`，确保 FFmpeg 在 PATH 或设置 `FFMPEG_PATH`，然后执行 `node art/film.mjs --render --mix`。交付包内 art/fonts 提供与界面同源的两种 TTF 子集。画面包含比赛交付包中的原始双人操作视频和同源动画剪辑。
-- `python scripts/release.py --source` 打包源码和比赛素材。`--windows` 在已备好 Node.js、cloudflared、依赖和模型的 Windows x64 主机上打免安装包。文件按白名单打包，排除个人资料库、登录状态、现场地址、测试样本和缓存。
+- `node scripts/visitor.mjs` 生成并回读公开体验二维码。`node scripts/site.mjs https://le3334515-tech.github.io/lingyu-bridge/ --pages` 只在本机生成公开网页文件，输出到 `.engine/github-web`，不会自动发布。
+- 在解压后的完整比赛交付包中，可以运行 `python scripts/release.py --source` 重新打包源码和比赛素材。`--windows` 在已备好 Node.js、cloudflared、依赖和模型的 Windows x64 主机上打免安装包。文件按白名单打包，排除个人资料库、登录状态、现场地址、测试样本和缓存。
 

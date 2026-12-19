@@ -188,6 +188,8 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   const selected = choices.filter(p => selection.includes(p.label)).map(p=>({...p,text:edits[p.label]??p.text}))
   const canInvite=nonempty(snapshot)&&selected.length>0&&selected.every(p=>nonempty(p.text))
   useLayoutEffect(() => {
+    const flow=document.querySelector<HTMLElement>('.with-dock .page-flow')
+    if(flow)flow.scrollTop=0
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [view])
 
