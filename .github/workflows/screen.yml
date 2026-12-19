@@ -1,0 +1,45 @@
+name: Manual phone performance check
+on:
+  workflow_dispatch:
+    inputs:
+      layouts:
+        description: Also run the layout suite
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tests
+      - name: Measure public visitor link with cold and warm caches
+        run: |
+          mkdir /tmp/viewport
+          cp tests/phone-perf.mjs tests/layout-check.mjs /tmp/viewport/
+          cd /tmp/viewport
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.55.0
+          BASE_URL='https://le3334515-tech.github.io/lingyu-bridge/' OUT_DIR=perf node phone-perf.mjs
+      - name: Verify mobile and desktop views
+        if: inputs.layouts
+        run: |
+          cd /tmp/viewport
+          npx playwright install --with-deps webkit > /tmp/install.log 2>&1 || tail -n 8 /tmp/install.log
+          node layout-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone
+          retention-days: 1
+          path: /tmp/viewport/perf/
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.layouts
+        with:
+          name: screens
+          retention-days: 1
+          path: /tmp/viewport/screens/
+
