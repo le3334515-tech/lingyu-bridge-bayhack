@@ -1,5 +1,6 @@
 // Anonymous rooms share a seat for reading and garden activities.
 import {gardenInbox,updateGarden} from './garden.mjs'
+import {gate,leaveOuting,outingView} from '../api/outing.mjs'
 
 const encoder=new TextEncoder()
 // Leave space in the row for future reading rounds, presence and D1 metadata.
@@ -20,6 +21,7 @@ function check(ok,message='请先同步后重试。',status=409){
 }
 function update(game,role,input,now){
  const {action,session}=input,peer=role==='a'?'b':'a'
+ if(action==='gate'||action==='depart')return gate(game,role,input,now)
  check(typeof session==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(session),'请重新进入共读。',400)
  const tab=game.tabs[role]
  const signal=input.writing!==undefined
@@ -32,15 +34,21 @@ function update(game,role,input,now){
    if(!tab||tab.id!==session||tab.writing!==writing||now-tab.at>=4000)game.tabs[role]={id:session,at:now,writing}
   }
  }
- if(action==='leave'&&tab?.id===session)delete game.tabs[role]
+ if(action==='leave'&&tab?.id===session){
+  delete game.tabs[role]
+  if(game.phase==='done')game.submitted[role]=false
+ }
  const online=empty()
  for(const who of ['a','b'])online[who]=now-game.tabs[who]?.at<lapse
  if(action==='sync'&&online.a&&online.b&&game.phase==='waiting')game.phase='event'
  if(action==='submit'||action==='again'){
-  check(tab?.id===session&&online.a&&online.b,'请等两人回到共读页。')
-  check(input.round===game.round&&input.phase===game.phase)
+  check(tab?.id===session&&online[role]&&(action==='again'||online.a&&online.b),'请等两人回到共读页。')
+  check(input.round===game.round&&(input.phase===game.phase||action==='again'&&input.phase===undefined))
   const {phase,answers,submitted}=game
-  if(action==='again')check(phase==='done')
+  if(action==='again'){
+   check(phase==='done')
+   leaveOuting(game,role,now)
+  }
   else{
    check(next[phase])
    if(phase==='tide')check(!input.text,'听潮只需确认读完。',400)
@@ -55,7 +63,10 @@ function update(game,role,input,now){
   delete tab.writing
   submitted[role]=true
   if(submitted.a&&submitted.b){
-   if(action==='again')Object.assign(game,fresh(),{tabs:game.tabs,phase:'event'})
+   if(action==='again'){
+    delete game.outing
+    Object.assign(game,fresh(),{tabs:game.tabs,phase:'event'})
+   }
    else{game.phase=next[phase];game.submitted=empty()}
   }
  }
@@ -65,7 +76,8 @@ function update(game,role,input,now){
  }
  const mine=game.answers[role],revealed={}
  for(const key of Object.keys(mine))if(game.answers[peer][key])revealed[key]=game.answers[peer][key]
- return {phase:game.phase,round:game.round,submitted:game.submitted,online,writing,mine,peer:revealed}
+ return {phase:game.phase,round:game.round,submitted:game.submitted,online,writing,mine,peer:revealed,
+  ...(game.phase==='done'?{outing:outingView(game,role,now)}:{})}
 }
 async function run(db,input){
  const now=Date.now(),action=input?.action
@@ -87,7 +99,7 @@ async function run(db,input){
  }
  const inbox=action==='inbox'
  const inGarden=inbox||action==='garden'||action==='play'
- check(inGarden||['sync','submit','again','leave'].includes(action),'操作无效。',400)
+ check(inGarden||['sync','submit','again','leave','gate','depart'].includes(action),'操作无效。',400)
  const {room,token}=input
  check(typeof room==='string'&&room.length===36&&typeof token==='string'&&token.length===36,'请重新加入。',401)
  const key=await digest(token)
@@ -101,8 +113,14 @@ async function run(db,input){
    if(!inbox)await sql('DELETE FROM reading_rooms WHERE room=? AND expires<=?',room,now).run()
    check(false,'本次共读已过期，请重新邀请。',410)
   }
-  if(inGarden)check(row.second_key,'请先邀请另一人加入。',409)
+  if(inGarden||action==='gate'||action==='depart')check(row.second_key,'请先邀请另一人加入。',409)
   const game=JSON.parse(row.game)
+  // Expire consent before a returning tab refreshes its heartbeat. Only a
+  // reader still waiting at the end of this round may start the next one.
+  if(game.phase==='done')for(const who of ['a','b']){
+   const tab=game.tabs[who]
+   if(!tab||now-tab.at>=lapse)game.submitted[who]=false
+  }
   // Polling the bell does not count as entering either activity or renew a room.
   if(inbox){
    check(input.command===undefined,'查看回音不能提交操作。',400)

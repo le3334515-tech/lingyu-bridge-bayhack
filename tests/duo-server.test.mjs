@@ -85,14 +85,15 @@ test('双人自动进入，每一幕双方提交后才揭晓，重试与多个�
   cannotRead(await b.sync(),/近岸的/)
   const other=await B.submit(round,phase,two)
   if(two)peer[phase]=two
-  assert.deepEqual(other,{round,phase:next,online:both,writing:none,submitted:none,mine:peer,peer:mine})
+  const completed=next==='done'?{outing:{at:none}}:{}
+  assert.deepEqual(other,{round,phase:next,online:both,writing:none,submitted:none,mine:peer,peer:mine,...completed})
   await B.submit(round,phase,two,409)
-  assert.deepEqual(await A.sync(),{round,phase:next,online:both,writing:none,submitted:none,mine,peer})
+  assert.deepEqual(await A.sync(),{round,phase:next,online:both,writing:none,submitted:none,mine,peer,...completed})
  }
  await A.submit(round,'done','不能再写',409)
  await A.again(eventId(),409)
  const consent=await A.again(round)
- assert.deepEqual(consent,{round,phase:'done',online:both,writing:none,submitted:onlyA,mine,peer})
+ assert.deepEqual(consent,{round,phase:'done',online:both,writing:none,submitted:onlyA,mine,peer,outing:{at:none}})
  assert.deepEqual(await copy.again(round),consent)
  await B.leave()
  assert.deepEqual(await A.sync(),{...consent,online:onlyA})

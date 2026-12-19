@@ -1,15 +1,18 @@
 import {randomUUID} from 'node:crypto'
 import {z} from 'zod'
 import {insist} from './room.mjs'
+import {gate,leaveOuting,outingView} from './outing.mjs'
 
 const next={event:'tide',tide:'root',root:'light',light:'done'}
 const request=z.object({
- action:z.enum(['sync','leave','submit','again']),
+ action:z.enum(['sync','leave','submit','again','gate','depart']),
  room:z.string().min(1).max(64),
  session:z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/),
  round:z.string().min(1).max(64).optional(),
  phase:z.enum(['waiting','event','tide','root','light','done']).optional(),
  writing:z.boolean().optional(),
+ choice:z.string().max(16).optional(),
+ stamp:z.string().max(64).optional(),
  text:z.string().trim().max(500).optional()
 }).strict()
 const timeout=10000
@@ -22,6 +25,7 @@ function presence(game,now){
   if(now-tab.seen>=timeout)game.tabs.delete(key)
   else online[tab.role]=true
  }
+ if(game.phase==='done')for(const role of ['a','b'])if(!online[role])game.submitted[role]=false
  return online
 }
 function view(game,role,online){
@@ -35,7 +39,8 @@ function view(game,role,online){
  // A field is public only after both sides have sealed it.
  const peer={}
  for(const key of Object.keys(mine))if(other[key])peer[key]=other[key]
- return {round,phase,online,writing,submitted:{...submitted},mine:{...mine},peer}
+ return {round,phase,online,writing,submitted:{...submitted},mine:{...mine},peer,
+  ...(phase==='done'?{outing:outingView(game,role,Date.now())}:{})}
 }
 function submit(game,role,input){
  const {phase,submitted,answers}=game
@@ -74,6 +79,11 @@ export function createDuos(){
   const key=login+':'+session
   const now=Date.now()
   let game=rooms.get(room)
+  if(action==='gate'||action==='depart'){
+   if(game)presence(game,now)
+   return gate(game||{round:'',phase:'waiting',submitted:empty()},role,input,now,login)
+  }
+  insist(input.stamp===undefined&&input.choice===undefined,'请在游园大厅选择去处。',400)
   if(!game){
    insist(action==='sync'||action==='leave','请重新进入共读。')
    game={...fresh(),tabs:new Map()}
@@ -93,13 +103,17 @@ export function createDuos(){
    if(game.phase==='waiting'&&online.a&&online.b)game.phase='event'
   }else{
    const tab=game.tabs.get(key)
-   insist(tab&&online.a&&online.b,'请等两人都回到共读后再继续。')
+   insist(tab&&(action==='again'||online.a&&online.b),'请等两人都回到共读后再继续。')
    insist(input.round===game.round,'本轮共读已更新，请先同步。')
    if(action==='submit')submit(game,role,input)
    else{
     insist(game.phase==='done'&&(!input.phase||input.phase==='done'),'请先完成本轮共读。')
+    leaveOuting(game,role,now)
     game.submitted[role]=true
-    if(game.submitted.a&&game.submitted.b)Object.assign(game,fresh(),{phase:'event'})
+    if(game.submitted.a&&game.submitted.b){
+     delete game.outing
+     Object.assign(game,fresh(),{phase:'event'})
+    }
    }
    tab.seen=now
   }
@@ -108,9 +122,11 @@ export function createDuos(){
  function disconnect(member){
   const game=rooms.get(member?.room)
   if(!game)return
+  leaveOuting(game,member.role,Date.now(),member.login)
   for(const [key,tab] of game.tabs){
    if(tab.uid===member.uid&&(!member.login||tab.login===member.login))game.tabs.delete(key)
   }
+  presence(game,Date.now())
  }
  return {handle,disconnect,forget:room=>rooms.delete(room),close(){clearInterval(timer);rooms.clear()}}
 }
