@@ -14,14 +14,20 @@ type Hearing={
  onresult:(e:{results:ArrayLike<ArrayLike<{transcript:string}>>})=>void
  onstart:()=>void;onerror:(e:{error:string})=>void;onend:()=>void;start:()=>void;stop:()=>void;abort:()=>void
 }
-type Speech={new():Hearing;available?:(options:{langs:string[];processLocally:true})=>Promise<string>}
+const chinese={langs:['zh-CN'],processLocally:true as const}
+type Speech={
+ new():Hearing
+ available?:(options:typeof chinese)=>Promise<string>
+ install?:(options:typeof chinese)=>Promise<boolean>
+}
 const browser=window as typeof window&{SpeechRecognition?:Speech;webkitSpeechRecognition?:Speech}
 const Engine=browser.SpeechRecognition||browser.webkitSpeechRecognition
 const here=!!(Engine&&'processLocally' in Engine.prototype&&Engine.available&&window.isSecureContext)
 
-// Share only the failing engine across fields for the lifetime of this page.
-// A working local pack remains usable if the network recognizer goes down.
+// Page-wide capabilities, never audio or text. A working local pack remains
+// usable if the network recognizer goes down.
 let unavailable:'browser'|'local'|undefined
+let pack:'unknown'|'checking'|'available'|'downloadable'|'unavailable'|'installing'|'failed'='unknown'
 const listeners=new Set<()=>void>()
 function subscribe(update:()=>void){
  listeners.add(update)
@@ -30,6 +36,20 @@ function subscribe(update:()=>void){
 function remember(value:typeof unavailable){
  if(value===unavailable)return
  unavailable=value
+ listeners.forEach(update=>update())
+}
+async function checkPack(install=false){
+ if(!here||!Engine?.available||pack==='installing'||pack==='checking')return
+ if(!install&&pack!=='unknown')return
+ pack=install?'installing':'checking'
+ listeners.forEach(update=>update())
+ try{
+  // Never download a language pack or open the mic from a lifecycle callback.
+  if(install&&!await Engine.install?.(chinese))throw Error('install')
+  const status=await Engine.available(chinese)
+  pack=status==='available'?'available':install?'failed'
+   :Engine.install&&(status==='downloadable'||status==='downloading')?'downloadable':'unavailable'
+ }catch{pack=install?'failed':'unknown'}
  listeners.forEach(update=>update())
 }
 function focusEnd(field:HTMLTextAreaElement|null|undefined){
@@ -46,7 +66,8 @@ export default function Voice({text,write,max=260,label}:Input){
  const [draft,edit]=useState('')
  const [error,warn]=useState('')
  const [time,tick]=useState(0)
- const [local,localReady]=useState(false)
+ const language=useSyncExternalStore(subscribe,()=>pack)
+ const local=language==='available'
  const hintId=useId()
  const tray=useRef<HTMLDivElement>(null)
  const upload=useRef<HTMLInputElement>(null)
@@ -118,16 +139,7 @@ export default function Voice({text,write,max=260,label}:Input){
  useEffect(()=>{
   // Probe installed language packs before the click. Starting recognition after
   // an await would lose the microphone gesture on some mobile browsers.
-  if(canRun||!here||!Engine?.available)return
-  let alive=true
-  const check=async()=>{
-   try{
-    const answer=await Engine.available!({langs:['zh-CN'],processLocally:true})
-    if(alive)localReady(answer==='available')
-   }catch{}
-  }
-  void check()
-  return ()=>{alive=false}
+  if(!canRun)void checkPack()
  },[canRun])
  useEffect(()=>{
   if(phase!=='closed'&&phase!=='keyboard')tray.current?.scrollIntoView?.({block:'nearest',behavior:'instant'})
@@ -167,7 +179,7 @@ export default function Voice({text,write,max=260,label}:Input){
    if(preferKeyboard)remember(engine)
    // Invalidate queued callbacks before abort(), which may fire onend inline.
    abort()
-   warn(message)
+   warn(message+(preferKeyboard?(heard.trim()?'点「继续听写」':'点「键盘听写」')+'，再点键盘上的麦克风。':''))
    edit(heard.trim())
    set(heard.trim()?'review':'options')
   }
@@ -214,7 +226,7 @@ export default function Voice({text,write,max=260,label}:Input){
      recognizer.current=undefined
      if(stopping){review(heard);return}
      if(heard===prefix&&++empty>=3){
-      interrupted('没有听到声音。可以用键盘上的麦克风继续。',true)
+      interrupted('没有听到新的内容。',true)
       return
      }
      pending.current=window.setTimeout(listen,120)
@@ -223,7 +235,7 @@ export default function Voice({text,write,max=260,label}:Input){
      if(!current())return
      const code=e?.error
      if(code==='network'||code==='service-not-allowed'||code==='language-not-supported'){
-      interrupted((local?'本机':'浏览器')+'听写暂时不可用。点键盘上的麦克风继续。',true)
+      interrupted((local?'本机':'浏览器')+'听写暂时不可用。',true)
       return
      }
      if(stopping||code==='no-speech'){speech.onend();return}
@@ -234,7 +246,7 @@ export default function Voice({text,write,max=260,label}:Input){
     }
     // Only time out a segment that never starts. Do not cap dictation length.
     pending.current=window.setTimeout(()=>{
-     if(current())interrupted('听写启动超时。可以用键盘上的麦克风继续。',true)
+     if(current())interrupted('听写启动超时。',true)
     },12000)
     speech.start()
    }catch{if(token===epoch.current)interrupted('无法开启听写，请检查权限。')}
@@ -330,6 +342,7 @@ export default function Voice({text,write,max=260,label}:Input){
  }
  const remain=max-text.length
  const retry=<button type="button" className="btn small" onClick={()=>begin(true)}>{local?'重试本机听写':'重试浏览器听写'}</button>
+ const useLocal=local&&!canRun&&!keyboardFirst
  const head=phase==='record'?'正在听 · '+time+' 秒':phase==='review'?(error?'已保留听到的文字':'听写好了，先校对'):phase==='loading'?'正在转成文字…':phase==='starting'?'请允许使用麦克风':phase==='keyboard'?'点键盘上的麦克风听写，也可以直接打字。':'语音输入'
  return <div ref={tray} className={'speech '+(phase==='closed'?'idle':'expanded')+' speech-'+phase} onClick={e=>e.stopPropagation()}>
   {phase==='closed'?<>
@@ -344,18 +357,27 @@ export default function Voice({text,write,max=260,label}:Input){
    {phase==='options'&&<>
     {canRun&&<small>{hint}，主机不保存原音。</small>}
     <div className="actions">
-     {error&&!keyboardFirst&&(canRun?supported:canHear)&&<button type="button" className="btn small primary" onClick={()=>begin(true)}><Mic size={16}/>再试一次</button>}
+     {error&&!keyboardFirst&&!useLocal&&(canRun?supported:canHear)&&<button type="button" className="btn small primary" onClick={()=>begin(true)}><Mic size={16}/>再试一次</button>}
      {canRun&&!supported&&<button type="button" className="btn small primary" onClick={()=>selectFile(true)}><Mic size={16}/>用手机录音</button>}
      {canRun&&<button type="button" className="btn small" onClick={()=>selectFile(false)}><FileAudio2 size={16}/>选取录音</button>}
      <button type="button" className={'btn small'+(keyboardFirst?' primary':'')} onClick={keyboard}>键盘听写</button>
      {keyboardFirst&&retry}
     </div>
    </>}
+   {!canRun&&(phase==='options'||phase==='keyboard')&&<>
+    {useLocal&&<div className="actions"><button type="button" className="btn small primary" onClick={()=>begin(true)}>用本机听写</button></div>}
+    {(language==='downloadable'||language==='failed')&&<div className="speech-file">
+     <button type="button" onClick={()=>void checkPack(true)}>下载中文听写包</button>
+     <small>{language==='failed'?'下载未完成，仍可用键盘听写。':'下载后可在本机听写。'}</small>
+    </div>}
+    {language==='installing'&&<small role="status">正在下载中文听写包，可先用键盘。</small>}
+   </>}
    {phase==='record'&&<>
     <div className="speech-rec"><div ref={meter} className={ctx.current?'':'local-hearing'} aria-hidden="true">{Array.from({length:22},(_,i)=><i key={i}/>)}</div>
      <button className="btn primary small" type="button" onClick={stop}><Square size={14} fill="currentColor"/>说好了</button>
     </div>
     {draft&&<span ref={transcript} className="spoken-line">{draft}</span>}
+    {!canRun&&!draft&&<div className="speech-file"><button type="button" onClick={keyboard}>键盘听写</button></div>}
     {canRun&&<div className="speech-file"><small>说完点「说好了」，主机不保存原音</small><button type="button" onClick={()=>selectFile(false)}>选取录音</button></div>}
    </>}
    {phase==='review'&&<>

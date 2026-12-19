@@ -23,6 +23,8 @@
 .speech.expanded.speech-keyboard{padding-block:2px;margin:5px auto}
 .speech.speech-keyboard .speech-head b{font-weight:400;font-size:14px}
 .speech .actions{flex-wrap:wrap}
+.speech.expanded .actions .btn{min-height:44px;max-width:100%;white-space:normal}
+.speech.expanded textarea.field[aria-label="校对语音文字"]{min-width:0;min-height:74px;height:clamp(74px,22dvh,140px);padding:8px 10px;font:17px/1.6 var(--serif);scroll-margin-block:8px}
 .speech-rec i{display:block;width:3px;height:36px;transform:scaleY(.1);background:#a13726;border-radius:4px;transition:transform .1s ease}
 .moving-ink{color:#85583c;font-size:13px}
 .moving-ink:after{content:'';display:block;height:2px;width:100%;margin-top:8px;background:linear-gradient(90deg,#d0a57600,#a53621,#d0a57600) left 50%/50% 100% no-repeat;animation:ink-wave 1.6s infinite alternate ease-in-out}

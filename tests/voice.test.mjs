@@ -459,3 +459,80 @@ test('私有园子没有主机转写时，仅使用已安装的本机语言包�
   await s.tap(s.q(cancel))
  }
 })
+
+async function withPack(t,install){
+ const sessions=[],calls=[]
+ let installed=false
+ const s=await screen(t,{base:'https://example.invalid'},'solo',{configure(w){
+  w.document.documentElement.dataset.edition='visit'
+  w.isSecureContext=true
+  w.fetch=async()=>{calls.push('unexpected upload');throw Error('no upload')}
+  w.SpeechRecognition=class{
+   static async available(opts){
+    calls.push('check '+opts.langs[0]+' '+opts.processLocally)
+    return installed?'available':'downloadable'
+   }
+   static async install(opts){
+    calls.push('install '+opts.langs[0]+' '+opts.processLocally)
+    installed=await install()
+    return installed
+   }
+   start(){sessions.push(this);this.onstart()}
+   stop(){this.onend()}
+   abort(){this.onend()}
+  }
+  w.SpeechRecognition.prototype.processLocally=false
+ }})
+ await s.set('原来的话。')
+ await s.tap('语音')
+ assert.equal(sessions.length,1)
+ assert.deepEqual(calls,['check zh-CN true'])
+ sessions[0].onerror({error:'network'})
+ await s.until(()=>s.btn('下载中文听写包'),'按需下载')
+ return {...s,sessions,calls}
+}
+
+test('浏览器断线后可主动安装中文包，复核可用后再点按，首段与续段均限定本机',async t=>{
+ const s=await withPack(t,()=>true)
+ await s.tap('下载中文听写包')
+ assert.deepEqual(s.calls,['check zh-CN true','install zh-CN true','check zh-CN true'])
+ assert.equal(s.sessions.length,1)
+ await s.tap('用本机听写')
+ assert.equal(s.sessions[1].processLocally,true)
+ s.sessions[1].onresult({results:[segment('接着说。')]})
+ s.sessions[1].onend()
+ await s.until(()=>s.sessions.length===3,'本机接续')
+ assert.equal(s.sessions[2].processLocally,true)
+ await s.tap('说好了')
+ assert.equal(s.q(review).value,'接着说。')
+ assert.equal(s.q('textarea').value,'原来的话。')
+ await s.tap('追加到末尾')
+ assert.equal(s.q('textarea').value,'原来的话。接着说。')
+})
+
+test('中文包下载未完成时能继续使用键盘，取消后迟到的安装结果不能开启收音',async t=>{
+ let finish
+ const s=await withPack(t,()=>new Promise(resolve=>{finish=resolve}))
+ await s.tap('下载中文听写包')
+ await s.tap('键盘听写')
+ assert.equal(s.w.document.activeElement,s.q('textarea'))
+ await s.tap(s.q(cancel))
+ finish(true)
+ await wait()
+ assert.equal(s.sessions.length,1)
+ assert.ok(!s.q('.speech.expanded'))
+ assert.equal(s.q('textarea').value,'原来的话。')
+ await s.tap('语音')
+ assert.equal(s.sessions[1].processLocally,true)
+})
+
+test('安装被拒绝后仍能用键盘续写，页面不会自己重新打开联网听写',async t=>{
+ const s=await withPack(t,()=>false)
+ await s.tap('下载中文听写包')
+ assert.match(s.body(),/下载未完成/)
+ assert.ok(!s.btn('用本机听写'))
+ await s.tap('键盘听写')
+ assert.equal(s.w.document.activeElement,s.q('textarea'))
+ assert.equal(s.sessions.length,1)
+ assert.equal(s.q('textarea').value,'原来的话。')
+})
