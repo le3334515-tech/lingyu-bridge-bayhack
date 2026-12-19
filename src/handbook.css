@@ -47,9 +47,22 @@
 .hb-cover>div:last-child{flex:1 1 auto;min-width:0;width:60%;align-self:center;padding:28px var(--space)}
 .hb-art{order:2;position:relative;overflow:hidden;flex:none;width:40%;min-height:185px;pointer-events:none}
 .hb-art img{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:cover;object-position:76% 47%}
-.hb-art.hb-lake img{object-position:66% 51%}
-.hb-art.hb-table img{object-position:50% 58%}
-.hb-art.hb-visits img{width:200%;height:200%;max-width:none;object-position:0 0}
+.hb-art.hb-lake img{object-position:41% 7%}
+.hb-art[data-topic="voice"] img{object-position:60% 53%}
+.hb-art.hb-together img{object-position:97% 10%}
+.hb-art[data-topic="daily"]{--crop:75% 73%}
+/* One view from each 2 × 2 sheet. Overscan the seams and keep each crop proportional. */
+.hb-art:is(.hb-study,.hb-table,.hb-visits) img{
+ width:204%;height:204%;max-width:none;inset:-1% auto auto -1%;
+ object-position:var(--crop,30% 36%)
+}
+.hb-art[data-topic="sharing"]{--crop:77% 34%}
+.hb-art[data-topic="profile"]{--crop:25% 75%}
+.hb-art[data-topic="lights"]{--crop:72% 85%}
+.hb-art[data-topic="memory"]{--crop:28% 88%}
+.hb-art[data-topic="visits"]{--crop:30% 28%}
+.hb-art:is([data-topic="daily"],[data-topic="sharing"],[data-topic="lights"]) img{left:-103%}
+.hb-art:is([data-topic="daily"],[data-topic="profile"],[data-topic="lights"],[data-topic="memory"]) img{top:-103%}
 .hb-caption{display:block;color:#893420;font-size:15px;font-weight:600;letter-spacing:.075em}
 .hb-cover h2,.hb-results h2{font:400 clamp(31px,2.7vw,44px)/1.25 var(--brush);color:#391e15;letter-spacing:.04em;margin:7px 0 10px;outline:0;text-wrap:balance}
 .hb-cover p{max-width:25em;font-size:clamp(16px,1.25vw,19px);line-height:1.72;color:#56351f}
@@ -144,7 +157,7 @@
  .hb-cover{display:block}
  .hb-cover>div:last-child{width:100%;padding:17px var(--space) 20px}
  .hb-art{width:100%;height:clamp(90px,29vw,155px);min-height:0}
- .hb-art img{object-position:72% 43%}
+ .hb-art.hb-garden img{object-position:72% 31%}
  .hb-cover h2,.hb-results h2{font-size:clamp(26px,7.45vw,33px);line-height:1.28;margin:6px 0 9px}
  .hb-cover p{font-size:16px;line-height:1.72}
  .hb-caption{font-size:14px;letter-spacing:.03em}

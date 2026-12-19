@@ -200,7 +200,11 @@
   /* Reserve room for the three entries, the account row and the bottom dock on short phones. */
   height:clamp(calc(102vw + env(safe-area-inset-top)),calc(100svh - 31.2vw - 148px - env(safe-area-inset-bottom)),calc(125vw + env(safe-area-inset-top)))
  }
- .at-home .hero-art{top:env(safe-area-inset-top)}
+ /* Anchor the 4:5 painting near its top on short screens. Keep the glint on the lantern. */
+ .at-home .hero-art{top:env(safe-area-inset-top);background-position:50% 18%}
+ .at-home .hero-art .halo{top:calc(48.125vw + 18%)}
+ .at-home .hero-art .sun-path{top:calc(80vw + 18%)}
+ .at-home .hero-art .float-line{top:calc(85vw + 18%)}
  .at-home .hero-art:after{background:linear-gradient(#fff4deaa,transparent 19%),radial-gradient(ellipse 54% 9% at 29% 34%,#ffebc7d4,#ffebc77a 62%,transparent 98%)}
  .garden .intro p{color:#4c2d20;font-weight:500;text-shadow:0 1px 4px #fff1db,0 0 11px #ffebc2}
  .journey .j-card:nth-child(n+3){padding-bottom:max(4.2dvh,calc(env(safe-area-inset-bottom) + 10px))}

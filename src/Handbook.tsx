@@ -25,8 +25,9 @@ const names:Partial<Record<Page,string>>={solo:'solo',read:'cards',lights:'light
 export const topicFor=(page:Page)=>names[page]
 const linkNames=['观心','两台手机','语音','撤回','桥灯']
 function Illustration({chapter}:{chapter:Chapter}){
- return <div className={'hb-art hb-'+chapter.art} aria-hidden="true">
-  <img alt="" src={media('./art/'+chapter.art+'.webp')}/>
+ const {art}=chapter
+ return <div className={'hb-art hb-'+art} data-topic={chapter.key} aria-hidden="true">
+  <img alt="" src={media('./art/'+art+'.webp')}/>
  </div>
 }
 export default function Handbook({go,start,back}:{

@@ -112,7 +112,7 @@ async function review(engine,kind){
    const id=[kind,name,width,height,factor].join('-')
    outcomes.push({id,...issues})
    if(issues.issues.length)console.log(id,issues.issues.slice(0,5))
-   if(take||issues.issues.length&&outcomes.filter(i=>i.issues.length).length<9){
+   if(take||(name==='home'&&kind==='chrome'&&[360,375,414,430,568,667,768].includes(width))||issues.issues.length&&outcomes.filter(i=>i.issues.length).length<9){
     await shot([name,width,factor].join('-'))
     if(factor===1&&width===390&&kind==='chrome'&&['home','guide','voice','search'].includes(name))await shot('phone-'+name,false)
    }
@@ -289,7 +289,7 @@ async function review(engine,kind){
    const a=await page.evaluate(analyzeHeads)
    outcomes.push({id:[kind,'riverside',w,h,1].join('-'),...a})
    if(a.issues.length)console.log(kind,w,h,'scene',a.issues)
-   if([390,568,844,1366].includes(w))await shot('water-'+w,false)
+   if([320,390,568,667,844,915,1366].includes(w))await shot('water-'+w,false)
   }
   await page.setViewportSize({width:844,height:390})
   await shot('throw',false)
@@ -316,10 +316,11 @@ async function review(engine,kind){
   await context.close()
  }finally{await browser.close()}
 }
-for(const [engine,name] of [[chromium,'chrome'],[webkit,'webkit']]){
+await Promise.all([[chromium,'chrome'],[webkit,'webkit']].map(async ([engine,name])=>{
  try{await review(engine,name)}catch(e){errors.push([name,e.message.slice(0,600)]);console.log(name,'test failed',e.message.slice(0,650))}
- fs.writeFileSync(folder+'report.json',JSON.stringify({outcomes,errors},null,2))
-}
+}))
+outcomes.sort((a,b)=>a.id.localeCompare(b.id))
+fs.writeFileSync(folder+'report.json',JSON.stringify({outcomes,errors},null,2))
 const count=outcomes.filter(o=>o.issues.length).length
 console.log(outcomes.length,'layout checks',count,'to review',errors.length,'run errors')
 assert.ok(!count&&!errors.length)
