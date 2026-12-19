@@ -2,7 +2,8 @@
 // Only numeric animation data is interpolated here. User text is rendered separately by React.
 const {sin,cos,PI,min,max}=Math
 import {clamp,ease,mix,n,p,path,line,group,at,oval,repeat,gradient} from './ink.ts'
-import {actorInk,person,stoneWrist,stoneAngle,type Pose} from './figures.ts'
+import {actorInk,listener,person,stoneWrist,stoneAngle,type Pose} from './figures.ts'
+import {listenTime,tide} from './tide.ts'
 import {lantern,lanternInk,dusk} from './lantern.ts'
 const hair='#211c1d',abs=Math.abs
 // Water is clipped to the painted shoreline. A wave may pass behind a bank,
@@ -46,7 +47,7 @@ export function petals(t:number,amount=13){
  })
 }
 export const approachTime=4.05
-export const times=[1.3,1.4,1.15,2.15]
+export const times=[1.3,listenTime,1.15,2.15]
 export type Point={x:number;y:number}
 export function waterPoint(x:number,y:number):Point{
  const left=min(1652,max(20,x))
@@ -67,7 +68,7 @@ export function pebble(t:number,point:Point){
  if(t<.26)return where(t)
  const u=clamp((t-.26)/(impact(point)-.26))
  const start=where(.26)
- const lift=66+abs(point.x-start.x)*.075
+ const lift=max(54+abs(point.x-start.x)*.024,(point.y-start.y+215*(impact(point)-.26))/4)
  return {x:mix(start.x,point.x,u),y:mix(start.y,point.y,u)-4*u*(1-u)*lift}
 }
 export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},transition=false){
@@ -76,16 +77,18 @@ export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},tra
  const f=intro?clamp((t+approachTime)/2.05):1
  const bend=intro?ease((t+1.95)/1.08):1
  const arrive=f<.83?f/ .915:1-((1-f)**2/.3111)
- const beat=sin(PI*5*f)*sin(PI*min(1,f*1.12))
+ const beat=sin(PI*4*arrive)
  const wind=sin(clock*2.7)*.6+.34*sin(clock*4)
- const falling=t<0?1-ease((t+1)/.27):ease((t-.08)/.18)
+ const falling=t<0?1-ease((t+1)/.27):ease((t-.17)/.14)
  const reach=intro?ease((t+1.64)/.86):act===2?1:.8
  const bow=intro?ease((t+1.6)/.95)*.96-ease((t+.61)/.48)*.48+ease(t/.28)*.25:act===2?ease((t-.28)/.64):act===1?.54-.33*ease(t/.37):.31
  const lift=ease((t-.24)/.52)
  const heroine:Pose={t,x:-83+238*arrive,y:540,scale:1,girl:true,pace:beat,bend,reach,wind,bow,
+  steps:intro?{progress:arrive,distance:238,count:4}:undefined,
   mode:['stone','listen','root'][act] as Pose['mode'],release:act===2?lift:falling,
   hold:act===2?[120+34*Math.sin(Math.PI*lift),-38-99*lift]:undefined}
- const hero:Pose={...heroine,girl:false,x:1748-268*arrive,y:375,scale:.77,bend:0,bow:act===1?.63*ease(t/.28):.28+.27*ease(t/.76)+wind*.085,pace:-beat,wind:-wind*.64,
+ const hero:Pose={...heroine,girl:false,x:1748-268*arrive,y:375,scale:.77,bend:0,bow:act===1?.63*ease(t/.28):.28+.27*ease(t/.76)+wind*.085,wind:-wind*.64,
+  steps:intro?{progress:arrive,distance:268/.77,count:6}:undefined,pace:-sin(6*PI*arrive),
   mode:'walk',reach:.48,alpha:act===2?.71:act===0?.96:1}
  let surface=''
  if(act===0){
@@ -107,8 +110,8 @@ export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},tra
   const d=sin(clamp((t-hit-.04)/.72)*PI)
   surface+=line('M'+p(x-141,y-66)+'q58 '+(16*d)+' 140 1.5t126 1.5','#f0ce91',2.2,d*.68)
  }else if(act===1){
-  surface+=ripple(586,566,300,t,'#ffdc96')+ripple(995,514,274,t-.12,'#f5b6a4')
-  surface+=oval(792,538,84,25,'url(#sl-glow)',.42*ease((t-.52)/.35))
+  surface+=ripple(586,566,300,t,'#ffdc96',.3)+ripple(995,514,274,t-.12,'#f5b6a4')
+  return surface+tide(t)+petals(clock,14)+listener(t)+oval(hero.x,377,64,6,'#542d14',.3)+person(hero)
  }else if(act===2){
   surface+=ripple(586,566,300,1,'#ffda94',1-ease(t/.43))+under(t)
   surface+=repeat(6,i=>group(at(302+i*11+(i+1)*14*lift,509+sin(i*12)*14-16*lift,.58+i*.045,50*i+95*lift),
@@ -122,18 +125,24 @@ export function motion(act:number,t:number,clock=t,point:Point={x:495,y:564},tra
 
 // The soles follow the bridge arch. Each palm cradles one side of the
 // shade before the cord catches on the rail; only then can the light spread.
+export function bridgeStep(t:number,girl:boolean){
+ const u=clamp((t-(girl?0:.04))/.73)
+ const walk=u-sin(2*PI*u)*.48/(2*PI)
+ const travel=girl?168:158
+ const distance=97+(1-walk)*travel
+ const pace=sin(6*PI*walk)
+ const scale=girl?.454:.462
+ return {walk,travel,distance,pace,scale,reach:ease((t-.31)/.4)}
+}
 export function meeting(t:number){
- const hung=ease((t-.87)/.39),release=ease((t-1.14)/.57)
+ const hung=ease((t-.87)/.65),release=ease((t-1.28)/.56)
  const pair=[true,false].map(girl=>{
-  const u=clamp((t-(girl?0:.04))/.73),walk=ease(u)
-  const distance=97+(1-walk)*(girl?168:158)
-  const pace=sin(PI*5*u)*sin(PI*u)
-  const scale=girl?.454:.462
-  const reach=ease((t-.31)/.4)*(1-.91*release)
+  const {walk,travel,distance,pace,scale,reach}=bridgeStep(t,girl)
   const bow=.08+.37*walk+.33*hung
   const pose:Pose={girl,t,x:836+(girl?-1:1)*distance,y:214+.00012*distance**2,scale,
-   pace:girl?pace:-pace,bend:0,bow,reach,mode:'light',release,
-   hold:[143-22*hung,-177+65*hung],leanIn:9*hung-3*release,wind:(girl?1:-1)*sin(3*t)*.36}
+   steps:{progress:walk,distance:travel/scale,count:6},
+   pace,bend:0,bow,reach:reach*(1-.91*release),mode:'light',release,
+   hold:[143-22*hung,-177+95*hung],leanIn:9*hung-3*release,wind:(girl?1:-1)*sin(3*t)*.36}
   return person(pose)
  }).join('')
  // Trace the original balustrade on the foreground plane, in front of the hems.

@@ -4,6 +4,8 @@ import {approachTime,definitions,motion,times,impact,waterPoint,type Point,final
 import {note,enabled,music,feedback} from './sound'
 import {sceneArt} from './media'
 import {LeafPainting} from './LeafPainting'
+import {ChapterAction} from './ChapterAction'
+import {tideCue} from './tide'
 import {Print} from './Keepsake'
 import type {Props} from './shared'
 import './journey.css'
@@ -111,7 +113,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
    if(s.pause||document.hidden||!s.ready)return
    const previous=s.position
    s.clock+=dt
-   if(!s.waiting)s.position+=dt*(film?1:s.position<0?4.65:s.position>impact(target.current)?3.3:1.86)
+   if(!s.waiting)s.position+=dt*(film?(act===3&&s.position<.79?.5:1):s.position<0?2.08:s.position>impact(target.current)?1.85:1)
    // Pause the automatic cast while a hand (or keyboard focus) is choosing the landing point.
    else if(!aiming.current){
     waitingTime+=dt
@@ -126,9 +128,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
      painted=stamp;draw();feedback('stone',target.current.x/836-1)
     }
    }else if(act===1){
-    if(previous===0&&s.position>0)feedback('near')
-    if(crossed(.12))feedback('far')
-    if(crossed(.65))feedback('meet')
+    if(crossed(tideCue))feedback('tide')
    }else if(act===2&&crossed(.31)){feedback('paper');feedback('root')}
    else if(act===3&&crossed(1.09))feedback('lit')
    if(!spoke&&s.position>=opening[act]){spoke=true;reveal(true)}
@@ -139,7 +139,7 @@ function Stage({film,leave,complete,practice}:{film:boolean;leave:()=>void;compl
     else done.current()
     return
    }
-   if(stamp-painted>=(s.waiting||s.position>times[act]?65:29)){painted=stamp;draw()}
+   if(stamp-painted>=(s.waiting||s.position>times[act]?65:14)){painted=stamp;draw()}
   }
   token=requestAnimationFrame(tick)
   const photo=new Image()
@@ -210,12 +210,15 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
  const cover=useRef<Animation|undefined>(undefined)
  const restore=useRef<number|null>(null)
  const current=select?index:active
+ // A chapter plays once per visit. Reopening a draft goes straight to the original leaf.
+ const [seen,remember]=useState<number[]>([])
+ const entering=open&&!quiet()&&!seen.includes(current)
  const director=useRef<number|null>(null)
  const card=chapters[current]
  const aim=practice?.aim??index
  const guidance=practice?'点这里':'从这里继续'
  function choose(i:number){
-  if(closing)return
+  if(closing||entering)return
   if(!open&&location.protocol!=='file:')history.pushState({lyqLeaf:true},'',location.href)
   director.current=open?null:i
   select?.(i);pick(i);display(true)
@@ -272,10 +275,11 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
   anim.current=el.animate([{transform:from,opacity:1},{transform:'none',opacity:1}],expanding?enterOptions:{duration:220,easing:'ease-out'})
   if(expanding)anim.current.id='open-leaf'
   return ()=>{if(anim.current){anim.current.onfinish=null;anim.current.cancel()}cover.current?.cancel();cover.current=undefined}
- },[current,open])
+ },[current,open,entering])
  useEffect(()=>{
   if(phase!=='cards')return
   function key(e:KeyboardEvent){
+   if(entering)return
    if(e.key==='Escape'){e.preventDefault();if(open)close();else leave();return}
    if(open&&e.key==='Tab'){
     const focusables=Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled),textarea:not(:disabled),input:not([hidden]):not(:disabled),select:not(:disabled),a[href]')||[])
@@ -309,7 +313,8 @@ export function Board({practice,allowFilm=false,tapDismiss=false,leave,startFilm
    </button>)}
   </div>
   {invitation&&!open&&<span className="j-hint">{invitation}</span>}
-  {open&&<div className={'j-shade '+(closing?'closing':'')} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+  {entering&&<ChapterAction key={current} index={current} onDone={()=>remember(old=>[...old,current])}/>}
+  {open&&!entering&&<div className={'j-shade '+(closing?'closing':'')} onClick={e=>{if(e.target===e.currentTarget)close()}}>
    <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={card.name} className={'j-focus lypair j-'+current+(demo?' j-display':' j-edit')}
     onPointerDown={e=>{if(demo){dragged.current=false;gesture.current=[e.clientX,e.clientY]}}}
     onPointerUp={e=>{if(!gesture.current||!demo)return
@@ -364,11 +369,11 @@ export function Finish({onDone,again,caption,inscription,practice=false}:{onDone
    stamp=now
    if(!stopped.current&&!document.hidden){
     const previous=elapsed
-    elapsed+=dt*1.19
+    elapsed+=dt*(elapsed<.79?.5:1)
     if(previous===0&&elapsed>0)feedback('near')
     if(previous<.12&&elapsed>=.12)feedback('far')
     if(!lit&&elapsed>=1.09&&!quiet()){lit=true;feedback('lit')}
-    if(now-last>32||!last){
+    if(now-last>14||!last){
      layer.innerHTML=finale(elapsed);last=now
     }
     if(elapsed>=2.38){skip.current();return}

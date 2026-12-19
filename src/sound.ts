@@ -1,6 +1,6 @@
 import {compose} from './score'
 import {media} from './media'
-export type SceneCue='stone'|'near'|'far'|'meet'|'root'|'lit'
+export type SceneCue='stone'|'near'|'far'|'meet'|'root'|'lit'|'tide'
 type Cue=SceneCue|'step'|'paper'|'reveal'|'touch'|'mail'
 let ctx:AudioContext|undefined
 let song:GainNode,fx:GainNode,ducking:GainNode,space:ConvolverNode
@@ -82,11 +82,42 @@ function water(t:number,x=0,loud=.64){
  tone(331,t,.15,.14,x,.91);tone(876,t+.052,.059,.12,x,.85)
  rustle(t,.34,.115,3040,x)
 }
+// One close wash. A common low swell keeps the water centred on mono speakers.
+// The finer foam opens a little later, separately on each side, then recedes.
+function tide(x:number){
+ const a=ctx!,rate=a.sampleRate,length=Math.round(.95*rate)
+ const buffer=a.createBuffer(2,length,rate)
+ const left=buffer.getChannelData(0),right=buffer.getChannelData(1)
+ const pole=(hz:number)=>1-Math.exp(-2*Math.PI*hz/rate)
+ const low=pole(105),mid=pole(470),edge=pole(2200),soft=pole(980)
+ const gain=.48*Math.sqrt(rate/48000)
+ let current=0,deep=0,l=0,r=0,foamL=0,foamR=0
+ for(let i=0;i<length;i++){
+  const u=i/(length-1)
+  const rise=min(u/.39,(1-u)/.61)
+  const swell=rise*rise*(3-2*rise)
+  const crest=swell*u*(1-u)*4
+  current+=mid*(random()*2-1-current)
+  deep+=low*(current-deep)
+  const body=current-deep
+  const air=soft+(edge-soft)*crest
+  l+=air*(random()*2-1-l);r+=air*(random()*2-1-r)
+  foamL+=mid*(l-foamL);foamR+=mid*(r-foamR)
+  const drift=(u-.42)*.24
+  left[i]=gain*swell*((.88-drift)*body+.32*crest*(l-foamL))
+  right[i]=gain*swell*((.88+drift)*body+.32*crest*(r-foamR))
+ }
+ const src=a.createBufferSource()
+ src.buffer=buffer
+ pan(src,x*.5,.06)
+ src.start(a.currentTime)
+}
 function shimmer(){
  ;[293.665,440,587.33,880,1174.66].forEach((f,i)=>tone(f,i*.089,.119/(1+i*.45),3.6-i*.18,-.4+i*.2,1.003,true))
 }
 export function feedback(which:Cue,x=0){
  if(!on||!ctx||document.hidden||recording)return
+ if(which==='tide'&&fxLevel>0)tide(x)
  if(which==='stone')water(0,x*.8)
  if(which==='near')water(0,-.52,.44)
  if(which==='far')water(0,.52,.41)

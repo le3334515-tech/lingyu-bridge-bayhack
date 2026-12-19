@@ -2,10 +2,11 @@ import {clamp,ease,mix,n,p,path,line,n3,group,at,oval,repeat,gradient} from './i
 const {sin,cos,PI,min,max,abs}=Math
 const hair='#231c1c',skin='#fff0d5',gold='#dfaf67'
 type XY=[number,number]
-export type Pose={t:number;x:number;y:number;scale:number;girl:boolean;pace:number;bend:number;reach:number;wind:number;bow:number;mode:'walk'|'stone'|'listen'|'root'|'light'|'sit';release:number;alpha?:number;hold?:XY;leanIn?:number}
+type Steps={progress:number;distance:number;count:number}
+export type Pose={t:number;x:number;y:number;scale:number;girl:boolean;pace:number;bend:number;reach:number;wind:number;bow:number;mode:'walk'|'stone'|'listen'|'root'|'light'|'sit';release:number;alpha?:number;hold?:XY;leanIn?:number;steps?:Steps}
 export function stoneWrist(t:number):XY{
- const lift=ease((t+.73)/.62),coil=ease(t/.105),fly=ease((t-.085)/.184),rest=ease((t-.29)/.53)
- return [129+12*lift-24*coil+58*fly-8*rest,-8-95*lift-9*coil-21*fly+32*rest]
+ const lift=ease((t+.73)/.62),coil=ease(t/.135),fly=ease((t-.124)/.208),rest=ease((t-.346)/.57)
+ return [129+12*lift-24*coil+58*fly-19*rest,-8-95*lift-9*coil-28*fly+38*rest]
 }
 export const stoneAngle=(t:number)=>27-17*ease((t+.73)/.62)-20*ease((t-.06)/.2)+26*ease((t-.28)/.57)
 
@@ -42,7 +43,7 @@ export const actorInk=gradient('sl-carmine',['#8b1c1e','#c93523','#df482d','#a72
 
 // Both blank faces turn in profile. The gown's hair flows in two tapered locks;
 // the other figure has a high tied guan, bare temple and a straight jaw.
-function portrait(girl:boolean,angle:number,breeze:number,bend:number){
+function portrait(girl:boolean,angle:number,breeze:number,bend:number,listening=false){
  const g=girl
  const face=path(g?'M-21 -9C-22 -28 9 -32 17 -18Q21 -11 20 -4Q20 -1 23 4Q24 5.5 20.9 6L20 10Q20 21 15 23C10 25 -4 19 -12 13Z':
   'M-24 -14L-5 -29Q17 -30 21 -15L22 -4L21 0L26 7L22 8L21 17Q21 25 16 26L4 24L-13 13Z',skin,edge+' data-scene-face="'+(g?'near':'far')+'"')
@@ -60,11 +61,11 @@ function portrait(girl:boolean,angle:number,breeze:number,bend:number){
    path('M-30 -12C-36 -39 -9 -34 2 -30Q-10 -28 -21 -5L-23 12L-28 17Z',hair)+
    line('M-30 -26C-22 -43 -3 -36 -12 -22M-21 -33C-18 -50 6 -45 -7 -33M-34 -29Q-22 -38 -18 -24M-14 -24Q4 -35 17 -21','#80533c',.83,.85)+
    line('M14 -24Q14 -13 2 -9M18 -18Q25 -10 23 -2M-25 -2Q-21 9 -27 16',hair,.84,.96,thin)+
-   path('M-7 -10Q-11 2 -8 16C-6 29 -14 48 -19 54C-12 35 -14 24 -16 17L-17 -1Z',hair)+
-   line('M-9 0C-8 21 -3 21 -10 41M-23 1Q-13 23 -27 41','#41231d',.74,.9,thin)+
+   (listening?'':path('M-7 -10Q-11 2 -8 16C-6 29 -14 48 -19 54C-12 35 -14 24 -16 17L-17 -1Z',hair)+
+   line('M-9 0C-8 21 -3 21 -10 41M-23 1Q-13 23 -27 41','#41231d',.74,.9,thin))+
    stamp('pin',0,0)+group(at(-33,-10,1,-angle+4*breeze),
     line('M0 0V20M-5 1V13',gold,1.2)+oval(0,11,1.25,1.9,'#ffdb88')+oval(0,22,2,3.3,'#c64027')+oval(-5,15,1.6,2.2,'#f7c675'))+
-   group(at(-12,8,1,-angle+6*breeze),line('M0 0V15','#c7823f',1.3)+oval(0,16,1.9,3.4,'#ffe2aa'))
+   (listening?'':group(at(-12,8,1,-angle+6*breeze),line('M0 0V15','#c7823f',1.3)+oval(0,16,1.9,3.4,'#ffe2aa')))
  }else{
   const drift=7*breeze
   back=path('M-18 -12C-25 10 -26 27 -38 37L-18 41L0 16L-7 -8Z',hair)+
@@ -77,7 +78,65 @@ function portrait(girl:boolean,angle:number,breeze:number,bend:number){
    line('M-28 -27Q-15 -37 6 -33','#ce9956',1.6)+
    path('M-17 7L-11 12L-8 18L-15 14Z','#c18e62','opacity=".31"')
  }
+ if(listening){
+  // The near ear shows through a parted lock. Keep the earring vertical as she turns.
+  fore+=path('M-6 -4C-13 -12 -18 -3 -14 5Q-9 13 -5 8L-3 4',skin,edge+' data-ear=""')+
+   line('M-12 2Q-14 -4 -10 -4Q-6 -3 -9 1Q-10 3 -7 4','#b77955',1.15,1,thin)+
+   line('M6 1Q10 5 16 1M14 2L17 3','#472728',1.22,.97,thin)+
+   line('M5 -4Q10 -7 14 -5','#66392a',.93,.85,thin)+
+   group(at(-9,8,1,-angle+breeze*6),oval(0,0,1.8,1.8,gold)+line('M0 0V9',gold,1.2)+oval(0,10,1.9,3,'#ad3124'))
+ }
  return {back,face:group('rotate('+n(angle)+')',face+fore)}
+}
+
+// Knees and the supporting palm are planted on the ledge. The spine pivots from
+// the hip and the chin turns independently to bring the ear down to the swell.
+export function listener(t:number){
+ const rise=ease((t-2.18)/1.16)
+ const bow=-.045*ease(t/.26)+1.045*ease((t-.18)/1.24)-.82*rise
+ const turn=ease((t-.65)/.97)-.81*ease((t-2.32)/.96)
+ const breeze=.45*sin(3*t)+.18*sin(5*t)
+ const tilt=32+29*bow+.7*sin(3.9*t)
+ const rad=tilt*PI/180, hip:XY=[205+10*ease((t-.11)/1.03)-8*rise,481+6*bow]
+ const shoulder:XY=[hip[0]+96*sin(rad),hip[1]-96*cos(rad)]
+ const [x,y]=shoulder
+ const hx=x+24+19*bow+3*turn,hy=y-36+32*bow+5*turn+1.35*sin(3.6*t)
+ const angle=17+7*bow-30*turn+1.2*breeze
+ const head=portrait(true,angle,breeze,1,true)
+ const gown=group(at(hip[0],559),
+  ties(hip[1]-559,1,breeze)+
+  path('M-3 -96C-49 -102 -60 -30 -166 -13Q-106 0 -46 -4Q-4 6 15 -9L12 -77Z','url(#sl-red)',edge)+
+  path('M-14 -90C-51 -84 -67 -29 -156 -14Q-51 -13 -14 -90','url(#sl-petal)')+
+  line('M-154 -12Q-88 -8 -39 -50M-159 -10Q-88 0 -22 -13','#ecab6a',1.6,.8)+
+  stamp('flower',-74,-19,.62,14)+stamp('flower',-64,-23,.36)+
+  path('M-44 -26Q-25 -91 4 -92C47 -86 77 -42 74 -12Q59 3 20 0L-53 -4Z','url(#sl-carmine)',edge)+
+  path('M-36 -17Q23 -23 32 -60Q48 -48 56 -22L-9 -6Z','#b22921')+
+  line('M-40 -23Q22 -17 27 -53M-27 -10Q18 -10 43 -35','#fc9871',1.2,.83))
+ const lag=ease((t-.38)/1.36)-.82*ease((t-2.35)/1.1)
+ const tip=154+19*lag+6*sin(2.5*t-.9)
+ const lock=(d:number)=>'M'+p(hx-18,hy-10)+'C'+p(hx-33,hy+57+d)+' '+p(221+46*lag,499+d+30*lag)+' '+p(tip-d,514+d+17*lag)
+ const hairFall=path(lock(7)+'Q'+p(254+35*lag,509+33*lag)+' '+p(hx-9,hy+9)+'Z','url(#sl-locks)')+
+  line(lock(0)+lock(12),hair,1.2,.88)+line(lock(5),'#965c3d',1,.78)
+ const neck=path('M'+p(x-14,y-9)+'Q'+p(x+18,y-3)+' '+p(hx-13,hy-11)+'L'+p(hx+3,hy+11)+
+  'Q'+p(x+19,y+8)+' '+p(x-5,y+16)+'Z',skin,edge)
+ const brace=group(at(0,557),sleeve([x-9,y-557],[279,-7],6,.12,true,1,breeze))
+ // The wrist follows an arc up to the hairline. The elbow trails the hand.
+ const lower=ease((t-2.43)/.94)
+ const lift=ease((t-.37)/.92)-lower,arc=sin(PI*lift)
+ const [u,v]=[mix(290-9*lower,hx-30,lift)+26*arc,mix(502,hy+16,lift)-13*arc]
+ const ex=x-19-9*bow+13*arc,ey=y+60+7*arc
+ const hem='M'+p(u-11,v+9)+'Q'+p(ex+27,ey+12)+' '+p(ex-14,ey+4)
+ const seam='M'+p(u-15,v+2)+'Q'+p(u-6,v+9)+' '+p(u+1,v+10)
+ const cuff=palm(u,v,8-68*ease((t-.3)/.83)+61*lower,.12)+
+  path('M'+p(x-19,y-8)+'C'+p(x+8,y-17)+' '+p(x+4,y+31)+' '+p(u-15,v+2)+
+   seam.slice(seam.indexOf('Q'))+'Q'+p(u-2,v+13)+' '+p(u-11,v+9)+hem.slice(hem.indexOf('Q'))+
+   'C'+p(ex-39,ey-4)+' '+p(ex-18,y+4)+' '+p(x-19,y-8)+'Z','url(#sl-pearl)',edge)+
+  line(hem,'#a86840',1.3,.82)+line(seam,'#a73824',2)+
+  line(seam,gold,1,1,'transform="translate(-3 2)"')+
+  line('M'+p(x-24,y+5)+'Q'+p(ex-15,ey)+' '+p(ex+6,ey-3)+'Q'+p(u-17,v+18)+' '+p(u-17,v+8),'#d29767',1,.75)+
+  stamp('flower',ex-6,ey-11,.63,tilt)
+ return '<g data-listening="">'+oval(188,558,130,10,'#562419',.25)+gown+brace+neck+
+  lapel(true,shoulder,tilt)+hairFall+group(at(hx,hy),head.face)+cuff+'</g>'
 }
 
 // The skirt pools onto the rock as the knee rises. One outline interpolates
@@ -103,7 +162,7 @@ function train(hip:number,q:number,step:number,wind:number){
   wash('M-36 -42Q37 -28 104 -100Q77 -47 1 -32Z','#7e1c1c',.43)+
   line('M-32 -47C22 -27 70 -108 99 -106M-35 -28Q36 -16 100 -79','#ff9973',1.25,.65)+
   path('M-25 -16C39 -26 54 -20 99 -56Q74 -26 -25 -16Z','#8c221e')
- cloth+=group('',folds,q*q)
+ cloth+=group('',folds,ease((q-.76)/.24))
  const white='M-34 '+hip+'C-55 '+(hip*.54)+' '+p(trailing+55,-26)+' '+p(trailing-10,-14)+
   'Q'+p(trailing+28,-12)+' -79 -21C-58 -27 -25 -32 -12 '+hip+'Z'
  cloth+=wash(white,'url(#sl-petal)',.91)+
@@ -225,10 +284,21 @@ function foldedSleeve(step:number,wind:number){
   line('M-52 6Q-41 -5 -23 -5',gold,1.1)
  return group('rotate('+n(sway*.46)+' -35 0)',hand+cloth)
 }
-export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release,alpha=1,hold,leanIn=0}:Pose){
+// Each planted shoe stays in world coordinates while the body passes over it.
+function stride({progress,distance,count}:Steps,girl:boolean){
+ const phase=progress*count,step=distance/count
+ return repeat(2,i=>{
+  const k=min(count-2+i,2*Math.floor((phase-i)/2)+i)
+  const f=clamp(phase-k)
+  const start=k<=1?(i?22:-18):(k-.5)*step
+  const end=k<0?22:k>=count-2?distance+(k===count-1?22:-18):(k+1.5)*step
+  return shoes(mix(start,end,ease(f))-distance*progress,10*sin(PI*f)**2,girl)
+ })
+}
+export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release,alpha=1,hold,leanIn=0,steps}:Pose){
  const lighting=mode==='light',letter=mode==='root',stone=mode==='stone'
  const hip=-208+127*q
- const dy=abs(pace)*3, lean=girl?3+18*q+bow*4:1+bow*4
+ const dy=-2.5*pace*pace, lean=girl?3+18*q+bow*4:1+bow*4
  const shoulder:XY=girl?[5+35*q+bow*6,hip-91+7*q]:[9+bow*6+14*q,hip-92]
  const [sx,sy]=shoulder
  const face:XY=[sx+(girl?7+q*10:6)+bow*7,sy-(girl?45:49)+6*q]
@@ -245,7 +315,7 @@ export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release
  const front=girl||lighting||mode==='sit'?sleeve([sx-(girl?8:30),sy+6],wrist,stone?stoneAngle(t):lighting?-8:letter?-62*release:-13,
   stone?1-release:letter?.35:.52,girl,q,wind,lighting||letter):group(at(sx,sy),foldedSleeve(pace,wind))
  const drape=girl?train(hip,q,pace,wind):robe(pace,wind,q)
- const legs=shoes(-18-29*pace,max(0,-pace*8),girl)+shoes(22+28*pace,max(0,pace*8),girl)
+ const legs=steps?stride(steps,girl):shoes(-18-29*pace,max(0,-pace*8),girl)+shoes(22+28*pace,max(0,pace*8),girl)
  const scarf=girl?ties(hip,q,wind):''
  const details=girl?group(at(sx,sy,1,lean),path('M-8 -9C-56 -2 -19 69 -48 100C-19 95 -50 26 4 6Z','url(#sl-pearl)',edge)+line('M-22 5Q-26 19 -30 44','#dc8755',.94,.7)):stamp('jade',sx+29,sy+93,1,4+wind*4+pace*5)
  let note=''
@@ -254,6 +324,6 @@ export function person({x,y,t,scale,girl,pace,bend:q,reach,wind,bow,mode,release
   note=group(at(100,-132,1,10),path('M-19 2L22 1L23 -'+h+'L-17 -'+(h+3)+'Z','#f5dcac',edge)+line('M-15 -4L-14 -'+max(4,h-3),gold,1))
  }
  const upper=group(at(...face),profile.back)+farSleeve+neck+lapel(girl,shoulder,lean)+details+note+front+group(at(...face),profile.face)
- const layers=scarf+legs+drape+(leanIn?group('rotate('+n(leanIn)+' 0 '+hip+')',upper):upper)
- return group('translate('+p(x,y+dy)+') scale('+n3(girl?scale:-scale)+' '+n3(scale)+')',layers,alpha)
+ const layers=scarf+legs+drape+group('translate(0 '+n(dy)+')'+(leanIn?' rotate('+n(leanIn)+' 0 '+hip+')':''),upper)
+ return group('translate('+p(x,y)+') scale('+n3(girl?scale:-scale)+' '+n3(scale)+')',layers,alpha)
 }
