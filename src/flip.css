@@ -131,6 +131,13 @@
  .ft-own{padding:10px;gap:4px}
  .ft-pair{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
 }
+@media(max-width:380px) and (max-height:680px){
+ .ft-sheet>header{min-height:44px}
+ .ft-sheet h2{margin-bottom:7px;font-size:21px;line-height:1.28}
+ .ft-sheet .ft-reveal .ft-actions{margin-top:4px}
+ .ft-shade{padding-block:8px max(8px,env(safe-area-inset-bottom))}
+ .ft-sheet{max-height:calc(100dvh - var(--bar) - 8px - max(8px,env(safe-area-inset-bottom)))}
+}
 .typing .ft-shade{top:var(--vo,0px);height:var(--vv,100dvh);bottom:auto}
 .typing .ft-sheet{max-height:calc(var(--vv,100dvh) - 20px)}
 [data-motion=quiet] .flip-shell *{animation:none!important;transition:none!important}

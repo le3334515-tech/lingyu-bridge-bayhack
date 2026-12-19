@@ -157,8 +157,6 @@
  .tc-words strong{font-size:21px}
  .tc-saying{line-height:1.4;font-size:17px}
  .tc-saying:before{margin:5px auto}
- .ft-sheet>header{min-height:44px}
- .ft-sheet h2{margin-bottom:7px;font-size:22px}
 }
 [data-motion=quiet] :is(.tc-back,.tc-half,.tc-play .tc-turn,.tc-play .tc-words,.tc-play .tc-water g,.tc-play .tc-water path){animation:none}
 [data-motion=quiet] .tc-option{transition:none}
