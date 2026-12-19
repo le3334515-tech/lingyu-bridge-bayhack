@@ -2,19 +2,23 @@
 
 [逐步更新记录](./CHANGELOG.md)
 
-BayHack 参赛开源版　·　[v1.5.7 手机同行码](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.5.8 双向联机](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **一座两个人之间不用猜的桥**
 
-[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=157#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
+[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
 
-[手机横屏体验](https://le3334515-tech.github.io/lingyu-bridge/?v=157)　手机横过来就能左右对照两张牌。转屏后继续写，原来的房间和草稿都会保留。竖屏锁定时，页面也会横向排版。 [查看横屏截图和测试](./evidence/v1.5.6/README.md)
+[手机横屏体验](https://le3334515-tech.github.io/lingyu-bridge/?v=158)　手机横过来就能左右对照两张牌。转屏后继续写，原来的房间和草稿都会保留。竖屏锁定时，页面也会横向排版。 [查看横屏截图和测试](./evidence/v1.5.6/README.md)
 
-[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/?v=157#duo)　输入 10 位同行码或粘贴邀请链接，点「加入」。手机没有弹出输入法时，点右侧「小键盘」。连接失败可以在原页面重试。 [查看输码验证](./evidence/v1.5.7/README.md)
+[手机和电脑互邀](https://le3334515-tech.github.io/lingyu-bridge/?v=158#duo)　两边都打开「双人灵语」，任意一方发出 10 位同行码，另一方输码点「加入」。不用同一个 Wi-Fi。也可扫码或粘贴邀请链接。 [联机验证](./evidence/v1.5.8/README.md)
+
+加入方访问不到共读接口时，页面会尝试通过邀请方连接原房间。发起方访问不到接口时，页面会尝试生成以 1 开头的直连码。也可点「直连邀请」重新发码。双方需保持页面打开。
+
+直连使用 WebRTC，由 PeerJS 协商连接。通过邀请方联机时，已提交的内容会经过对方设备。独立直连房间存在发起人的页面内存中，刷新或关闭会结束该房间。双方仍需联网，浏览器需要支持 WebRTC。
 
 > 周五的晚饭改到了周日。我回了句「都行」，其实挺期待今晚见你。
 
-[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=157#guide)从一句「都行」讲起。跟着[改约示例](https://le3334515-tech.github.io/lingyu-bridge/?v=157#guide/cards)走一遍落子、听潮、寻根、结灯。一个人可以同机练习，两个人可以按[扫码步骤](https://le3334515-tech.github.io/lingyu-bridge/?v=157#guide/together)开始共读。
+[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide)从一句「都行」讲起。跟着[改约示例](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide/cards)走一遍落子、听潮、寻根、结灯。一个人可以同机练习，两个人可以按[扫码步骤](https://le3334515-tech.github.io/lingyu-bridge/?v=158#guide/together)开始共读。
 
 **单人灵语**里，用「观心」整理一件事，在[自卷](https://le3334515-tech.github.io/lingyu-bridge/#profile)对照手记和共读，回看自己在不同场合的选择。
 

@@ -1,6 +1,6 @@
 # 灵语桥 · 材料清单与修改说明
 
-对应 [package.json](./package.json) 中的 1.5.7 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
+对应 [package.json](./package.json) 中的 1.5.8 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
 
 [THIRD-PARTY.txt](./THIRD-PARTY.txt) 保留前端组件的版权与许可文本，以及字体、声音和模型来源。[licenses](./licenses) 存放随项目保留的许可副本。公开源码树不包含个人账号、真实对话数据库、语音测试录音、模型权重、推理二进制包或临时隧道程序。
 
@@ -76,6 +76,7 @@ v1.4.0 的[首页字库脚本](./art/home-fonts.py)分别合并同一字体的 `
 | 移动端画稿与图标 | 画稿经 WebP 编码、裁切、合图和缩放。图标由本项目的 `public/mark.svg` 导出 | 运行 `node art/home-sizes.mjs`、`node art/scene-sizes.mjs`、`node art/icons.mjs` 可从仓内母图生成对应衍生图。可在副本中复现，命令会写回目标文件 |
 | 动画与交互代码 | 项目实现两人步态、拾石、抛物线落点、纸灯摆动、水面倒影和四牌展开。1.1.1 调整两岸人物、灯罩桃枝、流苏、碎光、手机素材选择和一键听写 | 见 `src/figures.ts`、`src/scene.ts`、`src/lantern.ts`、`src/LeafPainting.tsx`、`src/Voice.tsx`，源代码适用项目 MIT 许可 |
 | 公网共读 | [公网共读页](./src/PublicDuo.tsx)通过[房间客户端](./src/publicRoom.ts)调用 [Cloudflare Worker](./cloud/worker.mjs)，[建表脚本](./cloud/drizzle/0000_rooms.sql)定义 D1 房间记录。 | Cloudflare Workers 和 D1 为外部服务。运行 `npm run build:worker` 生成 `dist-worker/index.js`。 |
+| 浏览器直连 | [设备连接](./src/peerLink.ts)使用 PeerJS 1.5.5。直连使用 WebRTC，由 PeerJS 协商连接。通过邀请方联机时，已提交的内容会经过对方设备。独立直连房间存在发起人的页面内存中，刷新或关闭会结束该房间。双方仍需联网，浏览器需要支持 WebRTC。 | [许可与依赖](./licenses/PeerJS-LICENSES.txt) · [PeerJS 文档](https://peerjs.com/client/faq) |
 | 公网游园 | [游园逻辑](./cloud/garden.mjs)复用 [room.mjs](./api/room.mjs)，通过[同步模块](./src/connected.ts)在共读房间内继续游园。 | D1 存储已提交的文字、活动记录及拾景压缩图。未发送的草稿、观心与自卷留在本机。房间连续 30 分钟无活动后不可再读取，后续访问时分批清理。 |
 | 自建账号共读 | 使用手输同行码与独立房间进度 | 见 [Duo.tsx](./src/Duo.tsx)、[duo.mjs](./api/duo.mjs) 和 [Visits.tsx](./src/Visits.tsx) |
 | 《桥上听雨》《花径初晴》《一灯两影》、石子入水及操作声 | 两首新增乐曲由 `src/score.ts` 用 Web Audio 在本地按需合成。项目脚本用程序生成拨弦、水声和提示音。声轨合成脚本不读取第三方歌曲或演奏采样 | 成品见 `public/sound/river.mp3` 和 `stone.wav`。先运行 `python art/music.py` 与 `python art/stone.py`，得到 `.engine/river.wav` 与落水声。可用 FFmpeg 将前者编码为 MP3。运行时的合成与播放见 `src/sound.ts` |
