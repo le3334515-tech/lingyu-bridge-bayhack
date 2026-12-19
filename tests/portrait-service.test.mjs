@@ -172,6 +172,8 @@ test('两条模型请求都聚焦当前视角。错误维度或泛泛追问不�
   for(const call of calls){
    const prompt=(await call.json()).messages[0].content
    assert.ok(prompt.includes(topic)&&prompt.includes(title))
+   for(const part of ['95到125字','另一种可能','小动作','不填补没有写的细节'])assert.ok(prompt.includes(part))
+   assert.doesNotMatch(prompt,/用约(40|65)字/)
    assert.ok(!prompt.includes('只谈我自己的感受或仍想弄清的问题'))
   }
   assert.equal((await request({...input,lens},{respond:()=>reply({...answer,focus,question:'你当时在想什么？'})})).status,502)
