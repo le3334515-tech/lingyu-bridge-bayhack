@@ -1,3 +1,4 @@
+import {newClaim} from './uuid.mjs'
 // Anonymous rooms share a seat for reading and garden activities.
 import {portraitRequest} from './portrait.mjs'
 import {gardenInbox,updateGarden} from './garden.mjs'
@@ -18,7 +19,7 @@ const digest=async value=>{
 const idle=30*60*1000,invite=10*60*1000,lapse=12000
 const next={event:'tide',tide:'root',root:'light',light:'done'}
 const empty=()=>({a:false,b:false})
-const fresh=()=>({round:crypto.randomUUID(),phase:'waiting',submitted:empty(),answers:{a:{},b:{}},tabs:{}})
+const fresh=()=>({round:newClaim(),phase:'waiting',submitted:empty(),answers:{a:{},b:{}},tabs:{}})
 function check(ok,message='请先同步后重试。',status=409){
  if(!ok)throw Object.assign(new Error(message),{status})
 }
@@ -87,7 +88,7 @@ async function run(db,input){
  const sql=(s,...args)=>db.prepare(s).bind(...args)
  check(input?.claim===undefined||action==='join'&&typeof input.claim==='string'&&claimPattern.test(input.claim),'加入凭据无效，请重新加入。',400)
  if(action==='create'){
-  const room=crypto.randomUUID(),token=crypto.randomUUID(),key=await digest(token),pin=code(),expires=now+invite
+  const room=newClaim(),token=newClaim(),key=await digest(token),pin=code(),expires=now+invite
   await db.batch([
    sql('DELETE FROM reading_rooms WHERE room IN (SELECT room FROM reading_rooms WHERE expires<=? LIMIT 100)',now),
    sql('INSERT INTO reading_rooms(room,code,first_key,expires,game) VALUES(?,?,?,?,?)',room,pin,key,expires,JSON.stringify(fresh()))
@@ -95,7 +96,7 @@ async function run(db,input){
   return {room,code:pin,token,expires,role:'a'}
  }
  if(action==='join'){
-  const pin=input.code,token=input.claim??crypto.randomUUID()
+  const pin=input.code,token=input.claim??newClaim()
   check(typeof pin==='string'&&/^[A-Z0-9]{10}$/.test(pin),'请输入十位同行码。',400)
   const key=await digest(token)
   let row=await sql('UPDATE reading_rooms SET second_key=?,expires=?,revision=revision+1 WHERE code=? AND expires>? AND second_key IS NULL AND first_key<>? RETURNING room,expires',key,now+idle,pin,now,key).first()
