@@ -149,7 +149,7 @@ function Portrait({ pattern, inspect, review,share }: {
   pattern: Pattern, inspect: (e: Entry) => void, review?: () => void,share?:()=>void
 }) {
   const { support, exceptions, status } = pattern
-  return <article className="sy-portrait">
+  return <article className="sy-portrait" data-observation={pattern.key} tabIndex={-1}>
     <div className="sy-row">
       <strong>{pattern.title}</strong><small className="sy-state">{support[0].demo && '示例 · '}{pattern.lens?'联网建议 · '+pattern.lens+' · ':pattern.byAI?'本机 AI 归纳 · ':''}{review?statuses[status]:'只读'}</small>
     </div>
@@ -184,7 +184,7 @@ function ReviewEditor({ pattern, onSave,onDelete }: { pattern: Pattern, onSave: 
   const [byAI,mark]=useState(pattern.byAI)
   const [lens,setLens]=useState(pattern.lens)
   function change(rejected: boolean) {
-    onSave({ byAI,lens:rejected?pattern.lens:lens,chosen:pattern.chosen,text: rejected ? pattern.text : text.trim(), sources: pattern.sources,
+    onSave({ byAI,fromJournal:pattern.fromJournal||!!pattern.lens,lens:rejected?pattern.lens:lens,chosen:pattern.chosen,text: rejected ? pattern.text : text.trim(), sources: pattern.sources,
       status: rejected ? 'rejected' : 'accepted', confirmed: rejected ? pattern.confirmed : Date.now() })
   }
   return <div className="sy-stack">
@@ -516,9 +516,14 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
           review={() => { setReview(p); setView('review') }} />)}
         <Perspective pages={ownPages} useDraft={(text,pages,lens)=>{
           const key='picked:'+uid(),sources=versions(pages)
-          const value:Review={status:'pending',byAI:true,lens,text,sources,chosen:[pages.map(p=>p.id),[]]}
+          const value:Review={status:'pending',byAI:true,fromJournal:true,lens,text,sources,chosen:[pages.map(p=>p.id),[]]}
           store({...book,reviews:{...book.reviews,[key]:value}})
           toast('放入待确认画像，可继续修改')
+          requestAnimationFrame(()=>{
+            const card=Array.from(document.querySelectorAll<HTMLElement>('[data-observation]')).find(el=>el.dataset.observation===key)
+            card?.focus({preventScroll:true})
+            card?.scrollIntoView?.({block:'center',inline:'nearest',behavior:'instant'})
+          })
         }}/>
         <Discover book={book} add={({key,chosen,text,sources,byAI,status})=>store({...book,reviews:{...book.reviews,[key]:{chosen,text,sources,byAI,status}}})}/>
         <div className="sy-setting">

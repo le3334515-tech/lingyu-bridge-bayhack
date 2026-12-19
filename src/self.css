@@ -166,3 +166,10 @@
   .sy .sy-foot { gap: 8px; }
   .sy .sy-foot .btn:not(.ghost) { flex: 1 1 auto; padding-inline: 13px; }
 }
+.sy .sy-feedback .sy-notes {border-color:var(--jade);gap:10px;overflow-wrap:anywhere}
+.sy .sy-feedback .sy-notes p,.sy .hp-ai-result p {font-size:clamp(16px,1.15vw,18px);line-height:1.8}
+.sy-feedback .sy-followup {color:#26594f}
+.sy-feedback .actions {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.sy .sy-feedback button {min-height:44px}
+.sy-feedback .sy-rejected {flex-wrap:wrap}
+.sy .sy-portrait:focus-visible {outline:2px solid var(--jade);outline-offset:3px}

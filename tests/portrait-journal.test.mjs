@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {blank,seedBook} from '../src/self-book.ts'
+import {blank,historyFor,seedBook,versions} from '../src/self-book.ts'
 import {screen,wait} from './screen.mjs'
 
 const url='https://lingyu-bridge-bayhack.pro-100-spac-9128.chatgpt.site/api/portrait'
@@ -22,11 +22,8 @@ async function chooseLens(s,name){
  await s.tap(s.q('.sy-lens [aria-label="'+name+'"]'))
  await s.tap('选这张')
 }
-async function openJournal(t,{pages=saved(),respond=lens=>Response.json({...answer,lens,focus:'感受与需要'})}={}){
- const book=seedBook('a'),calls=[]
- book.pages.unshift(...pages)
- book.pages.push({...saved()[0],demo:true,fact:'示例手记'})
- book.drafts.push({...saved()[0],fact:'草稿里的内容'})
+async function loadJournal(t,book,respond){
+ const calls=[]
  const other={...seedBook('b'),pages:[{...saved()[0],fact:'另一角色的原话'}]}
  const s=await screen(t,{base:'https://le3334515-tech.github.io/lingyu-bridge',async send(path,init){
   calls.push({path,init})
@@ -39,11 +36,19 @@ async function openJournal(t,{pages=saved(),respond=lens=>Response.json({...answ
   w.localStorage.setItem('lingyu.self.v1.b',JSON.stringify(other))
  }})
  await s.until(()=>s.btn('从几页手记看自己'),'手记视角入口')
+ return {...s,calls,readBook:()=>JSON.parse(s.w.localStorage.getItem('lingyu.self.v1.a'))}
+}
+async function openJournal(t,{pages=saved(),respond=lens=>Response.json({...answer,lens,focus:'感受与需要'})}={}){
+ const book=seedBook('a')
+ book.pages.unshift(...pages)
+ book.pages.push({...saved()[0],demo:true,fact:'示例手记'})
+ book.drafts.push({...saved()[0],fact:'草稿里的内容'})
+ const s=await loadJournal(t,book,respond)
  await s.tap('从几页手记看自己')
  await chooseLens(s,'心理学')
  assert.doesNotMatch(picker(s).textContent,/尚未接入|当前未接入/)
- assert.deepEqual(calls,[])
- return {...s,calls,readBook:()=>JSON.parse(s.w.localStorage.getItem('lingyu.self.v1.a'))}
+ assert.deepEqual(s.calls,[])
+ return s
 }
 async function chooseBoth(s){
  await s.tap(pick(s,first))
@@ -82,7 +87,8 @@ test('公开版从几页手记看自己可选两篇已存原话，删除预览�
   [second,'我查了下周的日历。'].join('\n')
  ])
  for(const key of ['anchor','thought','question'])assert.ok(picker(s).textContent.includes(answer[key]))
- assert.ok(submit(s).disabled&&!permit(s).checked)
+ assert.equal(submit(s),undefined)
+ for(const name of ['重新分析','放入待确认画像','这不像我'])assert.ok(s.btn(name),name)
  assert.deepEqual(s.readBook().reviews,{})
  assert.equal(s.readBook().pages.find(p=>p.fact===second).view,withheld)
  await s.tap('放入待确认画像')
@@ -93,9 +99,10 @@ test('公开版从几页手记看自己可选两篇已存原话，删除预览�
  assert.equal(s.calls.length,1)
 })
 
-test('公开版两篇只保存了经过的手记也可核对，换视角或更换手记均撤销上次授权',async t=>{
+test('公开版切换视角和手记需重新授权，只写经过也可暂存、重开、修改确认，删除依据时撤销画像',async t=>{
  const third='隔壁的茶馆提前打烊。'
- const s=await openJournal(t,{pages:[first,second,third].map(fact=>({...blank(),fact}))})
+ const pages=[first,second,third].map(fact=>({...blank(),fact}))
+ const s=await openJournal(t,{pages})
  await chooseBoth(s)
  await s.tap(permit(s))
  await chooseLens(s,'荣格八维')
@@ -111,8 +118,68 @@ test('公开版两篇只保存了经过的手记也可核对，换视角或更�
  assert.equal(s.calls.length,1)
  checkCall(s.calls[0],'jung',[first,third])
  assert.ok(picker(s).textContent.includes(answer.thought))
- assert.equal(s.btn('放入待确认画像'),undefined)
+ assert.equal(submit(s),undefined)
  assert.deepEqual(s.readBook().reviews,{})
+ await s.tap('放入待确认画像')
+ const pending=s.readBook(),next={...blank(),fact:'周日的聚会又改期了。'}
+ assert.equal(Object.keys(pending.reviews).length,1)
+ const [key,review]=Object.entries(pending.reviews)[0]
+ assert.equal(review.status,'pending')
+ assert.equal(review.lens,'荣格八维')
+ assert.equal(review.text,answer.thought)
+ assert.deepEqual(review.chosen,[[pages[0].id,pages[2].id],[]])
+ assert.equal(review.sources,versions([pages[0],pages[2]]))
+ assert.equal(historyFor(pending,next),undefined)
+ assert.equal(s.calls.length,1)
+
+ const fresh=await loadJournal(t,pending,()=>{throw Error('重开自卷时不应重新分析')})
+ const portrait=text=>fresh.all('.sy-portrait').find(el=>el.textContent.includes(text))
+ const card=portrait(answer.thought)
+ assert.ok(card,'刷新后显示待确认的建议')
+ assert.match(card.querySelector('.sy-state').textContent,/荣格八维.*待确认/)
+ const sources=card.querySelectorAll('.sy-index')
+ assert.equal(sources.length,2)
+ assert.ok(sources[0].textContent.includes(first)&&sources[1].textContent.includes(third))
+ await fresh.tap([...card.querySelectorAll('button')].find(el=>el.textContent.trim()==='修改或确认'))
+ const edited='安排变动时，我想先核实时间，再决定去哪儿。'
+ await fresh.set(edited,'.sy-line textarea')
+ await fresh.tap('确认记入自卷')
+ const accepted=fresh.readBook()
+ assert.equal(accepted.reviews[key].status,'accepted')
+ assert.equal(historyFor(accepted,next)?.text,edited)
+ assert.match(portrait(edited).querySelector('.sy-state').textContent,/已确认/)
+ await fresh.tap([...portrait(edited).querySelectorAll('.sy-index')].find(el=>el.textContent.includes(third)))
+ await fresh.tap('删除这页')
+ await fresh.tap('确认删除')
+ const removed=fresh.readBook()
+ assert.equal(removed.reviews[key],undefined)
+ assert.equal(historyFor(removed,next),undefined)
+ assert.equal(portrait(edited),undefined)
+ assert.deepEqual(removed.pages.filter(p=>!p.demo).map(p=>p.fact),[first,second])
+ assert.deepEqual(fresh.calls,[])
+})
+
+test('「这不像我」撤下建议并反馈，不保存、不重发，重新分析必须再次授权',async t=>{
+ const s=await openJournal(t)
+ await chooseBoth(s)
+ await s.tap(line(s,withheld))
+ const before=s.readBook()
+ await s.tap(permit(s))
+ await s.tap(submit(s))
+ await s.until(()=>s.q('.sy-lens .sy-notes'),'建议可核对')
+ await s.tap('这不像我')
+ assert.ok(s.q('.sy-lens .sy-rejected')?.textContent.trim())
+ for(const text of [answer.thought,answer.question])assert.ok(!picker(s).textContent.includes(text))
+ assert.equal(s.btn('放入待确认画像'),undefined)
+ assert.deepEqual(s.readBook(),before)
+ assert.equal(s.calls.length,1)
+ await s.tap('重新分析')
+ assert.equal(s.q('.sy-lens .sy-rejected'),null)
+ assert.ok(pick(s,first).checked&&pick(s,second).checked)
+ assert.ok(!line(s,withheld).checked)
+ assert.ok(submit(s).disabled&&!permit(s).checked)
+ assert.deepEqual(s.readBook(),before)
+ assert.equal(s.calls.length,1)
 })
 
 test('公开版只有一篇实存手记时给出单页入口提示，不发送草稿或示例凑数',async t=>{

@@ -40,11 +40,15 @@ function Consultation({lens,records,useDraft,step}:{lens:string;records:Entry[];
  const {service,member}=useLive()
  const provider=publicVisit?'阿里云百炼 DeepSeek':service?.model.remote
  const title=lenses.find(l=>l.id===lens)!.title
- const canUse=!publicVisit||step!==undefined||records.every(p=>ownAnswers(p).some(s=>s.trim()))
+ const [rejected,reject]=useState(false)
  const [authorized,allow]=useState(false),[result,set]=useState<Result>()
  const [issue,error]=useState(''),[waiting,busy]=useState(false)
  const controller=useRef<AbortController|undefined>(undefined)
  useLayoutEffect(()=>()=>controller.current?.abort(),[])
+ const feedback=useRef<HTMLDivElement>(null)
+ useLayoutEffect(()=>{
+  if(waiting||result||issue||rejected)feedback.current?.scrollIntoView?.({block:'center',inline:'nearest',behavior:'instant'})
+ },[waiting,result,issue,rejected])
  const [omitted,omit]=useState<string[]>([])
  const lines=records.map((r,i)=>preview(r,step).split('\n').filter(s=>s.trim()).map((text,j)=>({text,key:i+'.'+j})))
  const passages=lines.map(page=>page.filter(line=>!omitted.includes(line.key)).map(line=>line.text).join('\n').trim())
@@ -57,20 +61,23 @@ function Consultation({lens,records,useDraft,step}:{lens:string;records:Entry[];
   busy(false)
   allow(false)
  }
+ function reset(dismiss=false){
+  cancel();set(undefined);error('');reject(dismiss)
+ }
  async function ask(){
   if(!provider||!authorized||!valid||waiting||controller.current)return
   const c=new AbortController()
   controller.current=c
   busy(true);error('');allow(false);set(undefined)
   try{
-   const answer=publicVisit?await consultPortrait(title,passages,c.signal):
+   const answer=publicVisit?await consultPortrait(title,passages,c.signal,!!issue):
     await api<Result>('guide',{kind:'perspective',provider,passages,lens,step,consent:true},c.signal)
    if(!c.signal.aborted)set(answer)
   }catch(e){if(!c.signal.aborted)error((e as Error).message)}
   finally{if(controller.current===c){controller.current=undefined;busy(false)}}
  }
  return <div className="sy-stack">
-  {!result&&<blockquote className="sy-quote"><small>本地示例 · 给自己的问题</small><p>{prompts[lens]}</p></blockquote>}
+  {!result&&!rejected&&<blockquote className="sy-quote"><small>本地示例 · 给自己的问题</small><p>{prompts[lens]}</p></blockquote>}
   {lens==='jung'&&<small>可从八个角度回想。内倾感觉看经验，外倾感觉看现场，内倾直觉看方向，外倾直觉看可能，内倾思维看逻辑，外倾思维看效率，内倾情感看价值，外倾情感看关系。</small>}
   {lens==='mbti'&&<small>可以回看你怎样恢复精力、留意信息、做判断和安排行程。一次选择不会决定你的类型。</small>}
   {!provider?<small>当前未接入联网分析。这里是本地提问，没有发送文字。</small>:
@@ -78,34 +85,42 @@ function Consultation({lens,records,useDraft,step}:{lens:string;records:Entry[];
    records.some(p=>p.demo)?<small>示例只用来练习，不会交给联网模型。</small>:
    <>
     <div className="sy-preview">
-     <strong>本次拟发送给 {provider}</strong>
+     <strong>{result||rejected?'本次已发送给':'本次拟发送给'} {provider}</strong>
      <small>可以去掉任何一行。每页至少留一行，原手记保持不变。</small>
      {lines.map((page,i)=><div className="sy-page-lines" key={i}>
       {page.map(({key,text})=><label key={key}>
        <input type="checkbox" checked={!omitted.includes(key)} disabled={waiting&&!publicVisit} onChange={e=>{
-        cancel();set(undefined);error('')
+        reset()
         omit(e.target.checked?omitted.filter(k=>k!==key):[...omitted,key])
        }}/><span>{text}</span>
       </label>)}
      </div>)}
     </div>
     {!valid&&<small role="alert">{tooShort?'请至少保留两个字。':tooLong?'每页最多 1200 字，请去掉几行。':'请为每页保留内容不同的原话。'}</small>}
-    <small>{publicVisit?'只发送勾选的原话和「'+title+'」视角。':'只发送勾选的文字、视角和当前问题类别。'}外部服务可能保留这些文字，请先去掉姓名和联系方式。</small>
-    {!waiting?<><label className="sy-check">
-     <input type="checkbox" checked={authorized} disabled={!valid} onChange={e=>allow(e.target.checked)}/>
-     只同意这一次联网分析
-    </label><button className="btn small" disabled={!authorized||!valid} onClick={ask}>确认发送上方文字</button></>:
-     <div role="status" className="sy-row">在读你选的文字…<button className="sy-link" onClick={cancel}>取消</button></div>}
-    {issue&&<small role="alert">{issue}</small>}
-    {result&&<div className="sy-notes sy-stack">
-     <small>{publicVisit?'DeepSeek':'联网模型'} · 待核对　依据「{result.anchor}」</small>
-     {result.focus&&<strong className="hp-ai-focus">{title} · {result.focus}</strong>}
-     <p>{result.thought}</p><p>{result.question}</p>
-     <div className="actions">
-      {canUse&&<button className="btn small" onClick={()=>{useDraft(result.thought,records,title);set(undefined)}}>{step===undefined?'放入待确认画像':'用这句改写'}</button>}
-      <button className="btn small ghost" onClick={()=>set(undefined)}>这不像我</button>
-     </div>
-    </div>}
+    <div ref={feedback} className="sy-feedback sy-stack">
+     {result?<div className="sy-notes sy-stack" role="status">
+      <strong className="hp-ai-focus">{title}{result.focus&&' · '+result.focus}</strong>
+      <small>{publicVisit?'DeepSeek':'联网模型'} · 待核对　依据「{result.anchor}」</small>
+      <p>{result.thought}</p>
+      <p className="sy-followup">{result.question}</p>
+      <div className="actions">
+       <button className="btn small primary" onClick={()=>{useDraft(result.thought,records,title);set(undefined)}}>{step===undefined?'放入待确认画像':'用这句改写'}</button>
+       <button className="btn small ghost" onClick={()=>reset(true)}>这不像我</button>
+       <button className="sy-link" onClick={()=>reset()}>重新分析</button>
+      </div>
+     </div>:rejected?<div className="sy-rejected sy-row" role="status">
+      <span>已撤下这次建议，未写入自卷。</span>
+      <button className="sy-link" onClick={()=>reset()}>重新分析</button>
+     </div>:waiting?<div role="status" className="sy-row">在读你选的文字…<button className="sy-link" onClick={cancel}>取消</button></div>:<>
+      <small>{publicVisit?'只发送勾选的原话和「'+title+'」视角。':'只发送勾选的文字、视角和当前问题类别。'}外部服务可能保留这些文字，请先去掉姓名和联系方式。</small>
+      {issue&&<small role="alert">{issue} 请重新勾选授权后再发送。</small>}
+      <label className="sy-check">
+       <input type="checkbox" checked={authorized} disabled={!valid} onChange={e=>allow(e.target.checked)}/>
+       只同意这一次联网分析
+      </label>
+      <button className="btn small primary" disabled={!authorized||!valid} onClick={ask}>确认发送上方文字</button>
+     </>}
+    </div>
    </>}
  </div>
 }

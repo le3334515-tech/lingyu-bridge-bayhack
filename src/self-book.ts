@@ -17,7 +17,7 @@ export type Entry = {
   editedByAI?:boolean
 }
 type ModeStatus = 'pending' | 'accepted' | 'rejected' | 'review' | 'removed'
-export type Review = { text: string, status: ModeStatus, confirmed?: number, sources: string, byAI?: boolean, lens?:string, chosen?:string[][] }
+export type Review = { text: string, status: ModeStatus, confirmed?: number, sources: string, byAI?: boolean, lens?:string, chosen?:string[][], fromJournal?:boolean }
 export type Book = {
   pages: Entry[]
   drafts: Entry[]
@@ -154,7 +154,11 @@ export function patterns(book: Book, includeRemoved=false): Pattern[] {
   }
   for(const [key,review] of Object.entries(book.reviews)){
     if(!key.startsWith('picked:')||!review.chosen||review.status==='removed')continue
-    const [support,exceptions]=review.chosen.map(set=>book.pages.filter(p=>!p.demo&&observed(p)&&set.includes(p.id)))
+    // Journal selection can use saved facts before a reflection has answers.
+    // A later local rewrite changes the lens label, not the chosen sources.
+    const fromJournal=review.fromJournal||!!review.lens
+    const [support,exceptions]=review.chosen.map(set=>book.pages.filter(p=>
+      !p.demo&&set.includes(p.id)&&(observed(p)||(fromJournal&&!!p.fact.trim()))))
     if(new Set(support.map(distinctEntry)).size<2)continue
     const sources=versions([...support,...exceptions])
     result.push({...review,key,title:'我在相似情境中的取舍',status:sources===review.sources?review.status:'review',sources,support,exceptions})
