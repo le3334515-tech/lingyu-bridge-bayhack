@@ -9,6 +9,7 @@ import {names as localNames,other,uid,type Props,type Role} from './shared'
 import Voice from './Voice'
 import './duo.css'
 import {ReadingCards} from './ReadingCards'
+import {useDuoHistory} from './duoHistory'
 
 const names=publicVisit?{a:'小满',b:'云舟'}:localNames
 type Answer='event'|'root'|'light'
@@ -116,6 +117,26 @@ function TwoCards({state,role,field}:{state:Round;role:Role;field:Answer}){
  </div>
 }
 
+function KeepReading({state,role,go}:{state:Round}&Pick<Props,'role'|'go'>){
+ // Invitation seats are independent of the profile selected on this device.
+ let owner=role
+ if(publicVisit){
+  try{owner=sessionStorage.getItem('lingyu.role')==='b'?'b':'a'}catch{owner='a'}
+ }
+ const {records,save}=useDuoHistory(owner)
+ const [failed,fail]=useState(false)
+ const saved=records.some(r=>r.id===state.round)
+ const {event,root,light}=state.mine
+ if(state.phase!=='done'||!event||!root||!light)return null
+ const keep=()=>fail(!save({id:state.round,time:Date.now(),event,root,light}))
+ return <div className="duo-keep">
+  <span role="status">{saved?'已存入本机「'+localNames[owner]+'」的自卷。':
+   '仅把我写的经过、原因和留言保存在本机「'+localNames[owner]+'」的自卷里。'}</span>
+  <button className="btn small" onClick={saved?()=>go('profile'):keep}>{saved?'查看自卷':'存入我的自卷'}</button>
+  {failed&&!saved&&<small role="alert">本机保存失败，请检查浏览器存储空间和权限。</small>}
+ </div>
+}
+
 type Live=ReturnType<typeof useRound>
 export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state:Round;newRoom?:()=>void}&Pick<Props,'role'|'go'>&Omit<Live,'state'>){
  const [text,write]=useState('')
@@ -186,6 +207,7 @@ export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state
      <div className={'one-thought'+(cards?' card-stage':'')+(editing?' card-writing':'')}>
       {done?<><h2>留给彼此的话</h2>
        <TwoCards state={state} role={role} field="light"/>
+       <KeepReading state={state} role={role} go={go}/>
        <div className="duo-reward"><strong>共读奖励 · 游园</strong><span>围炉、归舟、赠玉、重逢，还有一起玩和桥边抽题。</span></div>
       </>:cards?<ReadingCards role={role} names={names} tide={phase==='tide'} sent={sent} sending={sending}
         mine={state.mine.event??text} theirs={phase==='tide'?state.peer.event:undefined} peerStatus={peerStatus}

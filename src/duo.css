@@ -39,6 +39,10 @@
 .duo-reward{display:grid;gap:4px;padding:16px;background:linear-gradient(90deg,#fff3d9 25%,#fff3d9db 63%,transparent),url(/art/guide-visits.webp) center/cover;border-radius:5px}
 .duo-reward strong{font-size:20px;color:var(--red)}
 .duo-reward span{max-width:72%}
+.duo-keep{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding-block:8px;border-block:1px solid var(--rule);color:var(--muted);font-size:15px;line-height:1.6}
+.duo-keep>span{flex:1 1 160px}
+.duo-keep>.btn{min-height:44px;margin-left:auto}
+.duo-keep>[role=alert]{width:100%;color:var(--red)}
 @media (max-width:740px), (max-height:550px){
  .duo-tools{right:7px;top:2px;gap:0}
  .duo-pair{grid-template-columns:minmax(0,1fr);gap:8px}
