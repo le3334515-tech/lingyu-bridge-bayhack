@@ -3,28 +3,38 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import jsQR from 'jsqr'
 import {runServer} from './http-client.mjs'
-import {entrance} from '../scripts/entrance.mjs'
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
+import {entrance,publicQR} from '../scripts/entrance.mjs'
+import {mkdtempSync,readdirSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 export async function decodeQR(buf){
  const {data,info}=await sharp(buf).ensureAlpha().raw().toBuffer({resolveWithObject:true})
  return jsQR(new Uint8ClampedArray(data),info.width,info.height)?.data
 }
-test('用图片解码验证同网入园、结伴与核对昵称，两侧各自识别同行人',async t=>{
- const {a,b}=await runServer(t)
+test('通用二维码固定指向公网首页或双人灵语，切换网络和临时网址时也不变',async t=>{
+ const site='https://le3334515-tech.github.io/lingyu-bridge/'
+ assert.equal(await decodeQR(await publicQR()),site)
  const dir=mkdtempSync(join(tmpdir(),'lyq-qr-'))
  t.after(()=>rmSync(dir,{recursive:true,force:true}))
- await entrance(dir,a.base,false)
- const entry=readFileSync(join(dir,'同网入口.png'))
- assert.equal(await decodeQR(entry),a.base+'/#duo')
- assert.ok(readFileSync(join(dir,'同网入口.html'),'utf8').includes(entry.toString('base64')))
+ for(const args of [[],['http://192.168.1.33:5196',false],['http://127.0.0.1:5196',false],['https://example.trycloudflare.com',true]]){
+  await entrance(dir,...args)
+  assert.deepEqual(readdirSync(dir).sort(),['公网共读入口.html','公网共读入口.png'])
+  const entry=readFileSync(join(dir,'公网共读入口.png'))
+  const html=readFileSync(join(dir,'公网共读入口.html'),'utf8')
+  assert.equal(await decodeQR(entry),site+'#duo')
+  assert.ok(html.includes('href="'+site+'#duo"'))
+  assert.ok(html.includes('data:image/png;base64,'+entry.toString('base64')))
+  assert.match(html,/10 位同行码/)
+  assert.doesNotMatch(html,/127\.0\.0\.1|192\.168\.|trycloudflare\.com|同网入口|临时网址/)
+ }
+})
+test('自建账号使用文字同行码结伴与核对昵称，不把内网地址做成二维码',async t=>{
+ const {a,b}=await runServer(t)
  await a.auth('晴窗');await b.auth('暮雨')
  const inv=await a.call('invite',{})
- const link=await decodeQR(Buffer.from(inv.qr.split(',')[1],'base64'))
- assert.equal(link,inv.link)
- assert.equal(new URL(link).hash,'#connect/'+inv.code)
- const code=link.split('/').at(-1)
+ assert.equal(inv.qr,undefined)
+ assert.equal(inv.link,undefined)
+ const code=inv.code
  const check=await b.call('verify',{code})
  assert.equal(check.name,'晴窗')
  const joined=await b.call('join',{code})

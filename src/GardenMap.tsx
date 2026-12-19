@@ -36,10 +36,10 @@ export function Nicknames({edit=false,go}:{edit?:boolean;go:Go}){
  </>
 }
 
-export function GardenMap({go,online,paired}:{go:Go;online:boolean;paired:boolean}){
+export function GardenMap({go,duoHint}:{go:Go;duoHint:string}){
  const lanes=[
   {title:'单人灵语',pic:'solo',target:'single',hint:'用「观心」记事，在「自卷」回看。'},
-  {title:'双人灵语',pic:'together',target:'duo',hint:!online?'打开联机版，两人到齐后自动开始。':paired?'两人到齐后自动开始。':'首次用同行码结伴，两人到齐后自动开始。'}
+  {title:'双人灵语',pic:'together',target:'duo',hint:duoHint}
  ] as const
  return <>
   <section className="orchard-map" aria-label="选择灵语">

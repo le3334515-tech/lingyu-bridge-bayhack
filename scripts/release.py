@@ -15,7 +15,7 @@ if not args.windows and not args.source:raise SystemExit('choose --source or --w
 entry=['LICENSE','HISTORY.md','MATERIALS.md','ARCHITECTURE.md','VERSION.md','STEPS.md','README.md','THIRD-PARTY.txt','serve.mjs','package.json','启动灵语桥.cmd','手动开启外网.cmd','停止同网服务.cmd']
 models=['Qwen3-4B-Q4_K_M.gguf','asr/tokens.txt','asr/LICENSE','asr/model.int8.onnx']
 tools=['service.mjs','stop.mjs','entrance.mjs','models.mjs']
-media=['灵语桥-题图.jpg','桃花共读-双人入画.jpg','入画-投石.jpg','灵语桥-桃花灯.png','结灯-练习完成.jpg','灵语桥.html','桃花共读.html']
+media=['公网共读入口.png','公网共读入口.html','灵语桥-公网入口.png','灵语桥-公网入口.html','灵语桥-题图.jpg','桃花共读-双人入画.jpg','入画-投石.jpg','灵语桥-桃花灯.png','结灯-练习完成.jpg','灵语桥.html','桃花共读.html']
 prefix='灵语桥/'
 class Bundle:
     def __init__(self, name):
@@ -68,9 +68,10 @@ def dependencies(bundle):
     text='运行时模块及许可证。原文随包保留，另见上级目录 THIRD-PARTY.txt。\n\n'+'\n'.join(sorted(notices))
     bundle.file.writestr(prefix+'licenses/运行组件.txt',text.encode('utf-8-sig'))
 if args.source:
+    subprocess.run(["node","scripts/visitor.mjs"],check=True)
     s=Bundle('灵语桥-比赛交付包.zip')
     s.common()
-    for folder in ['src','tests','scripts','public','art','evidence']:s.tree(folder)
+    for folder in ['src','tests','scripts','public','art','cloud','evidence']:s.tree(folder)
     for f in ['index.html','package-lock.json','tsconfig.json','vite.config.ts','.gitignore']:s.put(f)
     for f in media:
         if not f.endswith(('.txt','.md')):s.put(Path('release')/f)

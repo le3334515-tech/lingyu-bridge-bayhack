@@ -7,7 +7,6 @@ import {mkdirSync} from 'node:fs'
 import {extname,resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {z} from 'zod'
-import QR from 'qrcode'
 import {createGuide,Request} from './mind.mjs'
 import {openLibrary} from './database.mjs'
 import {createDuos} from './duo.mjs'
@@ -101,9 +100,6 @@ async function body(req){
  }catch{}
  insist(false,'数据格式有误。',400)
 }
-export async function qrData(url){
- return QR.toDataURL(url,{type:'image/png',width:414,errorCorrectionLevel:'M',margin:3,color:{dark:'#352024',light:'#fff9ec'}})
-}
 export function libraryServer({path=resolve(folder,'.private/library.sqlite'),model,root=resolve(folder,'dist')}={}){
  if(path!==':memory:')mkdirSync(dirname(path),{recursive:true,mode:0o700})
  const lib=openLibrary(path),guide=createGuide({enabled:model}),duos=createDuos()
@@ -189,8 +185,8 @@ export function libraryServer({path=resolve(folder,'.private/library.sqlite'),mo
     if(p==='/api/invite'){
      limit('issue:'+member.uid,12)
      const inv=lib.issueInvite(member)
-     const link=start+(input.duo===true?'/#duo/':'/#connect/')+inv.code
-     return json(res,200,{...inv,link,qr:await qrData(link)})
+     // Self-hosted account codes belong to this database, never to the public lobby.
+     return json(res,200,inv)
     }
     if(p==='/api/cancel'){lib.cancelInvite(member);return json(res,200,{ok:true})}
     if(p==='/api/verify'||p==='/api/join'){

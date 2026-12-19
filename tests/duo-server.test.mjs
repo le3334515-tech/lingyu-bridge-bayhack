@@ -1,7 +1,5 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import sharp from 'sharp'
-import jsQR from 'jsqr'
 import {client,room,runServer,eventId,cannotRead} from './http-client.mjs'
 
 const none={a:false,b:false},both={a:true,b:true},onlyA={a:true,b:false}
@@ -22,10 +20,9 @@ test('共读邀请保留原同行码流程，只允许已结伴的两个账号�
  const b=client(second)
  await a.auth('满')
  const inv=await a.call('invite',{duo:true})
- assert.equal(inv.link,a.base+'/#duo/'+inv.code)
- const image=Buffer.from(inv.qr.split(',')[1],'base64')
- const {data,info}=await sharp(image).ensureAlpha().raw().toBuffer({resolveWithObject:true})
- assert.equal(jsQR(new Uint8ClampedArray(data),info.width,info.height)?.data,inv.link)
+ assert.match(inv.code,/^[A-Z0-9]{10}$/)
+ assert.equal(inv.qr,undefined)
+ assert.equal(inv.link,undefined)
  const input={action:'sync',room:eventId(),session:eventId()}
  await c.call('duo',input,401)
  await a.call('duo',input,409)
@@ -46,7 +43,7 @@ test('共读邀请保留原同行码流程，只允许已结伴的两个账号�
  await a.call('duo',input,409)
  await b.call('duo',input,409)
  const invite=await a.call('invite',{})
- assert.equal(invite.link,a.base+'/#connect/'+invite.code)
+ assert.notEqual(invite.code,inv.code)
  await c.call('join',{code:invite.code})
  await a.sync()
  const fresh=await A.sync()

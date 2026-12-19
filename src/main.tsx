@@ -14,6 +14,7 @@ import Self from './Self'
 import Experience from './Experience'
 import Journey from './Journey'
 import Duo from './Duo'
+import PublicDuo from './PublicDuo'
 import Handoff from './Handoff'
 import Connect from './Connect'
 import Visits from './Visits.tsx'
@@ -262,11 +263,11 @@ function App(){
  const p={role,page,id,go,switchRole,toast,stories,put}
  const shared=['read','daily','visits','letters','album','lights'].includes(page)
  const needJoin=!!(online.member&&!online.member.room&&shared)
- const pairedDuo=page==='duo'&&!!online.member?.room
+ const pairedDuo=page==='duo'&&(publicVisit||!!online.member?.room)
  const immersive=pairedDuo||page==='scroll'||page==='story'||(page==='read'&&stories.some(s=>s.kind==='read'&&!s.closed&&s.id===id))
  if(!learning)underneath.current=immersive?{page:'home',id:undefined}:route
  const screens:Partial<Record<Page,React.ComponentType<Props>>>={
-  home:Garden,single:Single,duo:pairedDuo?Duo:Connect,connect:Connect,
+  home:Garden,single:Single,duo:publicVisit?PublicDuo:pairedDuo?Duo:Connect,connect:Connect,
   solo:Self,profile:Self,album:Memories,letters:Memories,visits:Visits,
   echoes:Echoes,settings:Preferences,scroll:online.member?Journey:Experience,story:Journey
  }

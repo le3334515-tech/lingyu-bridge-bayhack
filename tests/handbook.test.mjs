@@ -128,19 +128,25 @@ test('一人走完五步，未勾选的句子不显示，退出只留下练习�
  assert.deepEqual((await a.sync()).book,before.book)
  assert.doesNotMatch(JSON.stringify([await a.sync(),await b.sync(),s.w.localStorage]),/我盼了一周|秘密只给自己看|练习寻根原话|我有点失落。/)
 })
-test('公开版指南区分联机步骤与同机练习，不请求主机',async t=>{
+test('公开版指南说明跨网免登录邀请，阅读指南和同机练习不创建房间',async t=>{
  const {a}=await runServer(t)
  const calls=[]
  const s=await screen(t,a,'guide/together',{configure(w){
   w.document.documentElement.dataset.edition='visit'
   w.fetch=url=>{calls.push(url);throw Error('不应请求主机')}
  }})
- assert.match(s.q('.hb-cover p').textContent,/同机体验版/)
- assert.match(s.q('.hb-steps').textContent,/同网入口.*同行码.*确认结伴.*自动开始/)
+ assert.match(s.q('.hb-cover p').textContent,/免登录.*不同网络/)
+ assert.match(s.q('.hb-steps').textContent,/双人灵语.*自动生成 10 位同行码和邀请二维码.*扫描邀请二维码.*输入对方的同行码.*加入.*同时在线.*自动开始/)
+ assert.doesNotMatch(s.q('.hb-steps').textContent,/同网入口|注册|登录|确认结伴/)
+ assert.match(s.q('.hb-aside').textContent,/结灯.*去游园/)
+ assert.match(s.q('.hb-faq').textContent,/电脑自建账号.*手动输入/)
+ await s.tap(lesson(s,'初次入园'))
+ assert.match(s.q('.orchard-forks').textContent,/扫码或输入同行码.*自动开始/)
+ assert.equal(s.q('.hb-first button').textContent,'同机练习')
  await s.tap(lesson(s,'桃花共读'))
  await s.until(()=>s.q('.hb-steps')?.textContent.includes('下一步'),'桃花共读步骤')
- assert.match(s.q('.hb-cover p').textContent,/联机版.*同机练习/)
- assert.equal(s.q('.hb-actions .primary').textContent,'同机练习')
+ assert.match(s.q('.hb-cover p').textContent,/扫码或输入同行码.*自动开始/)
+ assert.equal(s.q('.hb-actions .primary').textContent,'进入双人灵语')
  await s.tap(lesson(s,'语音'))
  assert.match(s.q('.hb-sheet').textContent,/输入法/)
  await s.tap(lesson(s,'分享与撤回'))
@@ -150,6 +156,14 @@ test('公开版指南区分联机步骤与同机练习，不请求主机',async 
  assert.equal(s.w.location.hash,'#practice/cards')
  assert.equal(s.all('.j-card').length,4)
  assert.deepEqual(calls,[])
+})
+test('离线指南说明联网打开公网共读，保留同机练习',async t=>{
+ const s=await screen(t,{base:'file:///lingyu-test'},'guide')
+ assert.match(s.q('.orchard-forks').textContent,/联网后.*打开公网共读/)
+ assert.equal(s.q('.hb-first button').textContent,'同机练习')
+ await s.tap(lesson(s,'两人同游'))
+ assert.match(s.q('.hb-steps').textContent,/打开公网共读.*10 位同行码.*邀请二维码.*自动开始/)
+ assert.doesNotMatch(s.q('.hb-sheet').textContent,/同网入口/)
 })
 test('已登录但还没结伴时，指南先带去结伴，观心仍可独立保存',async t=>{
  const {a}=await runServer(t)
@@ -163,6 +177,9 @@ test('已登录但还没结伴时，指南先带去结伴，观心仍可独立�
  await s.tap(s.q('.hb-actions .primary'))
  assert.equal(s.w.location.hash,'#connect')
  assert.match(s.q('.connect').textContent,/邀请同行/)
+ await s.go('guide/together')
+ assert.match(s.q('.hb-steps').textContent,/各自登录.*生成同行码.*手动输入.*确认结伴.*自动开始/)
+ assert.doesNotMatch(s.q('.hb-steps').textContent,/扫码|二维码|同网入口/)
  await s.go('guide/cards')
  assert.match(s.q('.hb-sheet').textContent,/同行码结伴/)
  await s.tap(s.q('.hb-actions .primary'))

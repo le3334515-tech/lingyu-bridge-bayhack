@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
-import {ArrowRight,Check,Copy,Eye,EyeOff,KeyRound,LockKeyhole,LogOut,QrCode,Share2,UsersRound,Wifi} from 'lucide-react'
+import {ArrowRight,Check,Copy,Eye,EyeOff,KeyRound,LockKeyhole,LogOut,UsersRound,Wifi} from 'lucide-react'
+import {publicInvite} from './publicRoom'
 import {Panel} from './ui'
 import {account,api,publicVisit,retry,useLive} from './connected'
 import {type Props} from './shared'
@@ -18,7 +19,7 @@ export async function copyText(value:string){
  }
 }
 function entryCode(code:string){return code.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)}
-type Invite={code:string;link:string;expires:number;qr:string}
+type Invite={code:string;expires:number}
 type Task='leave'|'delete'|'password'|'rename'
 const tasks={leave:'解除同行',delete:'删除账号',password:'换口令',rename:'改昵称'}
 function Wait({inv,copy,close}:{inv:Invite;copy:(s:string)=>void;close:()=>void}){
@@ -27,14 +28,12 @@ function Wait({inv,copy,close}:{inv:Invite;copy:(s:string)=>void;close:()=>void}
  const left=Math.max(0,Math.ceil((inv.expires-now)/1000))
  if(!left)return <p>同行码已过期。<button className="sy-link" onClick={close}>收起重新生成</button></p>
  return <div className="join-qr">
-  <img src={inv.qr} width="190" height="190" alt="用对方的手机扫描同行码"/>
   <div>
-   <p>请对方扫码，或输入这串同行码</p>
+   <p>请对方在同一台自建主机上输入同行码</p>
    <strong>{inv.code.slice(0,5)} {inv.code.slice(5)}</strong>
    <small>仅可使用一次 · {Math.floor(left/60)} 分 {String(left%60).padStart(2,'0')} 秒后失效</small>
    <div className="actions">
     <button className="btn small" onClick={()=>copy(inv.code)}><Copy size={15}/>复制同行码</button>
-    <button className="btn small" onClick={async()=>{if(navigator.share){try{await navigator.share({title:'灵语桥',text:'想邀你一起逛逛园子',url:inv.link})}catch{/* Sharing cancelled. */}}else copy(inv.link)}}><Share2 size={15}/>{typeof navigator.share==='function'?'分享链接':'复制链接'}</button>
     <button className="btn ghost small" onClick={close}>取消邀请</button>
    </div>
   </div>
@@ -100,14 +99,15 @@ export default function Connect({go,toast,id,page}:Props){
  </label>
  return <Panel title={duo?'双人灵语':member?.room?'两人的园子':member?'邀请同行':'两人同游'} className="connect" sub={duo?'桃花共读 · 两人在线':service?(external?'临时外网入口':<><Wifi size={14}/> 同一 Wi-Fi 内可用</>):'本机体验'}>
   {!service?<div className="join-stack">
-   <p>{offline?'主机连接中断，请确认电脑上的服务仍在运行。':(publicVisit?'当前是静态体验版。':'当前是离线版。')+'两人联机时，在电脑上运行「启动灵语桥」，两部手机连接同一 Wi-Fi，扫描同网入口。'}</p>
+   <p>{offline?'主机连接中断，请确认电脑上的服务仍在运行。':(publicVisit?'':'当前是离线版。')+'两人在线时，打开公网共读，让对方扫码加入。'}</p>
    <div className="actions">
-    {location.protocol==='file:'&&<a className="btn primary" href="http://127.0.0.1:5196/#duo" target="_blank" rel="noreferrer">在主机上打开联机版</a>}
+    <a className="btn primary" href={publicInvite()} target="_blank" rel="noreferrer">打开公网共读</a>
     {offline?<button className="btn primary" onClick={retry}>重新连接</button>:<button className="btn" onClick={()=>go('scroll')}>同机体验</button>}
     <button className="btn" onClick={()=>go('home')}>回园子</button>
    </div>
   </div>:!member?<div className="join-stack">
-   <div className="join-banner"><h2>{code?'有人邀你来园子':duo?'一起读一件小事':'各写一页，相逢桥上'}</h2><p>{duo?'各自登录，首次扫码结伴。两人到齐，自动开场。':'两人各用一个账号。私藏和草稿只给自己看。'}</p></div>
+   {duo&&<a className="btn primary" href={publicInvite()} target="_blank" rel="noreferrer">打开公网共读</a>}
+   <div className="join-banner"><h2>{code?'有人邀你来园子':duo?'用自建账号共读':'各写一页，相逢桥上'}</h2><p>{duo?'各自登录，首次输入同行码结伴。两人到齐，自动开场。':'两人各用一个账号。私藏和草稿只给自己看。'}</p></div>
    <div className="join-tabs">{['第一次来','登录'].map((label,i)=><button key={i} aria-pressed={create===(i===0)} onClick={()=>{signup(!i);error('');pass('')}}>{label}</button>)}</div>
    <form className="join-stack" onSubmit={e=>{e.preventDefault();void register()}}>
     {create&&<label>园中昵称<input className="field" required autoComplete="nickname" value={name} maxLength={10} onChange={e=>nick(e.target.value)} placeholder="对方会看到这个名字"/></label>}
@@ -126,9 +126,10 @@ export default function Connect({go,toast,id,page}:Props){
    </div>
    {member.room?<div className="actions"><button className="btn primary" onClick={()=>go('daily')}><UsersRound size={17}/>一起抽题</button>
     <button className="btn" onClick={()=>go('duo')}>桃花共读</button><button className="btn ghost" onClick={()=>go('home')}>回园子</button></div>:<>
-    <small>{duo?'等待另一人加入。一人生成同行码，另一人扫码或输入，结伴后自动开始。':'可以先独自用观心和自卷。想一起读时，一人生成同行码，另一人输入或扫码。'}</small>
+    <a className="btn" href={publicInvite()} target="_blank" rel="noreferrer">打开公网共读</a>
+    <small>自建账号共读时，一人生成同行码，另一人输入并确认结伴。</small>
     {invite?<Wait inv={invite} copy={copy} close={()=>safely(async()=>{await api('cancel',{});setInvite(undefined)})}/>:<>
-     {!code&&<button className="btn primary" disabled={busy} onClick={()=>safely(async()=>setInvite(await api('invite',{duo})))}><QrCode size={17}/>生成我的同行码</button>}
+     {!code&&<button className="btn primary" disabled={busy} onClick={()=>safely(async()=>setInvite(await api('invite',{duo})))}>生成我的同行码</button>}
      {codeField}
      {peer?<div className="join-match"><h3>和「{peer}」一起入园？</h3><p>先核对对方的昵称。结伴后，随时可以解除同行。</p><div className="actions">
       <button className="btn primary" disabled={busy} onClick={()=>safely(async()=>{await account('join',{code});if(!duo)go('home')})}><Check size={15}/>确认结伴</button>

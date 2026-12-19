@@ -2,17 +2,19 @@
 import {writeFileSync,readFileSync,mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {dirname,resolve} from 'node:path'
-import QRCode from 'qrcode'
+import {entrance,publicGarden as url,publicDuo,publicQR} from './entrance.mjs'
 import jsQR from 'jsqr'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 const release=resolve(root,'release')
 mkdirSync(release,{recursive:true})
-const url='https://le3334515-tech.github.io/lingyu-bridge/'
-const png=await QRCode.toBuffer(url,{width:960,margin:4,errorCorrectionLevel:'Q',color:{dark:'#3B2018',light:'#FFFBF0'}})
-const {data,info}=await sharp(png).ensureAlpha().raw().toBuffer({resolveWithObject:true})
-assert.equal(jsQR(new Uint8ClampedArray(data),info.width,info.height)?.data,url)
+const png=await publicQR()
+const duo=await entrance(release)
+for(const [image,link] of [[png,url],[duo,publicDuo]]){
+ const {data,info}=await sharp(image).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+ assert.equal(jsQR(new Uint8ClampedArray(data),info.width,info.height)?.data,link)
+}
 const cover=readFileSync(resolve(root,'public/art/garden.webp')).toString('base64')
 const font=readFileSync(resolve(root,'public/art/brush.woff2')).toString('base64')
 const html=`<!doctype html>
@@ -38,9 +40,9 @@ small{display:block;color:#77523b;font-size:14px;line-height:1.7;margin-top:8px}
 <section><h1>灵语桥</h1><p>先读懂自己，再读懂彼此。</p>
 <img width="960" height="960" alt="扫码打开灵语桥公开体验版" src="data:image/png;base64,${png.toString('base64')}">
 <p><strong>扫码入园 · 无需登录</strong></p>
-<nav aria-label="公开体验"><a href="${url}">进入园子</a><a href="${url}#guide">新手指南</a><a href="${url}#practice">跟着做一遍</a></nav>
-<small>一部手机即可体验。两人可以轮流接过手机。</small>
+<nav aria-label="公开体验"><a href="${url}">进入园子</a><a href="${publicDuo}">双人灵语</a><a href="${url}#guide">新手指南</a><a href="${url}#practice">跟着做一遍</a></nav>
+<small>想一起读？打开双人灵语，请对方扫你的邀请二维码或输入 10 位同行码。两人到齐，自动开始。</small>
 </section></main></body></html>`
 writeFileSync(resolve(release,'灵语桥-公网入口.png'),png)
 writeFileSync(resolve(release,'灵语桥-公网入口.html'),html)
-console.log('Verified QR',url)
+console.log('Verified QR',url,publicDuo)

@@ -1,7 +1,5 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import sharp from 'sharp'
-import jsQR from 'jsqr'
 import {room,runServer} from './http-client.mjs'
 import {screen} from './screen.mjs'
 
@@ -56,20 +54,19 @@ async function openPlace(s,title,id){
  await s.until(()=>s.q('.places'),'回到游园')
 }
 
-test('首次扫码结伴自动开场，四幕依次等待与揭晓，两边都能进入游园、回来查看结果并共同重新开始',async t=>{
+test('自建账号首次结伴自动开场，四幕依次等待与揭晓，两边都能进入游园、回来查看结果并共同重新开始',async t=>{
  const {a,b}=await runServer(t)
  const A=await screen(t,a)
  await enter(A)
  await signup(A,'听雪')
  await A.tap('生成我的同行码')
- await A.until(()=>A.q('.join-qr img'),'生成邀请二维码')
- const image=Buffer.from(A.q('.join-qr img').src.split(',')[1],'base64')
- const {data,info}=await sharp(image).ensureAlpha().raw().toBuffer({resolveWithObject:true})
- const url=new URL(jsQR(new Uint8ClampedArray(data),info.width,info.height).data)
- assert.equal(url.origin,a.base)
- assert.equal(url.hash,'#duo/'+A.q('.join-qr strong').textContent.replaceAll(' ',''))
- const B=await screen(t,b,url.hash.slice(1))
+ await A.until(()=>A.q('.join-qr strong'),'生成自建账号同行码')
+ assert.equal(A.q('.join-qr img'),null)
+ const code=A.q('.join-qr strong').textContent.replaceAll(' ','')
+ const B=await screen(t,b,'duo')
  await signup(B,'长风')
+ await B.set(code,'.join-code')
+ await B.tap('核对昵称')
  await B.until(()=>B.btn('确认结伴'),'核对邀请人')
  assert.match(B.q('.join-match').textContent,/听雪/)
  await B.tap('确认结伴')

@@ -1,13 +1,15 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ChevronLeft,ChevronRight,X} from 'lucide-react'
-import {api,refresh,useLive} from './connected'
+import {api,publicVisit,refresh,useLive} from './connected'
+import {publicCall} from './publicRoom'
 import {chapters,quiet,SoundButton,Stage} from './Journey'
 import {LeafPainting} from './LeafPainting'
 import {media} from './media'
-import {names,other,uid,type Props,type Role} from './shared'
+import {names as localNames,other,uid,type Props,type Role} from './shared'
 import Voice from './Voice'
 import './duo.css'
 
+const names=publicVisit?{a:'小满',b:'云舟'}:localNames
 type Answer='event'|'root'|'light'
 type Phase=Answer|'tide'|'waiting'|'done'
 type Round={
@@ -23,12 +25,14 @@ const prompts={
 }
 
 // Only this page counts as present. A normal account heartbeat must never start a round.
-function useRound(room:string){
+export function useRound(room:string,token?:string){
  const [state,setState]=useState<Round>()
  const [error,report]=useState('')
  const [sending,setSending]=useState(false)
+ const [expired,expire]=useState(false)
  const send=useRef<(snapshot:Round,text?:string)=>void>(()=>{})
  useEffect(()=>{
+  if(!room||expired)return
   let session=uid(),timer=0,active=true,busy=false
   let pending:AbortController|undefined
   async function request(snapshot?:Round,text?:string){
@@ -40,12 +44,15 @@ function useRound(room:string){
    const action=!snapshot?'sync':snapshot.phase==='done'?'again':'submit'
    if(snapshot){busy=true;setSending(true)}
    try{
-    const result=await api<Round>('duo',{room,session,action,round:snapshot?.round,phase:snapshot?.phase,text},ctrl.signal)
+    const body={room,session,action,round:snapshot?.round,phase:snapshot?.phase,text}
+    const result=token?await publicCall<Round>({...body,token},ctrl.signal):await api<Round>('duo',body,ctrl.signal)
     if(!ctrl.signal.aborted){setState(result);report('')}
    }catch(err){
     if(!ctrl.signal.aborted){
      report((err as Error).message)
-     if([401,409].includes((err as {status:number}).status))void refresh(true)
+     const status=(err as {status:number}).status
+     if(token&&[401,403,404,410].includes(status))expire(true)
+     if(!token&&[401,409].includes(status))void refresh(true)
     }
    }finally{
     if(!ctrl.signal.aborted){
@@ -57,6 +64,10 @@ function useRound(room:string){
   function leave(){
    if(!active)return
    active=false;pending?.abort();window.clearTimeout(timer)
+   if(token){
+    void publicCall({action:'leave',room,session,token},undefined,true).catch(()=>{})
+    return
+   }
    void fetch('/api/duo',{method:'POST',credentials:'same-origin',keepalive:true,
     headers:{'content-type':'application/json','x-lingyu':'garden'},
     body:JSON.stringify({action:'leave',room,session})}).catch(()=>{})
@@ -81,8 +92,8 @@ function useRound(room:string){
    window.removeEventListener('online',resume)
    leave()
   }
- },[room])
- return {state,error,sending,send:(snapshot:Round,text?:string)=>send.current(snapshot,text)}
+ },[room,token,expired])
+ return {state,error,sending,expired,send:(snapshot:Round,text?:string)=>send.current(snapshot,text)}
 }
 
 function TwoCards({state,role,field}:{state:Round;role:Role;field:Answer}){
@@ -95,7 +106,7 @@ function TwoCards({state,role,field}:{state:Round;role:Role;field:Answer}){
 }
 
 type Live=ReturnType<typeof useRound>
-function Chapter({state,role,go,send,sending,error}:{state:Round}&Pick<Props,'role'|'go'>&Omit<Live,'state'>){
+export function Chapter({state,role,go,send,sending,error,newRoom}:{state:Round;newRoom?:()=>void}&Pick<Props,'role'|'go'>&Omit<Live,'state'>){
  const [text,write]=useState('')
  const {phase,online,submitted}=state
  const done=phase==='done',index=phase==='waiting'?0:steps[phase]
@@ -158,6 +169,7 @@ function Chapter({state,role,go,send,sending,error}:{state:Round}&Pick<Props,'ro
         !sent&&<button className="btn primary" disabled={!both||sending||!!input&&!text.trim()} onClick={()=>send(state,input?text.trim():undefined)}>
          {sending?'正在同步…':prompt?prompt[3]:'下一步'}<ChevronRight size={18}/>
         </button>}
+       {newRoom&&(done||!both)&&<button className="btn ghost" disabled={sending} onClick={newRoom}>另开共读</button>}
       </div>
      </div>
     </div>

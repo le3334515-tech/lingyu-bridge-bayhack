@@ -2,17 +2,38 @@
 
 ### 进入园子
 
-[入口](./src/main.tsx) 按 hash 选择页面。构建产生的两个离线 HTML 由 [pack.mjs](./art/pack.mjs) 内嵌脚本、字形、音频和画稿。首次打开网页不加载语音模型，主画与缩略图按屏幕尺寸选择。服务启动入口为 [serve.mjs](./serve.mjs)。
+[入口](./src/main.tsx)按 hash 选择页面。「单人灵语」打开 `#single`，可进入观心或自卷。「双人灵语」打开 `#duo`。公网网页免登录，自建服务由 [Connect](./src/Connect.tsx) 处理账号与手输同行码。离线 HTML 提供「打开公网共读」链接。
+
+运行 `node scripts/visitor.mjs` 生成首页码 `release/灵语桥-公网入口.png` 和双人入口码 `release/公网共读入口.png`。入口码供大家打开页面，加入同一房间请扫对方页面上的邀请二维码。
 
 ### 画中人和纸牌
 
 [scene.ts](./src/scene.ts) 计算人物、石子和水面在当前时刻的位置。[Journey.tsx](./src/Journey.tsx) 组织取景、动作和牌组，单卡动作结束后弹出正文，连看保留字幕和选幕按钮。[LeafPainting.tsx](./src/LeafPainting.tsx) 为大牌和小牌复用图案和动效。[sound.ts](./src/sound.ts) 播放配乐和动作声，录音时降低音量。
 
-### 两人何时能看见对方的文字
+### 公网共读
+
+[公网共读页](./src/PublicDuo.tsx)通过[房间客户端](./src/publicRoom.ts)调用 [Cloudflare Worker](./cloud/worker.mjs)，[建表脚本](./cloud/drizzle/0000_rooms.sql)定义 D1 房间记录。邀请二维码与 10 位同行码对应同一邀请，10 分钟内可用一次。公网共读提交的文字保存在 Cloudflare D1，按四幕进度向对方展示。仅可在原浏览器标签页恢复。房间连续 30 分钟无活动后不可再读取，过期数据在后续访问时分批清理。游园奖励只提供入口，活动沿用本机体验。
+
+### 自建账号共读
+
+[Duo.tsx](./src/Duo.tsx) 在共读页调用 `POST /api/duo`。[服务入口](./api/server.mjs)通过 [duoSeat](./api/database.mjs) 识别已登录的房间成员，[duo.mjs](./api/duo.mjs) 按房间维护轮次，分别返回自己的内容和已经可以互看的内容。
+
+| 操作 | 服务端行为 |
+| --- | --- |
+| `sync` | 页面在前台时，约每 1.5 秒同步一次。两个不同角色都在线时从等待进入落子。同一人开多个标签仍算一人。 |
+| `submit` | 核对轮次、阶段和双方在线状态。落子、寻根、结灯各接收最多 500 字，听潮只确认读完。两人均提交才进入下一步。 |
+| `leave` | 页面退出或转入后台时撤销该页的在线状态。超过 10 秒没有心跳的页面也会失效。 |
+| `again` | 本轮结束后两人都选择「再读一次」，开启新轮次并清空上一轮。 |
+
+联机顺序为 `waiting → event → tide → root → light → done`。听潮才互看经过，结灯才互看原因，结束页才互看留言。四幕复用 [Stage](./src/Journey.tsx)，结束后「去游园」打开 [Visits](./src/Visits.tsx) 的 `#visits/reward`。
+
+自建账号共读的四幕文字只存于服务进程内存，开启新轮次、解除结伴或重启服务会清空。测试见[服务端规则](./tests/duo-server.test.mjs)、[两个客户端](./tests/duo-ui.test.mjs)和[动画时序](./tests/duo-animation.test.mjs)。
+
+### 同机交接与手记邀请
 
 同机体验的 [Experience.tsx](./src/Experience.tsx) 负责临时草稿、选句及交接遮挡。换人前只保留确认分享的片段。同机切换是演示，不能隔离同一设备上的本地数据。
 
-独立账号通过 [connected.ts](./src/connected.ts) 与 [server.mjs](./api/server.mjs) 通信。服务端根据登录身份、房间成员和操作状态，在 [room.mjs](./api/room.mjs) 处理确认、揭晓、撤回、收藏和共创。测试见 [server.test.mjs](./tests/server.test.mjs) 和 [paired-ui.test.mjs](./tests/paired-ui.test.mjs)。自建服务的数据目录为 `.private/`，请勿随源码发布或将它作为公共静态站点根目录。
+手记邀请、桥边抽题和收藏走独立的记录流程。[connected.ts](./src/connected.ts) 同步账号数据，[room.mjs](./api/room.mjs) 根据登录身份、房间成员和操作状态处理确认、揭晓、撤回、收藏和共创。测试见 [server.test.mjs](./tests/server.test.mjs) 和 [paired-ui.test.mjs](./tests/paired-ui.test.mjs)。自建服务的持久数据目录为 `.private/`，请勿随源码发布或将它作为公共静态站点根目录。
 
 ### 模型边界
 

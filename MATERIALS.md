@@ -1,6 +1,6 @@
 # 灵语桥 · 材料清单与修改说明
 
-对应 [package.json](./package.json) 中的 1.2.0 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
+对应 [package.json](./package.json) 中的 1.4.0 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
 
 [THIRD-PARTY.txt](./THIRD-PARTY.txt) 保留前端组件的版权与许可文本，以及字体、声音和模型来源。[licenses](./licenses) 存放随项目保留的许可副本。公开源码树不包含个人账号、真实对话数据库、语音测试录音、模型权重、推理二进制包或临时隧道程序。
 
@@ -19,7 +19,7 @@
 | [@types/qrcode](https://www.npmjs.com/package/@types/qrcode/v/1.5.6) | 1.5.6 | MIT | 二维码 API 类型声明 |
 | [lucide-react](https://www.npmjs.com/package/lucide-react/v/0.577.0) | 0.577.0 | ISC | 线性界面图标，含 Feather 衍生部分 |
 | [node-llama-cpp](https://www.npmjs.com/package/node-llama-cpp/v/3.22.4) | 3.22.4 | MIT | 主机端 GGUF 本地推理 |
-| [qrcode](https://www.npmjs.com/package/qrcode/v/1.5.4) | 1.5.4 | MIT | 同网、邀请与公开体验二维码生成 |
+| [qrcode](https://www.npmjs.com/package/qrcode/v/1.5.4) | 1.5.4 | MIT | 公网首页、双人入口与房间邀请二维码 |
 | [react](https://www.npmjs.com/package/react/v/19.2.7) | 19.2.7 | MIT | 组件、状态与事件处理 |
 | [react-dom](https://www.npmjs.com/package/react-dom/v/19.2.7) | 19.2.7 | MIT | 网页组件挂载和更新 |
 | [sherpa-onnx-node](https://www.npmjs.com/package/sherpa-onnx-node/v/2.0.4) | 2.0.4 | Apache-2.0 | 主机语音转写接口 |
@@ -56,6 +56,8 @@ Lucide 的图标库含源自 Feather 的部分，保留 ISC 及相应 MIT 声明
 
 版本来自 `art/fonts` 内 TTF 的名称表。保留原有字形轮廓，按固定文案和常用汉字分组。宋体取可变字体的 560 字重。生成 `art/fonts/brush.ttf`、`art/fonts/song.ttf` 供画笺和演示排版，并在 `public/art` 保存 brush、ink、song、body 的 WOFF2 子集。首页另取 home-brush 与 home-song 子集。应用优先读取这些文件，再回退到设备字体。
 
+v1.4.0 的[首页字库脚本](./art/home-fonts.py)分别合并同一字体的 `brush` 与 `ink`、`song` 与 `body`，补入「单」「双」「猜」等字形，再按首页文案裁出 `home-brush.woff2` 和 `home-song.woff2`。两个子集沿用各自上游的 SIL OFL 1.1。仅重做首页子集时，可用仓内已有的四个 WOFF2 文件运行 `python art/home-fonts.py`。
+
 需要重做字库时，从上游取得相应版本的原始字体，在工作副本的 `.engine` 内按下表命名，先运行 `python art/fonts.py`，再运行 `python art/home-fonts.py`。上游主分支可能更新，下面的 SHA-256 来自制作时的原始文件，和子集文件的校验值不同。
 
 | 原始字体 | SHA-256 |
@@ -70,6 +72,8 @@ Lucide 的图标库含源自 Feather 的部分，保留 ISC 及相应 MIT 声明
 | 园景、横卷、四牌与物件静帧 | 团队按古风人物、桥景和交互分镜，用图像生成工具制作。参考画用于风格与构图研究。生成工具的具体模型版本和随机种子未记录 | 以本版本 `public/art` 下已导出的 WebP 为准。参考画和早期生成原稿不作为运行输入。生成内容按来源工具及相关素材适用条件使用，未另作第三方许可承诺 |
 | 移动端画稿与图标 | 画稿经 WebP 编码、裁切、合图和缩放。图标由本项目的 `public/mark.svg` 导出 | 运行 `node art/home-sizes.mjs`、`node art/scene-sizes.mjs`、`node art/icons.mjs` 可从仓内母图生成对应衍生图。可在副本中复现，命令会写回目标文件 |
 | 动画与交互代码 | 项目实现两人步态、拾石、抛物线落点、纸灯摆动、水面倒影和四牌展开。1.1.1 调整两岸人物、灯罩桃枝、流苏、碎光、手机素材选择和一键听写 | 见 `src/figures.ts`、`src/scene.ts`、`src/lantern.ts`、`src/LeafPainting.tsx`、`src/Voice.tsx`，源代码适用项目 MIT 许可 |
+| 公网共读 | [公网共读页](./src/PublicDuo.tsx)通过[房间客户端](./src/publicRoom.ts)调用 [Cloudflare Worker](./cloud/worker.mjs)，[建表脚本](./cloud/drizzle/0000_rooms.sql)定义 D1 房间记录。 | Cloudflare Workers 和 D1 为外部服务。公网共读提交的文字保存在 Cloudflare D1，按四幕进度向对方展示。仅可在原浏览器标签页恢复。房间连续 30 分钟无活动后不可再读取，过期数据在后续访问时分批清理。 |
+| 自建账号共读 | 使用手输同行码与独立房间进度 | 见 [Duo.tsx](./src/Duo.tsx)、[duo.mjs](./api/duo.mjs) 和 [Visits.tsx](./src/Visits.tsx) |
 | 《桥上听雨》《花径初晴》《一灯两影》、石子入水及操作声 | 两首新增乐曲由 `src/score.ts` 用 Web Audio 在本地按需合成。项目脚本用程序生成拨弦、水声和提示音。声轨合成脚本不读取第三方歌曲或演奏采样 | 成品见 `public/sound/river.mp3` 和 `stone.wav`。先运行 `python art/music.py` 与 `python art/stone.py`，得到 `.engine/river.wav` 与落水声。可用 FFmpeg 将前者编码为 MP3。运行时的合成与播放见 `src/sound.ts` |
 | 演示画面、案例与数据 | 小满、云舟和改约示例供演示和测试。界面截图由应用生成。运行中产生的真实用户内容不作示例数据 | 使用新手练习重走流程。重制完整剪辑另需自备操作录屏，`art/film.mjs` 和 `art/film_score.py` 用于演示剪辑与配乐 |
 

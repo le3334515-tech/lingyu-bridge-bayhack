@@ -1,0 +1,116 @@
+// Anonymous public reading rooms. No account, diary, audio or device identifier is sent.
+const web='https://le3334515-tech.github.io/lingyu-bridge/'
+const letters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>letters[n%32]).join('')
+const digest=async value=>{
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
+ return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('')
+}
+const idle=30*60*1000,invite=10*60*1000,lapse=12000
+const next={event:'tide',tide:'root',root:'light',light:'done'}
+const empty=()=>({a:false,b:false})
+const fresh=()=>({round:crypto.randomUUID(),phase:'waiting',submitted:empty(),answers:{a:{},b:{}},tabs:{}})
+function check(ok,message='请先同步后重试。',status=409){
+ if(!ok)throw Object.assign(new Error(message),{status})
+}
+function update(game,role,input,now){
+ const {action,session}=input,peer=role==='a'?'b':'a'
+ check(typeof session==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(session),'请重新进入共读。',400)
+ const tab=game.tabs[role]
+ if(action==='sync'&&(!tab||tab.id!==session||now-tab.at>=4000))game.tabs[role]={id:session,at:now}
+ if(action==='leave'&&tab?.id===session)delete game.tabs[role]
+ const online=empty()
+ for(const who of ['a','b'])online[who]=now-game.tabs[who]?.at<lapse
+ if(action==='sync'&&online.a&&online.b&&game.phase==='waiting')game.phase='event'
+ if(action==='submit'||action==='again'){
+  check(tab?.id===session&&online.a&&online.b,'请等两人回到共读页。')
+  check(input.round===game.round&&input.phase===game.phase)
+  const {phase,answers,submitted}=game
+  if(action==='again')check(phase==='done')
+  else{
+   check(next[phase])
+   if(phase==='tide')check(!input.text,'听潮只需确认读完。',400)
+   else{
+    const text=typeof input.text==='string'&&input.text.trim()
+    check(text&&text.length<=500,'请写下 1 至 500 个字。',400)
+    check(!submitted[role]||answers[role][phase]===text,'已提交，请等待对方。')
+    answers[role][phase]=text
+   }
+  }
+  tab.at=now
+  submitted[role]=true
+  if(submitted.a&&submitted.b){
+   if(action==='again')Object.assign(game,fresh(),{tabs:game.tabs,phase:'event'})
+   else{game.phase=next[phase];game.submitted=empty()}
+  }
+ }
+ const mine=game.answers[role],revealed={}
+ for(const key of Object.keys(mine))if(game.answers[peer][key])revealed[key]=game.answers[peer][key]
+ return {phase:game.phase,round:game.round,submitted:game.submitted,online,mine,peer:revealed}
+}
+async function run(db,input){
+ const now=Date.now(),action=input?.action
+ const sql=(s,...args)=>db.prepare(s).bind(...args)
+ if(action==='create'){
+  const room=crypto.randomUUID(),token=crypto.randomUUID(),key=await digest(token),pin=code(),expires=now+invite
+  await db.batch([
+   sql('DELETE FROM reading_rooms WHERE room IN (SELECT room FROM reading_rooms WHERE expires<=? LIMIT 100)',now),
+   sql('INSERT INTO reading_rooms(room,code,first_key,expires,game) VALUES(?,?,?,?,?)',room,pin,key,expires,JSON.stringify(fresh()))
+  ])
+  return {room,code:pin,token,expires,role:'a'}
+ }
+ if(action==='join'){
+  const pin=input.code,token=crypto.randomUUID()
+  check(typeof pin==='string'&&/^[A-Z0-9]{10}$/.test(pin),'请输入十位同行码。',400)
+  const row=await sql('UPDATE reading_rooms SET second_key=?,expires=?,revision=revision+1 WHERE code=? AND expires>? AND second_key IS NULL RETURNING room',await digest(token),now+idle,pin,now).first()
+  check(row,'同行码已使用或已过期，请对方重新邀请。',410)
+  return {room:row.room,code:pin,token,expires:now+idle,role:'b'}
+ }
+ check(['sync','submit','again','leave'].includes(action),'操作无效。',400)
+ const {room,token}=input
+ check(typeof room==='string'&&room.length===36&&typeof token==='string'&&token.length===36,'请重新加入。',401)
+ const key=await digest(token)
+ // Compare-and-swap keeps simultaneous arrivals and submissions from losing a side.
+ for(let retry=0;retry<5;retry++){
+  const row=await sql('SELECT * FROM reading_rooms WHERE room=?',room).first()
+  check(row,'本次共读已结束，请重新邀请。',410)
+  const role=row.first_key===key?'a':row.second_key===key?'b':null
+  check(role,'请重新加入。',403)
+  if(row.expires<=now){
+   await sql('DELETE FROM reading_rooms WHERE room=? AND expires<=?',room,now).run()
+   check(false,'本次共读已过期，请重新邀请。',410)
+  }
+  const game=JSON.parse(row.game)
+  const view=update(game,role,input,now)
+  const value=JSON.stringify(game)
+  if(value===row.game)return view
+  const saved=await sql('UPDATE reading_rooms SET game=?,expires=?,revision=revision+1 WHERE room=? AND revision=?',
+   value,row.second_key?now+idle:row.expires,room,row.revision).run()
+  if(saved.meta.changes===1)return view
+ }
+ check(false,'正在同步，请稍后重试。')
+}
+export default {
+ async fetch(request,env){
+  const url=new URL(request.url)
+  if(url.pathname==='/')return Response.redirect(web+'#duo',302)
+  const origin=request.headers.get('Origin')
+  const headers={'Cache-Control':'no-store','Access-Control-Allow-Origin':new URL(web).origin,'Vary':'Origin',
+   'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'3600'}
+  const json=(data,status=200)=>Response.json(data,{status,headers})
+  if(url.pathname!=='/api/duo')return json({error:'页面不存在。'},404)
+  if(origin&&origin!==new URL(web).origin)return json({error:'请从灵语桥网页进入。'},403)
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers})
+  if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'请通过共读页面进入。'},400)
+  try{
+   check(+request.headers.get('Content-Length')<=8192,'输入过长。',413)
+   const body=await request.text()
+   check(body.length<=4096,'输入过长。',413)
+   let input
+   try{input=JSON.parse(body)}catch{return json({error:'输入无效。'},400)}
+   return json(await run(env.DB,input))
+  }catch(e){
+   return e.status?json({error:e.message},e.status):json({error:'服务暂时繁忙，请重试。'},503)
+  }
+ }
+}

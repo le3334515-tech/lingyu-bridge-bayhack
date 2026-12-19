@@ -17,18 +17,26 @@ const reward='双方提交后，互看留言，点「去游园」领取奖励。
 
 export function chapters({publicVisit,online,member,paired,voice,model,external}:Environment):Chapter[]{
  const needPair=member&&!paired
- const pair='一人生成同行码，另一人扫码或输入十位码，核对昵称后点「确认结伴」。'
- const connect=external?'打开同一个外网地址。邀请人先登录，对方用同行码注册。':'电脑运行「启动灵语桥.cmd」，两部手机连同一 Wi-Fi，扫「同网入口」分别登录。'
- const start=paired?'两人都点「双人灵语」，到齐后自动开始。':'首次使用同行码结伴。两人都点「双人灵语」，到齐后自动开始。'
+ const selfHosted=online&&!publicVisit
+ const offlineStart='联网后，在「双人灵语」点「打开公网共读」。'
+ const webJoin='另一人扫描邀请二维码，或在「双人灵语」输入对方的同行码，点「加入」。'
+ const selfJoin='一人生成同行码，另一人手动输入，核对昵称后点「确认结伴」。'
+ const autoStart='两人同时在线，桃花共读自动开始。'
+ const localStart=paired?'两人都点「双人灵语」，到齐后自动开始。':'首次手动输入同行码结伴，两人到齐后自动开始。'
+ const start=selfHosted?localStart:publicVisit?'扫码或输入同行码，两人到齐后自动开始。':offlineStart
+ const joinHelp=selfHosted?(paired?start:'分别登录自建账号。'+selfJoin):'公网免登录。一人打开「双人灵语」，'+webJoin
+ const otherMode:Chapter['faq'][number]=selfHosted
+  ?['想跨网免登录共读？','打开公网版「双人灵语」。'+webJoin]
+  :['能用电脑自建账号吗？','可以。两人打开同一台电脑提供的地址，分别登录。'+selfJoin]
  const practice='点「同机练习」，轮流扮演小满和云舟。练习结束后清空内容。'
  return [
   {key:'start',title:'初次入园',art:'garden',headline:'第一次用灵语桥',
-   summary:'一个人选「单人灵语」，两个人在线共读选「双人灵语」。',
+   summary:start,
    steps:duoSteps,aside:reward,
    faq:[
-    ['两台手机怎么开始？',paired?start:(online&&!external?'两人各自登录。':connect)+pair],
+    ['两台手机怎么开始？',joinHelp],
     ['只有一部手机怎么办？',practice]
-   ],action:['同机练习','practice'],tags:'开始 入门 教程 demo 体验 登录 注册'},
+   ],action:['同机练习','practice'],tags:'开始 入门 教程 demo 体验 单人灵语 双人灵语 观心 自卷'},
   {key:'solo',title:'观心',art:'study',headline:'先写给自己',
    summary:'打开「单人灵语」，选「观心」。',
    steps:[
@@ -40,20 +48,24 @@ export function chapters({publicVisit,online,member,paired,voice,model,external}
    faq:[['草稿在哪里？','打开「观心」里的「手记」。'],['想把手记分享给对方？',needPair?'先点「先保存，去结伴」。结伴后从手记发出邀请。':'点「邀请一起聊」，选好片段，预览后再发送。']],
    action:['去观心','solo'],tags:'单人灵语 一个人 私藏 日记 写作 AI 草稿 开始'},
   {key:'cards',title:'桃花共读',art:'lake',headline:'两个人一起读',
-   summary:online?start:'请用联机版打开「双人灵语」。当前版本可做同机练习。',
+   summary:start,
    steps:duoSteps,aside:reward,
    faq:[['为什么还在等待？','两人都要留在共读页。两边完成当前步骤，才会进入下一幕。'],['对方能看到什么？','两人都提交后，听潮显示经过，结灯显示原因，最后显示双方留言。']],
-   action:online?['进入双人灵语','duo']:['同机练习','practice'],tags:'双人灵语 联机 四张卡 画牌 投石 动画 涟漪 等待 水纹 两人 约定'},
+   action:['进入双人灵语','duo'],tags:'双人灵语 联机 四张卡 画牌 投石 动画 涟漪 等待 水纹 两人 约定'},
   {key:'together',title:'两人同游',art:'together',headline:'两台手机怎么连接',
-   summary:online?'首次结伴需要两个账号。':'当前为同机体验版。联机请按以下步骤操作。',
-   steps:[
-    ['打开同一个入口',connect],
-    ['用同行码结伴',pair],
-    ['进入双人灵语','两人都进入后，桃花共读自动开始。']
+   summary:selfHosted?'当前使用电脑自建版。已结伴可直接进入双人灵语。':'公网免登录，两部手机可以使用不同网络。',
+   steps:selfHosted?[
+    ['登录',external?'打开同一个外网地址。邀请人先登录，对方用同行码注册。':'打开同一台电脑提供的地址，各自登录。'],
+    ['首次结伴',selfJoin],
+    ['进入双人灵语',autoStart]
+   ]:[
+    ['发起邀请',(publicVisit?'点「双人灵语」，':offlineStart+'网页')+'自动生成 10 位同行码和邀请二维码。'],
+    ['加入共读',webJoin],
+    ['保持页面打开',autoStart]
    ],
-   aside:'同网入口用来打开网页，同行码用来结伴。',
-   faq:[['看不到对方？','确认两人使用同一台主机、不同账号，且已结伴。主机要保持运行。'],['只有一台设备？',practice]],
-   action:online?['进入双人灵语','duo']:['同机练习','practice'],tags:'双人 双机 配对 手机 扫码 二维码 同行码 账号 注册 登录 邀请 wifi 网络 联机 同步 交接'},
+   aside:'结灯后互看留言，点「去游园」。',
+   faq:[otherMode,['只有一台设备？',practice]],
+   action:['进入双人灵语','duo'],tags:'双人 双机 配对 手机 扫码 二维码 同行码 账号 注册 登录 邀请 wifi 网络 联机 同步 交接 公网 跨网'},
   {key:'sharing',title:'分享与撤回',art:'study',headline:'哪些话会给对方看',
    summary:'联机共读时，提交的经过、原因和留言都会向对方展示。',
    steps:[

@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {runServer,room} from './http-client.mjs'
 import {wait,screen} from './screen.mjs'
-test('通过两个独立网页实例注册、扫码结伴、关掉又回来，收到对方新信和确认回信',async t=>{
+test('通过两个独立网页实例注册、输入同行码结伴、关掉又回来，收到对方新信和确认回信',async t=>{
  const {a,b}=await runServer(t)
  const A=await screen(t,a,'connect')
  async function signup(x,name){
@@ -117,7 +117,8 @@ test('未登录的双人灵语先结伴，同机体验、长卷与练习保留�
    await s.tap(s.q('.garden .gate-chao'))
    assert.equal(s.w.location.hash,'#duo')
    assert.ok(s.q('.connect'))
-   assert.match(s.body(),/扫码结伴/)
+   assert.match(s.body(),/输入同行码结伴/)
+   assert.equal(s.q('.connect a').href,'https://le3334515-tech.github.io/lingyu-bridge/#duo')
    assert.equal(s.q('.j-card'),null)
    continue
   }

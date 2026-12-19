@@ -24,7 +24,7 @@ export function markPractice(){
 const searching=(s:string)=>s.trim().length>0
 const names:Partial<Record<Page,string>>={single:'start',duo:'cards',solo:'solo',read:'sharing',lights:'lights',profile:'profile',visits:'visits',letters:'memory',album:'memory',connect:'together',daily:'daily',settings:'voice',echoes:'visits'}
 export const topicFor=(page:Page)=>names[page]
-const linkNames=['观心','两台手机','语音','撤回','桥灯']
+const linkNames=['观心','同行码','语音','撤回','桥灯']
 function Illustration({chapter}:{chapter:Chapter}){
  const {art}=chapter
  const cover=art==='lake'?'lake-sm':'guide-'+chapter.key
@@ -149,7 +149,7 @@ export default function Handbook({go,start,back}:{
      </div>
     </header>
     <div className="hb-body">
-     {first&&<GardenMap go={go} online={!!service} paired={!!member?.room}/>}
+     {first&&<GardenMap go={go} duoHint={chapter.summary}/>}
      <ol className="hb-steps">
       {chapter.steps.map(([title,text],i)=><li key={title}>
        <strong><span className="hb-step-mark" aria-hidden="true">{['一','二','三','四'][i]}</span>{title}</strong>
