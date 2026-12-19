@@ -140,7 +140,7 @@ test('公开版指南说明跨网免登录邀请，阅读指南和同机练习�
  assert.match(s.q('.hb-steps').textContent,/双人灵语.*自动生成 10 位同行码和邀请二维码.*对方扫码.*输入你的同行码.*加入.*到齐自动开始/)
  assert.doesNotMatch(s.q('.hb-steps').textContent,/同网入口|注册|登录|确认结伴/)
  assert.match(s.q('.hb-aside').textContent,/手机、电脑.*不用同一 Wi-Fi.*复制链接/)
- assert.match(s.q('.hb-faq').textContent,/扫码进不去.*10 分钟.*更换邀请.*直连邀请/)
+ assert.match(s.q('.hb-faq').textContent,/扫码进不去.*10 分钟.*更换邀请.*备用邀请/)
  await s.tap(lesson(s,'初次入园'))
  assert.match(s.q('.orchard-forks').textContent,/扫码或输入同行码.*自动开始/)
  assert.equal(s.q('.hb-first button').textContent,'同机练习')

@@ -4,7 +4,7 @@ import QR from 'qrcode'
 import {copyText} from './Connect'
 import {Chapter,useRound} from './Duo'
 import {SoundButton} from './Journey'
-import {listenForPartner,publicCall,publicInvite,publicSeat,rememberSeat,type Seat} from './publicRoom'
+import {canUseBackup,listenForPartner,publicCall,publicInvite,publicSeat,rememberSeat,type Seat} from './publicRoom'
 import type {Props} from './shared'
 
 const codePattern=/^[A-Z0-9]{10}$/
@@ -73,18 +73,22 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
  const live=useRound(seat?.room||'',seat?.token)
  const {state,error,expired}=live
  useEffect(()=>{
+  if(expired&&seat?.room.startsWith('direct:')&&publicSeat()?.room===seat.room)rememberSeat()
   if(seat&&state&&state.phase!=='waiting'&&!expired&&!seat.paired)rememberSeat({...seat,paired:true})
  },[seat,state?.phase,expired])
  if(seat&&state&&state.phase!=='waiting'&&!expired)
   return <Chapter key={state.round+state.phase} {...live} state={state} role={seat.role} go={go} newRoom={restart}/>
  const host=seat?.role==='a'&&!expired
- const direct=seat?.room.startsWith('direct:')
+ const direct=!expired&&seat?.room.startsWith('direct:')
+ const backup=canUseBackup()
  return <main className={'duo-wait duo-public'+(keypad?' code-pad-open':'')} aria-label="双人灵语">
   <div className="j-tools"><button className="j-tool" onClick={()=>go('home')} aria-label="回到园子"><ChevronLeft/></button><SoundButton/></div>
   <section>
    <h1>桃花共读</h1>
-   <p role="status">{joining?'正在加入…':busy==='direct'?'正在建立直连…':busy?'正在生成邀请，也可以直接输入对方的码。':expired?'房间已失效，请更换邀请。':error||
-    (host?direct?'直连中，请对方输码。两人都要保持页面打开。':'不用同一 Wi-Fi。弱网时会尝试设备直连。':seat?'已加入，等'+(state?.names?.a||'小满')+'回到共读页。':'输入同行码即可联机，不用连同一个 Wi-Fi。')}</p>
+   <p role="status">{joining?'正在加入…':busy==='direct'?'正在生成备用邀请…':busy?'正在生成邀请，也可以直接输入对方的码。':expired?'房间已失效，请更换邀请。':error||
+    (host?direct?'备用邀请已生成，请对方扫码或输码。':'请对方扫码或输码，不用同一 Wi-Fi。':seat?'已加入，等'+(state?.names?.a||'小满')+'回到共读页。':'输入同行码即可联机，不用连同一个 Wi-Fi。')}
+    {backup&&<><br/><small>备用通道经 ppng.io 转发密文。双方保持页面打开，掉线会自动重连。</small></>}
+   </p>
    {host&&<Invitation seat={seat} toast={toast}/>}
    <form className="code-form" onSubmit={e=>{
     e.preventDefault()
@@ -118,7 +122,7 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
    {message&&<p role="alert">{message}</p>}
    <div className="actions">
     <button className="btn ghost small" disabled={!!busy} onClick={()=>enter()}><RefreshCw size={14}/>{seat?'更换邀请':'发起邀请'}</button>
-    {!direct&&<button className="btn ghost small" disabled={joining||busy==='direct'} onClick={()=>enter(undefined,true)}>直连邀请</button>}
+    {backup&&!direct&&<button className="btn ghost small" disabled={joining||busy==='direct'} onClick={()=>enter(undefined,true)}>备用邀请</button>}
     <button className="btn ghost small" onClick={()=>go('scroll')}>同机体验</button>
    </div>
   </section>
@@ -151,7 +155,7 @@ export default function PublicDuo({id,go,toast}:Props){
    else try{
     next=await publicCall<Seat>(target?{action:'join',code:target}:{action:'create'},ctrl.signal)
    }catch(error){
-    if(target||ctrl.signal.aborted||!window.RTCPeerConnection||(error as {status?:number}).status)throw error
+    if(target||ctrl.signal.aborted||!canUseBackup()||(error as {status?:number}).status)throw error
     setBusy('direct')
     next=await (await import('./peerLink')).createDirect(ctrl.signal)
    }
@@ -166,7 +170,9 @@ export default function PublicDuo({id,go,toast}:Props){
   }catch(err){
    if(!ctrl.signal.aborted){
     const failure=err as Error&{status?:number}
-    report(failure.status?failure.message:target?'码已保留。可请对方点「直连邀请」，再输入新码。':'网络连接失败，可点「直连邀请」生成新码。')
+    report(failure.status?failure.message:target?
+     '同行码已保留，请双方保持页面打开，再点「加入」。':
+     canUseBackup()?'邀请未生成，请点「备用邀请」重试。':'请检查网络后再点「发起邀请」。')
    }
   }finally{
    if(active.current?.ctrl===ctrl){active.current=null;setBusy(undefined)}

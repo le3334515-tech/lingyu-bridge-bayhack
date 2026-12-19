@@ -1,20 +1,17 @@
+import {newClaim} from '../cloud/uuid.mjs'
 import {localNames,localRole,type Role} from './shared'
 const site='https://le3334515-tech.github.io/lingyu-bridge/'
 const endpoint='https://lingyu-bridge-bayhack.pro-100-spac-9128.chatgpt.site/api/duo'
 export const publicInvite=(code='')=>site+'#duo'+(code?'/'+encodeURIComponent(code):'')
+export function canUseBackup(){
+ return !!window.crypto?.subtle&&typeof TextEncoder!=='undefined'&&typeof window.fetch==='function'
+}
 // Start without an OPTIONS preflight. Retry compatible operations using
 // the legacy JSON transport only after a read-only check of the same service.
 let preferJSON=false
 const pendingJoin='lingyu.join.pending.v1'
 let pending:{code:string;claim:string;until:number}|undefined
 
-function newClaim(){
- if(crypto.randomUUID)return crypto.randomUUID()
- const bytes=crypto.getRandomValues(new Uint8Array(16))
- bytes[6]=bytes[6]&15|64
- bytes[8]=bytes[8]&63|128
- return Array.from(bytes,(b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('')
-}
 function claimFor(code:string){
  if(!pending)try{pending=JSON.parse(sessionStorage.getItem(pendingJoin)||'null')}catch{}
  if(!pending||pending.code!==code||pending.until<=Date.now()){
@@ -31,12 +28,9 @@ function forgetClaim(claim?:string){
 
 type RoomError=Error&{status?:number}
 async function send(json:boolean,payload:string|undefined,signal:AbortSignal|undefined,keepalive:boolean,ms:number){
+ if(signal?.aborted||ms<=0)throw Error('请求已取消。')
  const ctrl=new AbortController()
- const abort=()=>ctrl.abort()
- if(signal?.aborted)throw Error('请求已取消。')
- signal?.addEventListener('abort',abort,{once:true})
- const timer=window.setTimeout(abort,ms)
- try{
+ async function request(){
   // Simple cross-origin requests also work on mobile networks that drop OPTIONS.
   const init:RequestInit={credentials:'omit',redirect:'error',signal:ctrl.signal}
   const response=payload===undefined
@@ -49,6 +43,17 @@ async function send(json:boolean,payload:string|undefined,signal:AbortSignal|und
    throw Object.assign(Error(data.error),{status:response.status})
   }
   return data
+ }
+ // Some mobile WebViews never settle an aborted fetch or response body.
+ // Release the UI on cancellation even when the underlying request lingers.
+ let abort!:()=>void
+ const stopped=new Promise<never>((_,reject)=>{
+  abort=()=>{reject(Error('请求已取消。'));ctrl.abort()}
+ })
+ signal?.addEventListener('abort',abort,{once:true})
+ const timer=window.setTimeout(abort,ms)
+ try{
+  return await Promise.race([request(),stopped])
  }finally{
   window.clearTimeout(timer)
   signal?.removeEventListener('abort',abort)
@@ -56,18 +61,29 @@ async function send(json:boolean,payload:string|undefined,signal:AbortSignal|und
 }
 
 export async function publicCall<T>(body:object,signal?:AbortSignal,keepalive=false):Promise<T>{
- const {action,code}=body as {action:string;code?:string}
+ const {action,code,room,token}=body as {action:string;code?:string;room?:string;token?:string}
  const claim=action==='join'&&code?claimFor(code):undefined
  const input=claim?{...body,claim}:body
- if(action==='join'&&code?.startsWith('1')||(body as {room?:string}).room?.startsWith('direct:')){
+ const seat=room?publicSeat():undefined
+ if(room?.startsWith('direct:')){
+  // Never treat a missing host as a guest or send its credential to a relay.
+  if(!token||!seat||seat.room!==room||seat.token!==token||!['a','b'].includes(seat.role))
+   throw Object.assign(Error('房间已失效，请重新邀请。'),{status:410})
+  return (await import('./peerLink')).directCall(input,signal,seat.role)
+ }
+ if(action==='join'&&code?.startsWith('1')){
   const result=await (await import('./peerLink')).directCall(input,signal)
   if(!signal?.aborted)forgetClaim(claim)
   return result as T
  }
+ // A paired host can reload directly into the garden without mounting Lobby.
+ if(!keepalive&&seat&&seat.room===room&&seat.token===token)listenForPartner(seat)
  const payload=JSON.stringify(input)
  const primary=preferJSON
  const other=!primary
  const repeatable=['create','join','sync','inbox','garden'].includes(action)
+ const inviting=action==='create'||action==='join'
+ const deadline=Date.now()+(inviting?5000:7000)
  const submit=async(json:boolean,ms:number)=>{
   const result=await send(json,payload,signal,keepalive,ms)
   if(signal?.aborted)throw Error('请求已取消。')
@@ -75,20 +91,20 @@ export async function publicCall<T>(body:object,signal?:AbortSignal,keepalive=fa
   return result as T
  }
  try{
-  return await submit(primary,repeatable?4500:12000)
+  return await submit(primary,inviting?2800:repeatable?4000:12000)
  }catch(error){
   if(signal?.aborted||(error as RoomError).status||keepalive)throw error
   try{
    // Check the alternate without disclosing a room, code or message.
-   const health=await send(other,undefined,signal,false,1700)
+   const health=await send(other,undefined,signal,false,Math.min(1000,deadline-Date.now()))
    if(signal?.aborted||health?.ok!==true||health?.service!=='lingyu-duo'||health?.version!==2)throw Error()
    preferJSON=other
    // Never replay a game move, letter or other non-idempotent write.
-   if(repeatable)return await submit(other,7000)
+   if(repeatable)return await submit(other,deadline-Date.now())
   }catch(retry){
    if(signal?.aborted||(retry as RoomError).status)throw retry
   }
-  if(!signal?.aborted&&window.RTCPeerConnection&&action==='join'&&claim){
+  if(!signal?.aborted&&canUseBackup()&&action==='join'&&claim){
    const result=await (await import('./peerLink')).directCall(input,signal)
    if(!signal?.aborted)forgetClaim(claim)
    return result as T
@@ -107,8 +123,8 @@ const storage='lingyu.publicDuo.v1'
 let volatile:Seat|undefined
 let listener:{room:string;ctrl:AbortController}|undefined
 export function listenForPartner(seat?:Seat){
- if(!window.RTCPeerConnection||!seat||seat.role!=='a'||seat.room.startsWith('direct:')||seat.paired||
-    seat.expires<=Date.now()||listener?.room===seat.room)return
+ if(!canUseBackup()||!seat||seat.role!=='a'||seat.room.startsWith('direct:')||
+    (!seat.paired&&seat.expires<=Date.now())||listener?.room===seat.room)return
  listener?.ctrl.abort()
  const ctrl=new AbortController()
  listener={room:seat.room,ctrl}
@@ -117,7 +133,7 @@ export function listenForPartner(seat?:Seat){
  void import('./peerLink').then(m=>m.serveInvitation(seat,async body=>{
   const payload=JSON.stringify(body)
   if(payload.length>225000)throw Object.assign(Error('内容过长。'),{status:413})
-  return send(preferJSON,payload,ctrl.signal,false,8000)
+  return send(preferJSON,payload,ctrl.signal,false,5000)
  },ctrl.signal)).catch(()=>{if(listener?.ctrl===ctrl)listener=undefined})
 }
 export function rememberSeat(value?:Seat){
@@ -126,7 +142,8 @@ export function rememberSeat(value?:Seat){
  if(value&&!value.device)value={...value,device:localRole()}
  volatile=value
  try{
-  if(value)sessionStorage.setItem(storage,JSON.stringify(value))
+  // The host's in-memory room survives navigation, but not a document reload.
+  if(value&&!(value.role==='a'&&value.room.startsWith('direct:')))sessionStorage.setItem(storage,JSON.stringify(value))
   else sessionStorage.removeItem(storage)
  }catch{}
 }
@@ -134,6 +151,13 @@ export function publicSeat():Seat|undefined{
  if(volatile)return volatile
  try{
   const seat=JSON.parse(sessionStorage.getItem(storage)||'null')
-  if(seat?.room&&seat.token&&['a','b'].includes(seat.role)&&/^[A-Z0-9]{10}$/.test(seat.code))return seat
+  if(seat?.role==='a'&&seat.room?.startsWith('direct:')){
+   sessionStorage.removeItem(storage)
+   return
+  }
+  if(seat?.room&&seat.token&&['a','b'].includes(seat.role)&&/^[A-Z0-9]{10}$/.test(seat.code)){
+   volatile=seat
+   return seat
+  }
  }catch{}
 }
