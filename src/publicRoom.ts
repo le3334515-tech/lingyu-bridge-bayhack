@@ -1,5 +1,5 @@
 import {newClaim} from '../cloud/uuid.mjs'
-import {localNames,localRole,type Role} from './shared'
+import {localNames,localRole,other,type Role} from './shared'
 const site='https://le3334515-tech.github.io/lingyu-bridge/'
 const endpoint='https://lingyu-bridge-bayhack.pro-100-spac-9128.chatgpt.site/api/duo'
 export const publicInvite=(code='')=>site+(code?'?v=1511b#duo/'+encodeURIComponent(code):'#duo')
@@ -142,6 +142,19 @@ export function sharedNickname(){
  try{if(localStorage.getItem('lingyu.sharedName.v1.'+owner)===name)return name}catch{}
 }
 const storage='lingyu.publicDuo.v1'
+// Keep the original session key for its owner. A local role is independent
+// of the seat assigned by an invitation (both visitors can be local A).
+const second=storage+'.second'
+const firstDevice:Role=(()=>{
+ try{
+  const first=JSON.parse(sessionStorage.getItem(storage)||'null')
+  if(first?.device)return first.device
+  const alternate=JSON.parse(sessionStorage.getItem(second)||'null')
+  if(alternate?.device)return other(alternate.device)
+ }catch{}
+ return localRole()
+})()
+const seatKey=(device:Role)=>device===firstDevice?storage:second
 let volatile:Seat|undefined
 let listener:{room:string;ctrl:AbortController;refresh?:(paired:boolean)=>boolean}|undefined
 export function listenForPartner(seat?:Seat){
@@ -170,22 +183,26 @@ export function rememberSeat(value?:Seat){
  if(value&&!value.device)value={...value,device:localRole()}
  volatile=value
  try{
+  const key=seatKey(value?.device??localRole())
   // The host's in-memory room survives navigation, but not a document reload.
-  if(value&&!(value.role==='a'&&value.room.startsWith('direct:')))sessionStorage.setItem(storage,JSON.stringify(value))
-  else sessionStorage.removeItem(storage)
+  if(value&&!(value.role==='a'&&value.room.startsWith('direct:')))sessionStorage.setItem(key,JSON.stringify(value))
+  else sessionStorage.removeItem(key)
  }catch{}
 }
 export function publicSeat():Seat|undefined{
- if(volatile)return volatile
+ const device=localRole()
+ if(volatile?.device===device)return volatile
  try{
-  const seat=JSON.parse(sessionStorage.getItem(storage)||'null')
+  const key=seatKey(device)
+  const seat=JSON.parse(sessionStorage.getItem(key)||'null')
+  if(seat?.device&&seat.device!==device)return
   if(seat?.role==='a'&&seat.room?.startsWith('direct:')){
-   sessionStorage.removeItem(storage)
+   sessionStorage.removeItem(key)
    return
   }
   if(seat?.room&&seat.token&&['a','b'].includes(seat.role)&&/^[A-Z0-9]{10}$/.test(seat.code)){
-   volatile=seat
-   return seat
+   volatile={...seat,device}
+   return volatile
   }
  }catch{}
 }
