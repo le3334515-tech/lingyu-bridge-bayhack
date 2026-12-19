@@ -138,7 +138,7 @@ function Reflection({ entry, book, finish, save }: {
         write('');choose('');markAI(false)
       }}>移除这条回答</button>}
     </div>
-    {step!==2&&<Perspective key={step} entry={entry} step={step} useDraft={text=>{
+    {step!==2&&<Perspective key={step} entry={entry} pages={book.pages} step={step} useDraft={text=>{
       setAnswer(text);write(text);choose('custom');markAI(true)
       document.querySelector<HTMLTextAreaElement>('.sy-line textarea')?.focus()
     }}/>}
