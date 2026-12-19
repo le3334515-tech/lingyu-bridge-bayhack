@@ -139,6 +139,9 @@ Ma Shan Zheng，Ma Shan Zheng Project Authors，SIL OFL 1.1，见 public/art/fon
 Noto Serif SC，Adobe 和 Google 等贡献者，SIL OFL 1.1，见 licenses/NotoSerifSC-OFL.txt。
 两种字体均为展示所需的网页子集，浏览器对其他文字使用设备自带字体。
 
+浏览器直连
+PeerJS 1.5.5 及其依赖的版权声明和 MIT、BSD-3-Clause、ISC 许可原文见 licenses/PeerJS-LICENSES.txt。
+
 本地主机与免安装版
 Qwen3-4B-GGUF，Qwen Team，Qwen3-4B-Q4_K_M.gguf，Apache License 2.0。
 https://huggingface.co/Qwen/Qwen3-4B-GGUF

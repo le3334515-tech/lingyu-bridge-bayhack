@@ -4,7 +4,7 @@ import QR from 'qrcode'
 import {copyText} from './Connect'
 import {Chapter,useRound} from './Duo'
 import {SoundButton} from './Journey'
-import {publicCall,publicInvite,publicSeat,rememberSeat,type Seat} from './publicRoom'
+import {listenForPartner,publicCall,publicInvite,publicSeat,rememberSeat,type Seat} from './publicRoom'
 import type {Props} from './shared'
 
 const codePattern=/^[A-Z0-9]{10}$/
@@ -53,8 +53,8 @@ function Invitation({seat,toast}:{seat:Seat;toast:Props['toast']}){
 }
 
 type LobbyProps=Pick<Props,'go'|'toast'>&{
- seat?:Seat; busy:'create'|'join'|undefined; message:string; code:string; edit:(code:string)=>void
- enter:(code?:string)=>void; restart:()=>void
+ seat?:Seat; busy:'create'|'join'|'direct'|undefined; message:string; code:string; edit:(code:string)=>void
+ enter:(code?:string,direct?:boolean)=>void; restart:()=>void
 }
 function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
  const [keypad,showKeys]=useState(false)
@@ -69,6 +69,7 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
   else if(key==='退格')edit(keys.slice(0,-1))
   else if(keys.length<10)edit(keys+key)
  }
+ useEffect(()=>{listenForPartner(seat)},[seat?.room])
  const live=useRound(seat?.room||'',seat?.token)
  const {state,error,expired}=live
  useEffect(()=>{
@@ -77,12 +78,13 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
  if(seat&&state&&state.phase!=='waiting'&&!expired)
   return <Chapter key={state.round+state.phase} {...live} state={state} role={seat.role} go={go} newRoom={restart}/>
  const host=seat?.role==='a'&&!expired
+ const direct=seat?.room.startsWith('direct:')
  return <main className={'duo-wait duo-public'+(keypad?' code-pad-open':'')} aria-label="双人灵语">
   <div className="j-tools"><button className="j-tool" onClick={()=>go('home')} aria-label="回到园子"><ChevronLeft/></button><SoundButton/></div>
   <section>
    <h1>桃花共读</h1>
-   <p role="status">{joining?'正在加入…':busy?'正在生成邀请，也可以直接输入对方的码。':expired?'房间已失效，请更换邀请。':error||
-    (host?'请对方扫码或打开链接，两人到齐后自动开始。':seat?'已加入，等'+(state?.names?.a||'小满')+'回到共读页。':'输入对方的同行码，或发起新邀请。')}</p>
+   <p role="status">{joining?'正在加入…':busy==='direct'?'正在建立直连…':busy?'正在生成邀请，也可以直接输入对方的码。':expired?'房间已失效，请更换邀请。':error||
+    (host?direct?'直连中，请对方输码。两人都要保持页面打开。':'不用同一 Wi-Fi。弱网时会尝试设备直连。':seat?'已加入，等'+(state?.names?.a||'小满')+'回到共读页。':'输入同行码即可联机，不用连同一个 Wi-Fi。')}</p>
    {host&&<Invitation seat={seat} toast={toast}/>}
    <form className="code-form" onSubmit={e=>{
     e.preventDefault()
@@ -116,6 +118,7 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
    {message&&<p role="alert">{message}</p>}
    <div className="actions">
     <button className="btn ghost small" disabled={!!busy} onClick={()=>enter()}><RefreshCw size={14}/>{seat?'更换邀请':'发起邀请'}</button>
+    {!direct&&<button className="btn ghost small" disabled={joining||busy==='direct'} onClick={()=>enter(undefined,true)}>直连邀请</button>}
     <button className="btn ghost small" onClick={()=>go('scroll')}>同机体验</button>
    </div>
   </section>
@@ -132,8 +135,8 @@ export default function PublicDuo({id,go,toast}:Props){
  const [generation,reset]=useState(0)
  const [busy,setBusy]=useState<LobbyProps['busy']>()
  const active=useRef<{ctrl:AbortController;action:'create'|'join'}|null>(null)
- async function enter(target?:string){
-  if(active.current&&(active.current.action==='join'||!target))return
+ async function enter(target?:string,direct=false){
+  if(active.current&&(active.current.action==='join'||!target&&!direct))return
   if(target!==undefined&&!codePattern.test(target)){report('同行码应为 10 位字母或数字。');return}
   if(target&&target===seat?.code){report('这是当前房间的同行码，请输入对方的。');return}
   // Joining an existing code takes precedence over a slow background create.
@@ -141,9 +144,17 @@ export default function PublicDuo({id,go,toast}:Props){
   const ctrl=new AbortController()
   const action=target?'join':'create'
   active.current={ctrl,action}
-  setBusy(action);report('')
+  setBusy(direct?'direct':action);report('')
   try{
-   const next=await publicCall<Seat>(target?{action:'join',code:target}:{action:'create'},ctrl.signal)
+   let next:Seat
+   if(direct)next=await (await import('./peerLink')).createDirect(ctrl.signal)
+   else try{
+    next=await publicCall<Seat>(target?{action:'join',code:target}:{action:'create'},ctrl.signal)
+   }catch(error){
+    if(target||ctrl.signal.aborted||!window.RTCPeerConnection||(error as {status?:number}).status)throw error
+    setBusy('direct')
+    next=await (await import('./peerLink')).createDirect(ctrl.signal)
+   }
    if(ctrl.signal.aborted)return
    rememberSeat(next)
    if(invitation!==undefined&&next.code!==invitation){
@@ -155,7 +166,7 @@ export default function PublicDuo({id,go,toast}:Props){
   }catch(err){
    if(!ctrl.signal.aborted){
     const failure=err as Error&{status?:number}
-    report(failure.status?failure.message:target?'暂时连不上共读。同行码已保留，请切换网络后再点「加入」。':'邀请未生成。仍可输入对方的码，或切换网络后再试。')
+    report(failure.status?failure.message:target?'码已保留。可请对方点「直连邀请」，再输入新码。':'网络连接失败，可点「直连邀请」生成新码。')
    }
   }finally{
    if(active.current?.ctrl===ctrl){active.current=null;setBusy(undefined)}
