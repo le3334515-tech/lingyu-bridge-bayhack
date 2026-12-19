@@ -32,39 +32,19 @@
 .garden-tile:enabled:focus-visible{outline-offset:2px}
 .garden-tile:enabled:active{transform:scale(.98)}
 @media(hover:hover){.garden-tile:enabled:hover{transform:translateY(-3px);border-color:#a94428}}
-.garden-die{--half:20px;position:relative;display:grid;place-items:center;width:62px;height:60px;perspective:360px}
+.garden-die{position:relative;display:grid;place-items:center;width:62px;height:60px}
 .garden-die:before{content:'';position:absolute;bottom:0;width:52px;height:10px;border-radius:50%;background:radial-gradient(ellipse,#7538186b,transparent 70%)}
-.die-lift,.die-cube{width:calc(var(--half)*2);height:calc(var(--half)*2);transform-style:preserve-3d}
-.die-lift{transform:rotateX(-16deg) rotateY(19deg)}
-.die-cube{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
-.die-cube span{
- position:absolute;inset:0;border-radius:19%;border:1px solid #bd884e;display:grid;
- grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9%;place-items:center;
- background:linear-gradient(135deg,#fffdf5,#ffe6b7);
- box-shadow:inset 0 0 0 1px #fff5d7,inset 0 -4px 5px #b46b2157;
- transform:rotateY(var(--fy,0deg)) rotateX(var(--fx,0deg)) translateZ(var(--half));backface-visibility:hidden
-}
-.die-cube span:nth-child(2){--fy:90deg}.die-cube span:nth-child(5){--fy:-90deg}
-.die-cube span:nth-child(3){--fx:90deg}.die-cube span:nth-child(4){--fx:-90deg}
-.die-cube span:nth-child(6){--fy:180deg}
-.garden-die[data-die="2"]{--ry:-90deg}.garden-die[data-die="5"]{--ry:90deg}
-.garden-die[data-die="3"]{--rx:-90deg}.garden-die[data-die="4"]{--rx:90deg}
-.garden-die[data-die="6"]{--ry:180deg}
-.die-cube i{width:74%;aspect-ratio:1;border-radius:50%;background:#4e3022;box-shadow:inset 0 1.5px 2px #3d160ca1}
-.die-cube span:first-child i,.die-cube span:nth-child(4) i{background:#bd3320}
-.die-cube span:first-child i{width:138%}
+.garden-die .die-lift{position:relative;overflow:visible}
 @media(prefers-reduced-motion:no-preference){
- html:not([data-motion=quiet]) .garden-die.rolling .die-cube{animation:die-turn .97s cubic-bezier(.24,.32,.18,1) both}
  html:not([data-motion=quiet]) .garden-die.rolling .die-lift{animation:die-hop .97s ease-in both}
  html:not([data-motion=quiet]) .garden-die.rolling:before{animation:die-shade .97s ease-in}
 }
-@keyframes die-turn{from{transform:rotateX(-480deg) rotateY(520deg)}}
 @keyframes die-hop{
  0%{transform:translate(-12px,6px) rotateZ(28deg);animation-timing-function:ease-out}
  32%{transform:translateY(-17px) rotateZ(-17deg)}
  61%{transform:translateY(3px) rotateZ(8deg);animation-timing-function:ease-out}
- 77%{transform:translateY(-5px) rotateY(24deg)}
- 90%{transform:translateY(1px) rotateY(19deg)}
+ 77%{transform:translateY(-5px) rotateZ(-5deg)}
+ 90%{transform:translateY(1px) rotateZ(2deg)}
 }
 @keyframes die-shade{32%{opacity:.25;transform:scale(.68)}61%{opacity:1}77%{opacity:.6}}
 @media(max-width:850px){

@@ -1,4 +1,5 @@
-import type {ReactNode} from 'react'
+import {useLayoutEffect,useState,type ReactNode} from 'react'
+import {dieFaces,pips} from './die'
 import {ChevronRight} from 'lucide-react'
 import {live,publicVisit} from './connected'
 import {names,other,type Props} from './shared'
@@ -16,15 +17,33 @@ const tiles:{id:Destination;title:string;tag:string}[]=[
  {id:'album',title:'同游拾景',tag:'把此刻收进相册'},
  {id:'lights',title:'回望桥灯',tag:'重读共同的约定'}
 ]
-const pips=[[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]]
 
 function Die({value,rolling}:{value:number;rolling:boolean}){
+ const [progress,setProgress]=useState(0)
+ useLayoutEffect(()=>{
+  if(!rolling)return
+  const start=performance.now()
+  let frame=requestAnimationFrame(tick)
+  function tick(now:number){
+   const t=Math.min(1,Math.max(0,(now-start)/970))
+   setProgress(t)
+   if(t<1)frame=requestAnimationFrame(tick)
+  }
+  return()=>cancelAnimationFrame(frame)
+ },[rolling])
+ const faces=dieFaces(value,rolling?progress:1)
  return <div className={'garden-die'+(rolling?' rolling':'')} data-die={value} aria-hidden="true">
-  <div className="die-lift"><div className="die-cube">
-   {pips.map((face,i)=><span key={i}>{face.map(n=><i key={n} style={{
-    gridRow:Math.ceil(n/3),gridColumn:(n-1)%3+1
-   }}/>)}</span>)}
-  </div></div>
+  <svg className="die-lift" width="62" height="60" viewBox="-31 -30 62 60">
+   <defs><linearGradient id="ivory" x2=".35" y2="1">
+    <stop stopColor="#fffdf4"/><stop offset="1" stopColor="#ffe3b1"/>
+   </linearGradient></defs>
+   {faces.map(({index,depth,matrix})=><g key={index} transform={'matrix('+matrix.join(' ')+')'} data-face={index+1}>
+    <rect x="-20" y="-20" width="40" height="40" rx="4" fill="url(#ivory)" stroke="#aa7042"/>
+    <rect x="-19" y="-19" width="38" height="38" rx="4" fill="#994605" opacity={(20-depth)/100} stroke="#fff8d6"/>
+    {pips[index].map(n=><circle key={n} cx={((n-1)%3-1)*11} cy={(Math.ceil(n/3)-2)*11}
+     r={index===0?6.3:3.5} fill={index===0||index===3?'#bc321e':'#4d2a1c'}/>)}
+   </g>)}
+  </svg>
  </div>
 }
 

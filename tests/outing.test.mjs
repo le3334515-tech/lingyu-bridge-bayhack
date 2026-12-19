@@ -1,3 +1,4 @@
+import {dieFaces,pips} from '../src/die.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -174,3 +175,19 @@ for(const cloud of [false,true]){
   assert.equal((await b('again',{round})).phase,'event')
  })
 }
+
+test('骰子翻滚时各面朝向可见，停稳后正面点数与六种服务端结果逐一对应',()=>{
+ for(let value=1;value<=6;value++){
+  for(let i=0;i<=60;i++){
+   const faces=dieFaces(value,i/60)
+   assert.ok(faces.length>=1&&faces.length<=3)
+   for(const {matrix:[a,b,c,d,x,y]} of faces){
+    assert.ok(a*d-b*c>0)
+    assert.ok(Math.abs(x)<=20.001&&Math.abs(y)<=20.001)
+   }
+  }
+  const faces=dieFaces(value,1)
+  assert.equal(faces.length,3)
+  assert.equal(pips[faces.at(-1).index].length,value)
+ }
+})
