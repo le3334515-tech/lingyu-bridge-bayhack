@@ -2,6 +2,10 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.10 · 2026-12-20
+
+[首页题字](./src/main.tsx)与[字形子集](./art/home-fonts.py)同步更新。[深读请求](./src/portraitRequest.ts)和[核对界面](./src/PortraitAI.tsx)处理长时间无响应、超时后重试和迟到回复。参见[实测记录](./evidence/v1.5.10/README.md)。
+
 ## v1.5.9 · 2026-12-20
 
 [自卷](./src/PortraitAI.tsx)支持逐行核对本人记录和单次授权。[分析服务](./cloud/portrait.mjs)在服务端请求模型，验证引文并取消多余请求。查看[上线验证](./evidence/v1.5.9/README.md)。
