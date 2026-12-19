@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react'
 import {useDuoHistory} from './duoHistory'
 import {publicVisit} from './connected'
+import {practice} from './lensPractice'
 import {PortraitAI} from './PortraitAI'
 import {historyItems,lenses,portrait,type HistoryItem,type Lens} from './portrait'
 import type {Entry} from './self-book'
@@ -13,15 +14,17 @@ const describe:Record<Lens,string>={
   心理学:'把当时的感受、猜想和需要分开看。',
   社会学:'看看不同关系里，谁在承担责任，谁在协调彼此的期待。',
   MBTI:'从精力、信息、判断和安排四个角度对照。同一人可以用到两种方式。',
-  荣格八维:'从八种注意和判断方式回看具体表达。没有提到的方面暂时留白。'
+  荣格八维:'从八种方式回看，你先注意到了什么，又是怎么判断的。'
 }
 const date=(t:number)=>new Date(t).toLocaleDateString('zh-CN')
 type Analysis=ReturnType<typeof portrait>
-function Evidence({signal,index}:{signal:Analysis['signals'][number];index:Map<string,HistoryItem>}){
+function Evidence({signal,index,selected,toggle}:{
+  signal:Analysis['signals'][number];index:Map<string,HistoryItem>;selected:boolean;toggle:(label:string)=>void
+}){
   const {label,hits,question}=signal
-  if(!hits.length)return <div className="hp-missing"><span>{label}</span><span>暂无</span></div>
-  return <details className="hp-signal">
-    <summary><span>{label}</span><span>{hits.length} 条</span></summary>
+  const exercise=practice[label.split(' ')[0]]
+  return <details className="hp-signal" data-picked={selected}>
+    <summary><span>{label}</span><span>{selected?'已选':hits.length?hits.length+' 条':'对照'}</span></summary>
     <div>
       {hits.map(h=>{
         const row=index.get(h.key)!
@@ -31,6 +34,13 @@ function Evidence({signal,index}:{signal:Analysis['signals'][number];index:Map<s
           <p>{h.text.slice(0,at)}<mark>{h.word}</mark>{h.text.slice(at+h.word.length)}</p>
         </blockquote>
       })}
+      {exercise&&<div className="hp-inquiry">
+        <p>{exercise[0]}</p>
+        <button type="button" className="hp-pick" aria-pressed={selected} onClick={()=>toggle(label)}>
+          {selected?'取消选择':'这次像我'}
+        </button>
+        {selected&&<p className="hp-try" role="status">试着说「{exercise[1]}」</p>}
+      </div>}
       <p>{question}</p>
     </div>
   </details>
@@ -41,10 +51,16 @@ function Results({rows,lens}:{rows:HistoryItem[];lens:Lens}){
   const index=useMemo(()=>new Map(rows.map(row=>[row.key,row])),[rows])
   const groups=lens==='MBTI'?['精力从何而来','留意哪些信息','如何做判断','怎样安排生活']:null
   const visible=lens==='荣格八维'?signals:signals.filter(s=>s.hits.length)
-  const line=(s:Analysis['signals'][number])=><Evidence key={s.label} signal={s} index={index}/>
+  const [picked,setPicked]=useState<string[]>([])
+  const interactive=lens==='MBTI'||lens==='荣格八维'
+  function toggle(label:string){
+    setPicked(prev=>prev.includes(label)?prev.filter(l=>l!==label):[...prev,label])
+  }
+  const line=(s:Analysis['signals'][number])=><Evidence key={s.label} signal={s} index={index}
+    selected={picked.includes(s.label)} toggle={toggle}/>
   return <div className="portrait-results">
     <div className="hp-observation" aria-live="polite">
-      <small>{describe[lens]}</small>
+      <small>{rows.length?'本机回看 · '+rows.length+' 条记录':'自我对照'}　{describe[lens]}</small>
       <p>{note}</p>
       {!!examples.length&&<div className="hp-compare">
         {examples.map(h=><blockquote key={h.key}>
@@ -54,10 +70,20 @@ function Results({rows,lens}:{rows:HistoryItem[];lens:Lens}){
       </div>}
       {question&&<strong>{question}</strong>}
     </div>
+    {interactive&&<div className="hp-practice">
+      <p>点开一项，选「这次像我」，试着把你的想法说出来。可多选。</p>
+      {picked.length>0&&<div aria-live="polite" className="hp-expressions">
+        <header><strong>这次我的做法</strong>
+          <button className="sy-link" type="button" onClick={()=>setPicked([])}>清空选择</button>
+        </header>
+        <p>{picked.join('、')}</p>
+      </div>}
+    </div>}
     {groups?groups.map((title,i)=><div className="hp-pair" key={title}>
       <small>{title}</small><div className="hp-lines">{signals.slice(i*2,i*2+2).map(line)}</div>
     </div>):<div className="hp-lines">{visible.map(line)}</div>}
-    <small>按记录计数，点开一项核对原话。{rows.length===1?'目前只有一条记录，只看这一次。':'同一条可有多种表达。'}不做人格定型或诊断。</small>
+    <small>{interactive?'选择只用于本次对照，切换视角就清空，不计入原话。':''}
+      {rows.length>0?'条数按记录统计，点开可核对原话。':''}不做人格定型或诊断。</small>
   </div>
 }
 
@@ -98,12 +124,14 @@ export function HistoryPortrait({role,stories,pages,toast,go,inspect}:PortraitPr
       {filters.map(([value,label])=><button key={value} aria-pressed={value===scope} onClick={()=>{select(value);ask('')}}>{label}</button>)}
     </div>
     <small className="hp-count">单人 {solo} 页 · 双人 {items.length-solo} 条　{publicVisit?'默认在本机分析':'仅在本机分析'}</small>
-    {rows.length>0?<div key={scope}>
+    <div key={scope}>
       <div className="hp-tabs" role="group" aria-label="回看视角">
         {lenses.map(name=><button className="lens-tab" key={name} onClick={()=>change(name)} aria-pressed={lens===name}>{name}</button>)}
       </div>
-      {publicVisit&&<PortraitAI key={role} rows={rows} lens={lens}/>}
-      <Results key={lens} rows={rows} lens={lens}/>
+      {rows.length>0&&publicVisit&&<PortraitAI key={role} rows={rows} lens={lens}/>}
+      {(rows.length>0||lens==='MBTI'||lens==='荣格八维')&&
+        <Results key={JSON.stringify([lens,role,rows.map(r=>[r.key,r.time])])} rows={rows} lens={lens}/>}
+      {rows.length>0?<>
       <details className="portrait-sources">
         <summary>查看原话依据 · {rows.length} 条</summary>
         <ol>{rows.map(row=><li key={row.key}>
@@ -127,11 +155,12 @@ export function HistoryPortrait({role,stories,pages,toast,go,inspect}:PortraitPr
         {old.map(row=><header key={row.key}><strong>{row.source}</strong><small>{date(row.time)}</small>
           <button className="sy-link" onClick={()=>go(row.story!,row.id)}>去原页撤回</button></header>)}
       </details>}
-    </div>:<div className="portrait-results hp-empty">
+      </>:<div className="portrait-results hp-empty">
       <p>还没有{scope==='all'?'':scope==='solo'?'单人':'双人'}记录可供回看。</p>
       {scope!=='duo'&&<p>在「观心」写下一件小事，私存到自卷。</p>}
       {scope!=='solo'&&<p>双人结灯后点「存入我的自卷」，只留下你写的三段话。</p>}
-    </div>}
+      </div>}
+    </div>
     <Methods/>
   </section>
 }

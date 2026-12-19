@@ -32,14 +32,13 @@
 .hp-pair>small {display:block;margin:4px 0;color:var(--jade);font-weight:600}
 .history-portrait summary {cursor:pointer;color:#693f31;padding:10px 0;line-height:1.55}
 .history-portrait summary::marker {color:var(--red);font-size:.78em}
-.history-portrait details,.hp-missing {border-top:1px solid var(--hp-rule)}
-.hp-signal summary,.hp-missing {
+.history-portrait details {border-top:1px solid var(--hp-rule)}
+.hp-signal summary {
   display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:43px;line-height:1.4;
 }
 .hp-signal summary {color:var(--ink);list-style:none}
 .hp-signal summary::-webkit-details-marker {display:none}
-.hp-missing {color:#806c5d}
-.hp-signal summary span:last-child,.hp-missing span:last-child {font-size:13px;flex:none}
+.hp-signal summary span:last-child {font-size:13px;flex:none}
 .hp-signal summary span:last-child {color:var(--red)}
 .hp-signal summary span:last-child::after {content:'﹢';margin-left:3px}
 .hp-signal[open] summary span:last-child::after {content:'﹣'}
@@ -121,3 +120,17 @@
 @container (max-width:285px){
   .history-portrait .hp-filter,.history-portrait .hp-tabs,.history-portrait .hp-count {font-size:12px}
 }
+
+.hp-ai-focus {color:var(--jade);font-weight:600;font-size:17px;margin:5px 0;line-height:1.55}
+.hp-ai-result,.hp-signal,.hp-observation,.hp-practice {overflow-wrap:anywhere}
+.hp-practice {font-size:14px;line-height:1.65;color:#704c39;margin:3px 0 14px}
+.hp-expressions {margin-top:8px;padding:8px 13px;background:#fff9e899;border-left:2px solid #49806f}
+.hp-expressions header {justify-content:space-between}
+.hp-expressions p {padding:5px 0;color:var(--ink);font-size:15px}
+.hp-inquiry p.hp-try {color:#2b5a51;margin-top:8px;padding-left:10px;border-left:2px solid #49806f}
+.hp-inquiry {background:#fff9eb87;border-radius:5px;padding:10px 12px;margin:3px 0 7px}
+.hp-inquiry p {color:var(--ink);font-size:15px}
+.history-portrait .hp-pick {min-height:40px;margin-top:7px;border-radius:6px;padding:5px 14px;border:1px solid #a5443299;color:var(--red);font-size:14px}
+.history-portrait .hp-pick[aria-pressed=true] {background:#305e53;border-color:#305e53;color:#fff8e9}
+.hp-signal[data-picked=true] summary span:last-child {color:var(--jade);font-weight:600}
+.hp-signal summary:focus-visible,.hp-inquiry button:focus-visible {outline:2px solid #9e3724;outline-offset:-2px}

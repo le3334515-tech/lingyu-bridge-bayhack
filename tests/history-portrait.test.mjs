@@ -117,3 +117,35 @@ test('确认移除本人一轮双人历史后重新计算画像，另一角色�
  assert.equal(s.q('.duo-record'),null)
  assert.doesNotMatch(panel(s).textContent,/松桥灯会|另一角色的私存原话/)
 })
+
+test('没有历史也能逐项对照 MBTI 和荣格八维，选择可撤销，不会被当成历史',async t=>{
+ const s=await profile(t)
+ for(const lens of ['MBTI','荣格八维']){
+  await press(s,lens)
+  assert.equal(s.all('.hp-lines details.hp-signal').length,8)
+  assert.doesNotMatch(results(s),/暂无/)
+  const options=new Set()
+  for(const item of s.all('.hp-lines details.hp-signal')){
+   await s.tap(item.querySelector('summary'))
+   const prompt=item.querySelector('.hp-inquiry')
+   assert.ok(prompt&&item.open)
+   options.add(prompt.querySelector('p').textContent)
+   const button=prompt.querySelector('.hp-pick')
+   await s.tap(button)
+   assert.equal(button.getAttribute('aria-pressed'),'true')
+   assert.ok(s.q('.hp-expressions p').textContent.includes(item.querySelector('summary span').textContent))
+   assert.match(item.querySelector('.hp-try').textContent,/试着说「.{6,}」/)
+   assert.equal(s.q('.portrait-sources'),null)
+   await s.tap(button)
+   assert.equal(s.q('.hp-expressions'),null)
+  }
+  assert.equal(options.size,8)
+  await s.tap(s.q('.hp-pick'))
+  await press(s,'清空选择')
+  assert.equal(s.q('.hp-expressions'),null)
+  await s.tap(s.q('.hp-pick'))
+ }
+ await press(s,'心理学')
+ assert.equal(s.q('.hp-expressions'),null)
+ assert.equal(s.q('.hp-ai-toggle'),null)
+})

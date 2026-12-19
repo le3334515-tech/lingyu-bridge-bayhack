@@ -112,7 +112,7 @@ export function chapters({publicVisit,online,member,paired,voice,model,external}
    steps:[
     ['留一条记录','在观心点「保存给自己」，或在结灯后点「存入我的自卷」。'],
     ['选范围','选「全部」「单人灵语」或「双人灵语」。'],
-    ['对照原话','点开一条线索，看看哪些心情反复出现。'],
+    ['换个角度','心理学看感受，社会学看互动。选 MBTI 或荣格八维，点开一项选「这次像我」，看一句表达示例。'],
     ...(publicVisit?[['AI 深读','选视角，勾选自己的记录，核对原话后确认，点「开始分析」。'] as [string,string]]:[])
    ],aside:publicVisit?'默认在本机分析。AI 深读仅将本次勾选的原话和视角发给阿里云百炼 DeepSeek。':'只分析自己的记录。新存的双人记录只留在这台设备。',
    faq:[['想移除记录？','手记里点「删除这页」。共读副本在「管理双人记录」里点「移除」并确认。'],
@@ -151,4 +151,3 @@ export function matches(c:Chapter,query:string){
  const body=clean([c.title,c.headline,c.summary,c.duoHint,...c.steps.flat(),c.aside,...c.faq.flat(),c.tags].join(' '))
  return query.trim().split(/\s+/).every(word=>body.includes(clean(word)))
 }
-
