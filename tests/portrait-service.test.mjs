@@ -1,0 +1,132 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {portraitRequest} from '../cloud/portrait.mjs'
+
+const origin='https://le3334515-tech.github.io'
+const endpoint='https://example.invalid/api/portrait'
+const upstream='https://ws-test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions'
+const input={consent:true,lens:'feeling',passages:['我在想哪天改期更合适。']}
+const answer={anchor:'改期',thought:'我可能更想早点定下时间。',question:'你当时最希望听到什么？'}
+const reply=value=>Response.json({choices:[{message:{content:JSON.stringify(value)}}]})
+
+function service(){
+ const env={
+  get DB(){assert.fail('分析不应访问数据库')},
+  LINGYU_LLM_URL:upstream,LINGYU_LLM_KEY:'test-only'
+ }
+ const calls=[]
+ async function request(body=input,{site=origin,type='text/plain;charset=UTF-8',respond=()=>reply(answer)}={}){
+  const headers={'Content-Type':type,'CF-Connecting-IP':'192.0.2.1'}
+  if(site!==null)headers.Origin=site
+  const raw=typeof body==='string'||body instanceof Uint8Array?body:JSON.stringify(body)
+  const req=new Request(endpoint,{method:'POST',headers,body:raw})
+  const send=async(url,init)=>{
+   calls.push(new Request(url,init))
+   return respond()
+  }
+  return portraitRequest(req,env,send)
+ }
+ return {request,calls,env}
+}
+
+test('仅向指定模型发送确认片段，返回三项建议，不访问数据库',async()=>{
+ const {request,calls}=service()
+ const res=await request()
+ assert.equal(res.status,200)
+ assert.equal(res.headers.get('Access-Control-Allow-Origin'),origin)
+ assert.equal(res.headers.get('Cache-Control'),'no-store')
+ assert.deepEqual(await res.json(),{source:'remote',...answer})
+ assert.equal(calls.length,1)
+ const [out]=calls
+ assert.equal(out.url,upstream)
+ assert.equal(out.method,'POST')
+ assert.equal(out.redirect,'manual')
+ assert.equal(out.headers.get('Authorization'),'Bearer test-only')
+ assert.equal(out.headers.has('CF-Connecting-IP'),false)
+ const payload=await out.json()
+ assert.equal(payload.model,'deepseek-v4.1-flash')
+ assert.equal(payload.enable_thinking,false)
+ assert.deepEqual(payload.messages.map(m=>m.role),['system','user'])
+ assert.deepEqual(JSON.parse(payload.messages[1].content),input.passages)
+ assert.doesNotMatch(JSON.stringify(payload),/test-only|192\.0\.2\.1/)
+})
+
+test('来源错误、未明确同意或输入无效时不请求模型',async()=>{
+ const {request,calls}=service()
+ for(const site of [null,'null',origin+'.invalid']){
+  assert.equal((await request(input,{site})).status,403)
+ }
+ for(const consent of [undefined,false,'true',1]){
+  assert.equal((await request({...input,consent})).status,400)
+ }
+ for(const body of ['{',null,[],{...input,lens:'other'}]){
+  assert.equal((await request(body)).status,400)
+ }
+ for(const passages of [[],[' '],[42],input.passages[0],[...input.passages,...input.passages],['字'.repeat(1201)]]){
+  assert.equal((await request({...input,passages})).status,400)
+ }
+ for(const extra of [{book:{draft:'未确认'}},{model:'other'},{provider:'example.invalid'},{messages:[]}]){
+  assert.equal((await request({...input,...extra})).status,400)
+ }
+ assert.equal(calls.length,0)
+})
+
+test('未配置密钥或服务地址不受支持时不发送用户内容',async()=>{
+ const {request,calls,env}=service()
+ delete env.LINGYU_LLM_KEY
+ assert.equal((await request()).status,503)
+ env.LINGYU_LLM_KEY='test-only'
+ env.LINGYU_LLM_URL='https://example.invalid/v1/chat/completions'
+ assert.equal((await request()).status,503)
+ assert.equal(calls.length,0)
+})
+
+test('拒绝伪装的内容类型、损坏的 UTF-8 与超长请求体，正常 JSON 仍可发送',async()=>{
+ const {request,calls}=service()
+ const malformed=new TextEncoder().encode(JSON.stringify(input))
+ malformed[malformed.findIndex(n=>n>127)]=255
+ assert.equal((await request(input,{type:'text/plainx'})).status,400)
+ assert.equal((await request(malformed)).status,400)
+ assert.equal((await request(' '.repeat(24000)+JSON.stringify(input))).status,400)
+ assert.equal(calls.length,0)
+ assert.equal((await request(input,{type:'application/json'})).status,200)
+ assert.equal(calls.length,1)
+})
+
+test('模型编造依据、添加未选经历、返回额外字段或请求失败时不交付结果',async()=>{
+ const {request,calls}=service()
+ for(const respond of [
+  ()=>reply({...answer,anchor:'下雨'}),
+  ()=>reply({...answer,thought:'我习惯提前把时间定下来。'}),
+  ()=>reply({...answer,question:'你说“今天没空”的时候最关心什么？'}),
+  ()=>reply({...answer,question:'你上次和同事吵架是什么时候？'}),
+  ()=>reply({...answer,extra:'越界字段'}),
+  ()=>Response.json({choices:[]}),
+  ()=>new Response('test-only',{status:503}),
+  ()=>{throw Error('test-only')}
+ ]){
+  const res=await request(input,{respond})
+  assert.equal(res.status,502)
+  assert.doesNotMatch(await res.text(),/下雨|同事|越界字段|test-only|改期|习惯|没空/)
+ }
+ assert.equal(calls.length,8)
+})
+
+test('同一地址的并发分析独立发出，回复顺序不同也只返回各自的依据',async()=>{
+ const {request,calls}=service()
+ const entries=Array.from({length:8},(_,i)=>({
+  anchor:'安排'+i,passages:['我在想安排'+i+'何时改期更合适。'],pending:Promise.withResolvers()
+ }))
+ const jobs=entries.map(({passages,pending})=>request({...input,passages},{respond:()=>pending.promise}))
+ await new Promise(resolve=>setImmediate(resolve))
+ const sent=calls.length
+ for(const {anchor,pending} of [...entries].reverse())pending.resolve(reply({...answer,anchor}))
+ const responses=await Promise.all(jobs)
+ assert.equal(sent,entries.length)
+ for(const [i,res] of responses.entries()){
+  assert.equal(res.status,200)
+  assert.deepEqual(await res.json(),{source:'remote',...answer,anchor:entries[i].anchor})
+ }
+ const sentTexts=await Promise.all(calls.map(async req=>JSON.parse((await req.json()).messages[1].content)))
+ assert.deepEqual(sentTexts.sort(),entries.map(e=>e.passages).sort())
+})
