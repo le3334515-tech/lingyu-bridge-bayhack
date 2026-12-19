@@ -1,4 +1,4 @@
-import worker from '../cloud/worker.mjs'
+import {roomWorker as worker} from '../cloud/worker.mjs'
 
 const failure=(message,status)=>Object.assign(new Error(message),{status})
 const result=changes=>({meta:{changes}})

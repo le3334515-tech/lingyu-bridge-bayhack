@@ -1,4 +1,5 @@
 // Anonymous rooms share a seat for reading and garden activities.
+import {portraitRequest} from './portrait.mjs'
 import {gardenInbox,updateGarden} from './garden.mjs'
 import {gate,leaveOuting,outingView} from '../api/outing.mjs'
 
@@ -155,7 +156,7 @@ async function run(db,input){
  }
  check(false,'正在同步，请稍后重试。')
 }
-export default {
+export const roomWorker={
  async fetch(request,env){
   const url=new URL(request.url)
   if(url.pathname==='/')return Response.redirect(web+'#duo',302)
@@ -184,5 +185,12 @@ export default {
   }catch(e){
    return e.status?json({error:e.message},e.status):json({error:'服务暂时繁忙，请重试。'},503)
   }
+ }
+}
+
+export default {
+ fetch(request,env){
+  if(new URL(request.url).pathname==='/api/portrait')return portraitRequest(request,env)
+  return roomWorker.fetch(request,env)
  }
 }
