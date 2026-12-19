@@ -1,6 +1,6 @@
 # 灵语桥
 
-BayHack 参赛开源版　·　[v1.2.0](./VERSION.md)　·　[开发溯源与原始提交](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.2.0](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **先读懂自己，再读懂彼此。**
 
@@ -11,6 +11,14 @@ BayHack 参赛开源版　·　[v1.2.0](./VERSION.md)　·　[开发溯源与原
 有些话，打出来又删掉了。灵语桥让你先在「观心」里写下事情和感受，再选出愿意让对方读到的一句。两个人可以隔着一座桃花桥，各自说完，再一起读。
 
 ![桃花共读 · 近岸拾石，对岸等候](./release/桃花共读-双人入画.jpg)
+
+## 一张牌是怎样改出来的
+
+在 [0.5.0 原型](./evidence/v0.5.0/Scroll.tsx)里，四张牌并排翻面。两个人的原话挤在一张窄牌里，很难看清。后来我们让[牌从原位展开](./src/Journey.tsx)，给两个人的原话留出空间。到了游园版，打开[心意画牌](./src/ChoiceDeck.tsx)可以先读，选中后还可以改，最后一步才提交。
+
+[按五个阶段查看代码和测试](./STEPS.md)　·　[对比初版与游园版的 20 个同路径文件](./evidence/continuity.json)
+
+原型来自留存包，第一条源码提交已包含前后端。各阶段标签是后来添加的索引，保留了它们指向的原始提交。AI 辅助与第三方组件列在[材料清单](./MATERIALS.md)中。
 
 ## 一部手机，走完一次桃花共读
 
