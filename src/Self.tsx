@@ -146,12 +146,12 @@ function Reflection({ entry, book, finish, save }: {
 }
 
 function Portrait({ pattern, inspect, review,share }: {
-  pattern: Pattern, inspect: (e: Entry) => void, review: () => void,share?:()=>void
+  pattern: Pattern, inspect: (e: Entry) => void, review?: () => void,share?:()=>void
 }) {
   const { support, exceptions, status } = pattern
   return <article className="sy-portrait">
     <div className="sy-row">
-      <strong>{pattern.title}</strong><small className="sy-state">{support[0].demo && '示例 · '}{pattern.lens?'联网建议 · '+pattern.lens+' · ':pattern.byAI?'本机 AI 归纳 · ':''}{statuses[status]}</small>
+      <strong>{pattern.title}</strong><small className="sy-state">{support[0].demo && '示例 · '}{pattern.lens?'联网建议 · '+pattern.lens+' · ':pattern.byAI?'本机 AI 归纳 · ':''}{review?statuses[status]:'只读'}</small>
     </div>
     <p>{pattern.text}</p>
     {status==='pending'&&<small className="sy-tip">{observationPrompt(pattern)}</small>}
@@ -163,12 +163,18 @@ function Portrait({ pattern, inspect, review,share }: {
       </button>)}
       {!exceptions.length && <small className="sy-tip">还没记录过不同的选择。</small>}
     </>}
-    <div className="sy-row">
+    {review && <div className="sy-row">
       <small>上次确认 · {date(pattern.confirmed)}</small>
       {status==='accepted'&&share&&<button className="sy-link" onClick={share}>分享这一段</button>}
       <button className="btn small" onClick={review}><PencilLine size={15}/>{status === 'pending' ? '修改或确认' : '重新审视'}</button>
-    </div>
+    </div>}
   </article>
+}
+
+// A preview for books without example entries. Never insert it into the user's book.
+function SamplePreview({ inspect }: { inspect: (e: Entry) => void }) {
+  const [sample] = useState(() => patterns(seedBook('a'))[0])
+  return <Portrait pattern={sample} inspect={inspect} />
 }
 
 function ReviewEditor({ pattern, onSave,onDelete }: { pattern: Pattern, onSave: (r: Review) => void,onDelete:()=>void }) {
@@ -207,6 +213,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   const [entry, setEntry] = useState<Entry>(() => id === 'example' ? example() : book.drafts.find(e=>e.id===id)||book.pages.find(e=>e.id===id)||blank())
   const [view, setView] = useState<View>(page === 'profile' ? 'profile' : 'write')
   const [origin, setOrigin] = useState<View>('pages')
+  const [sampleView, setSampleView] = useState<'closed'|'open'|'return'>('closed')
   const [review, setReview] = useState<Pattern>()
   const [pieceSource,setPieceSource]=useState<{from:View;lines:{label:string;text:string}[]}>({from:'detail',lines:[]})
   const [deleting, setDeleting] = useState(false)
@@ -219,6 +226,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   const [extras, setExtras] = useState(false)
   const [more,setMore]=useState(false)
   const privatePage = book.pages.find(e => e.id === entry.id)
+  const previewOnly = entry.demo && !privatePage && origin === 'profile'
   const draft = book.drafts.find(e => e.id === entry.id)
   const canWrite = nonempty(entry.fact)
   const partner = names[other(role)]
@@ -240,6 +248,14 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
     if(flow)flow.scrollTop=0
     scrollPage()
   }, [view])
+
+  useLayoutEffect(() => {
+    if (view !== 'profile' || sampleView !== 'return') return
+    const summary = document.querySelector<HTMLElement>('.sy-samples > summary')
+    summary?.focus({ preventScroll: true })
+    summary?.scrollIntoView?.({ block: 'start' })
+    setSampleView('open')
+  }, [view, sampleView])
 
   function store(next: Book,auto=false) {
     if(online.member)return putBook(next,auto)
@@ -286,6 +302,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   }
 
   function inspect(e: Entry, from: View) {
+    if (e.demo && from === 'profile') setSampleView('return')
     setDeleting(false)
     setEntry(e)
     setOrigin(from)
@@ -293,6 +310,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
   }
 
   function remove(onlyDraft: boolean) {
+    if (entry.demo) setSampleView('closed')
     store(revise({ ...book, pages: onlyDraft ? book.pages : book.pages.filter(s => s.id !== entry.id),
       drafts: book.drafts.filter(s => s.id !== entry.id) }))
     setEntry(blank())
@@ -503,13 +521,28 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
           toast('放入待确认画像，可继续修改')
         }}/>
         <Discover book={book} add={({key,chosen,text,sources,byAI,status})=>store({...book,reviews:{...book.reviews,[key]:{chosen,text,sources,byAI,status}}})}/>
-        <div className="sy-row sy-setting">
-          <div><strong>观心可引用历史</strong><small>下次想一想时，要参考以前的记录吗？仅引用你已确认的观察。</small></div>
-          <button role="switch" aria-label="观心可引用历史" aria-checked={book.history} onClick={() => store({ ...book, history: !book.history })}><i/></button>
+        <div className="sy-setting">
+          <button className="sy-row" role="switch" aria-label="观心可引用历史" aria-describedby="sy-history-hint"
+            aria-checked={!!book.history} onClick={() => store({ ...book, history: !book.history })}>
+            <span><strong>观心可引用历史</strong><small id="sy-history-hint">{!book.history
+              ? '已关闭 · 观心只看本次内容，已有观察仍会保留。'
+              : ownPatterns.some(p=>p.status==='accepted'&&p.confirmed)
+                ? '已开启 · 在「相似经历」中，只引用你已确认的同类观察。'
+                : '已开启 · 先确认自己的观察，观心才会在「相似经历」中引用。'}</small></span>
+            <span className="sy-track" aria-hidden="true"><i/></span>
+          </button>
         </div>
-        {samples.length>0&&<details className="sy-samples"><summary>看看「周五改约」示例画像</summary>
-          {samples.map(p=><Portrait key={p.key} pattern={p} inspect={e=>inspect(e,'profile')} review={()=>{setReview(p);setView('review')}}/>)}
-        </details>}
+        <details className="sy-samples" open={sampleView !== 'closed'}
+          onToggle={e=>{
+            if (!e.currentTarget.open) setSampleView('closed')
+            else if (sampleView === 'closed') setSampleView('return')
+          }}>
+          <summary>看看「周五改约」示例画像</summary>
+          <small>点开原记录，看看这条观察是怎么来的。示例不会用于你的历史分析。</small>
+          {samples.map(p=><Portrait key={p.key} pattern={p} inspect={e=>inspect(e,'profile')}
+            review={()=>{setSampleView('return');setReview(p);setView('review')}}/>)}
+          {!samples.length && sampleView !== 'closed' && <SamplePreview inspect={e=>inspect(e,'profile')} />}
+        </details>
       </div>}
 
       {view === 'review' && review && <ReviewEditor pattern={review} onDelete={()=>{
@@ -553,6 +586,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
           : <button className="sy-link" onClick={() => go('read', invitation.id)}>
             查看共读与分享状态<ChevronRight size={15} />
           </button>)}
+        {previewOnly ? <div className="actions sy-foot">{action('返回示例画像', 'profile', <BookOpen size={16}/>)}</div> : <>
         <div className="actions sy-foot">
           <button className="btn primary" onClick={() => start(draft || entry)}><PencilLine size={16}/>{draft ? '继续修改' : '修改或补记'}</button>
           {!entry.demo&&<button className="btn" onClick={()=>shareOne([{label:'发生的事',text:entry.fact},...choices,{label:'后续变化',text:entry.after}])}>分享这一段</button>}
@@ -561,6 +595,7 @@ export default function Self({ role, page, id, go, toast, put, stories }: Props)
         </div>
         {copyFailed && <small>请在上方选中开场白后手动复制。</small>}
         {discard(false)}
+        </>}
       </div>}
     </div>
   </Panel>

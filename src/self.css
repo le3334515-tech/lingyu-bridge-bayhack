@@ -97,11 +97,18 @@
 .sy .sy-record small, .sy .sy-setting small { display: block; }
 .sy .sy-record small { margin-bottom: 4px; }
 .sy .sy-record > span, .sy .sy-index > span:nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sy .sy-setting { flex-wrap: nowrap; border-top: 1px solid var(--line); padding-top: 16px; }
+.sy .sy-setting { border-top: 1px solid var(--line); }
+.sy .sy-setting button {
+  width: 100%; flex-wrap: nowrap; min-height: 44px; text-align: left;
+  background: none; color: inherit; font: inherit; border: 0; padding: 16px 0 4px;
+}
 .sy .sy-setting small { margin-top: 4px; }
-.sy .sy-setting button { display: grid; padding: 3px; border-radius: 20px; border: 0; width: 43px; background: #b6a89a; flex-shrink: 0; }
-.sy .sy-setting button i { width: 18px; height: 18px; border-radius: 50%; background: var(--paper); }
-.sy .sy-setting button[aria-checked=true] { background: var(--jade); }
+.sy .sy-setting .sy-track {
+  display: grid; box-sizing: border-box; width: 46px; height: 26px; padding: 3px;
+  border-radius: 20px; background: #877466; flex-shrink: 0;
+}
+.sy .sy-setting .sy-track i { width: 20px; height: 20px; border-radius: 50%; background: var(--paper); }
+.sy .sy-setting button[aria-checked=true] .sy-track { background: var(--jade); }
 .sy .sy-setting button[aria-checked=true] i { justify-self: end; }
 .sy .sy-discard { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
 .sy .sy-empty { padding: 25px 12px; color: var(--muted); font: 16px/1.8 var(--serif); }
