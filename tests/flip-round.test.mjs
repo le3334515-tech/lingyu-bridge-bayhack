@@ -299,6 +299,38 @@ test('寻根可私藏，重新进入后只公开本人选中的一句',async t=>
  hidden(a,secret)
 })
 
+test('两人错时交牌，首页优先续读未读原话，读完后消除提醒',async t=>{
+ let a=await create(t)
+ const first='其实我怕你在雨中白等。',second='原来我们想到一起了。'
+ await card(a,1)
+ await share(a,first)
+ await close(a)
+ await a.tap(a.q('.ft-back'))
+ await a.tap(a.q('.ft-menu'))
+ await pass(a,'云舟',first)
+ await a.tap('回到桥边')
+ a=await open(t,a)
+ assert.ok(a.q('.ft-entry i'))
+ await a.tap(a.q('.ft-entry'))
+ assert.equal(a.q('.ft-sheet').getAttribute('aria-label'),'听潮')
+ hidden(a,first)
+ await share(a,second)
+ assert.deepEqual(sayings(a),[second,first])
+ await close(a)
+ await a.tap(a.q('.ft-back'))
+ await a.tap(a.q('.ft-menu'))
+ await pass(a,'小满',second)
+ await a.tap('回到桥边')
+ a=await open(t,a)
+ assert.ok(a.q('.ft-entry i'))
+ await a.tap(a.q('.ft-entry'))
+ assert.deepEqual(sayings(a),[first,second])
+ await close(a)
+ await a.tap(a.q('.ft-back'))
+ assert.ok(a.q('.ft-entry'))
+ assert.equal(a.q('.ft-entry i'),null)
+})
+
 test('结灯由另一人确认，两人分次添灯和茶，刷新后可从园中旧物重访并撤回收藏',async t=>{
  let a=await create(t)
  const first='我想早点出门。',second='我愿意提前查车次。',pledge='一起留出十分钟走到车站。'
