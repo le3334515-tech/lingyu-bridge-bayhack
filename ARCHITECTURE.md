@@ -8,6 +8,12 @@
 
 运行 `node scripts/visitor.mjs` 生成首页码 `release/灵语桥-公网入口.png` 和双人入口码 `release/公网共读入口.png`。入口码供大家打开页面，加入同一房间请扫对方页面上的邀请二维码。
 
+### 头像与昵称
+
+从右上角的[头像菜单](./src/GardenMap.tsx)只可编辑本人昵称。旧版保存在本机的两人称呼不会自动上传。[房间客户端](./src/publicRoom.ts)区分本机角色和房间席位。本人在公网网页重新保存后，客户端才会在当前和后续公网共读时带上该角色的昵称。
+
+[公网服务](./cloud/worker.mjs)依据房间凭证确定席位。`sync` 只补充尚未设置的昵称，`rename` 只改请求者的昵称。双方各自收到房间中的名字。登录自建服务后，原有的 [`/api/rename`](./api/server.mjs) 按[当前账号](./api/database.mjs)更新，昵称保存在自建主机。
+
 ### 画中人和纸牌
 
 [scene.ts](./src/scene.ts) 计算人物、石子和水面在当前时刻的位置。[Journey.tsx](./src/Journey.tsx) 组织取景、动作和牌组，单卡动作结束后弹出正文，连看保留字幕和选幕按钮。[LeafPainting.tsx](./src/LeafPainting.tsx) 为大牌和小牌复用图案和动效。[sound.ts](./src/sound.ts) 播放配乐和动作声，录音时降低音量。
@@ -16,11 +22,13 @@
 
 [公网共读页](./src/PublicDuo.tsx)通过[房间客户端](./src/publicRoom.ts)调用 [Cloudflare Worker](./cloud/worker.mjs)。邀请二维码与 10 位同行码对应同一邀请，10 分钟内可用一次。双方点「去游园」后沿用同一个房间和各自的身份。
 
-[connected.ts](./src/connected.ts) 用 `garden` 读取进度，用 `play` 提交操作。[garden.mjs](./cloud/garden.mjs) 单独记录游园在线状态，按请求编号识别重复提交，并复用 [room.mjs](./api/room.mjs) 的操作和可见性规则。猜牌、抽题和围炉都在双方确认后揭晓。归舟、赠玉、重逢按发出和回应的状态同步。
+结灯页显示同伴的去向。公网与自建服务共用[大厅规则](./api/outing.mjs)。[游园大厅](./src/GardenGate.tsx)通过[客户端](./src/outing.ts)发送 `gate` 报告到场。两个席位都在大厅时，服务端自动掷骰。奇数由发起人选，偶数由加入者选。两端通过 `depart` 确认收到选择，各自打开同一活动。两人都确认后才会清除本次结果，等下次到齐再掷骰。
 
-[D1 房间表](./cloud/drizzle/0000_rooms.sql)保存已提交的共读文字、游园进度、信笺、拾景压缩图和双方同意收藏的桥灯。未发送的草稿、观心和自卷留在本机。原标签页可以恢复房间。连续 30 分钟无活动后房间不可再读取，后续访问时分批清理。
+[connected.ts](./src/connected.ts) 用 `garden` 读取进度，用 `play` 提交操作。[garden.mjs](./cloud/garden.mjs) 单独记录游园在线状态，按请求编号识别重复提交，并复用 [room.mjs](./api/room.mjs) 的操作和可见性规则。八个入口中，桥边抽题和围炉由双方确认后揭晓，归舟、赠玉和重逢由选择者先发出邀请，西窗传笺、同游拾景和回望桥灯打开相应页面。旧的 `#visits/game` 链接仍可进入[猜牌对局](./src/GardenGame.tsx)。
 
-运行 `npm run build:worker` 生成 `dist-worker/index.js`。可对照[两端游园测试](./tests/public-garden.test.mjs)和[服务端测试](./tests/cloud-garden.test.mjs)核对同步与揭晓规则。
+[D1 房间表](./cloud/drizzle/0000_rooms.sql)保存房间昵称、已提交的共读文字、游园进度、信笺、拾景压缩图和双方同意收藏的桥灯。未发送的草稿、观心和自卷留在本机。原标签页可以恢复房间。连续 30 分钟无活动后房间不可再读取，后续访问时分批清理。
+
+运行 `npm run build:worker` 生成 `dist-worker/index.js`。可对照[大厅规则测试](./tests/outing.test.mjs)、[两端游园测试](./tests/public-garden.test.mjs)和[服务端测试](./tests/cloud-garden.test.mjs)核对同步与揭晓规则。
 
 ### 自建账号共读
 
@@ -31,7 +39,7 @@
 | `sync` | 页面在前台时，约每 1.5 秒同步一次。两个不同角色都在线时从等待进入落子。同一人开多个标签仍算一人。 |
 | `submit` | 核对轮次、阶段和双方在线状态。落子、寻根、结灯各接收最多 500 字，听潮只确认读完。两人均提交才进入下一步。 |
 | `leave` | 页面退出或转入后台时撤销该页的在线状态。超过 10 秒没有心跳的页面也会失效。 |
-| `again` | 本轮结束后两人都选择「再读一次」，开启新轮次并清空上一轮。 |
+| `again` | 结灯后可先选「另开共读」。两人都确认后在原房间开始新一轮。进入游园会取消本人尚在等待的选择。 |
 
 联机顺序为 `waiting → event → tide → root → light → done`。听潮才互看经过，结灯才互看原因，结束页才互看留言。四幕复用 [Stage](./src/Journey.tsx)，结束后「去游园」打开 [Visits](./src/Visits.tsx) 的 `#visits/reward`。
 
@@ -69,4 +77,4 @@
 
 [消息规则](./src/inbox.ts)按收件人和事件生成通知。[页面](./src/Echoes.tsx)复用相应活动的权限和详情。已读键只包含事件类别和标识，按角色、账号或房间隔离。公网席位标记留在当前标签页，本机角色和自建账号的标记保存在当前浏览器。收件箱不另外存储正文。
 
-已结伴用户回到首页时，通过 [Worker](./cloud/worker.mjs) 的 inbox 操作读取[房间摘要](./cloud/garden.mjs)。它不返回文字或相片，不更新到场状态和房间过期时间。打开收件箱后，房间提供与游园相同的收件人视图。
+已结伴用户回到首页时，通过 [Worker](./cloud/worker.mjs) 的 `inbox` 操作读取[房间摘要](./cloud/garden.mjs)。摘要可带上房间昵称，不含消息正文或相片，不更新到场状态和房间过期时间。打开收件箱后，房间提供与游园相同的收件人视图。

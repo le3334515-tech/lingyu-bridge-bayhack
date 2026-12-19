@@ -1,6 +1,6 @@
 # 灵语桥 · 材料清单与修改说明
 
-对应 [package.json](./package.json) 中的 1.5.0 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
+对应 [package.json](./package.json) 中的 1.5.4 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
 
 [THIRD-PARTY.txt](./THIRD-PARTY.txt) 保留前端组件的版权与许可文本，以及字体、声音和模型来源。[licenses](./licenses) 存放随项目保留的许可副本。公开源码树不包含个人账号、真实对话数据库、语音测试录音、模型权重、推理二进制包或临时隧道程序。
 
@@ -56,6 +56,8 @@ Lucide 的图标库含源自 Feather 的部分，保留 ISC 及相应 MIT 声明
 | [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) | 2.003-H1，字库标识 Adobe，随附许可标注 Google | 正文与补充字形。见 [SIL OFL 1.1](./licenses/NotoSerifSC-OFL.txt) |
 
 版本来自 `art/fonts` 内 TTF 的名称表。保留原有字形轮廓，按固定文案和常用汉字分组。宋体取可变字体的 560 字重。生成 `art/fonts/brush.ttf`、`art/fonts/song.ttf` 供画笺和演示排版，并在 `public/art` 保存 brush、ink、song、body 的 WOFF2 子集。首页另取 home-brush 与 home-song 子集。应用优先读取这些文件，再回退到设备字体。
+
+v1.5.4 使用相同来源和字重重建正文与首页字库，覆盖「掷骰」及头像菜单。设备没有相应中文字形时，昵称还可回退到随项目提供的宋体常用字库。
 
 v1.4.0 的[首页字库脚本](./art/home-fonts.py)分别合并同一字体的 `brush` 与 `ink`、`song` 与 `body`，补入「单」「双」「猜」等字形，再按首页文案裁出 `home-brush.woff2` 和 `home-song.woff2`。两个子集沿用各自上游的 SIL OFL 1.1。仅重做首页子集时，可用仓内已有的四个 WOFF2 文件运行 `python art/home-fonts.py`。
 

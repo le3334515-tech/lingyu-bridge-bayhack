@@ -2,6 +2,12 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.4 · 2026-12-19
+
+[结灯页](./src/Duo.tsx)显示同伴的去向。双方可在原房间另开共读，或进入[游园大厅](./src/GardenGate.tsx)。[大厅规则](./api/outing.mjs)在两人到齐时掷骰，决定谁从八张画牌中选择去处。[旧猜牌对局](./src/GardenGame.tsx)仍可由原链接进入。
+
+[右上角头像](./src/main.tsx)只允许修改本人昵称。旧的本机称呼不会自动上传。重新保存后，[公网房间](./cloud/worker.mjs)按席位同步昵称，[自建服务](./api/database.mjs)按登录账号更新。参见[技术说明](./ARCHITECTURE.md)、[大厅规则测试](./tests/outing.test.mjs)和[两端游园测试](./tests/public-garden.test.mjs)。
+
 ## v1.5.3 · 2026-12-19
 
 [自卷](./src/Self.tsx)可按单人、双人或全部记录回顾自己的原话。联机结灯后，双方各自决定是否把本人写的经过、原因和留言[保存在当前浏览器](./src/duoHistory.ts)。画像在本机按规则整理，原有手记联网分析仍需另行授权。参见[技术说明](./ARCHITECTURE.md)及[本版记录](./evidence/v1.5.3/README.md)。

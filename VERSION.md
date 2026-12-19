@@ -1,6 +1,12 @@
-# 灵语桥 · v1.5.3
+# 灵语桥 · v1.5.4
 
 项目采用 [MIT License](./LICENSE)。外部材料、修改说明及获取方式见[材料清单](./MATERIALS.md)。原有记录的保存方式见[技术说明](./ARCHITECTURE.md)。[开发溯源](./HISTORY.md)列出不同阶段可复核的证据。
+
+## v1.5.4 · 游园与头像昵称 · 2026-12-19
+
+- 结灯页显示对方是否已去游园或选择「另开共读」。两人都选「另开共读」后，在原房间重新落子。
+- 两人到齐后，游园大厅自动掷骰。奇数由发起人选，偶数由加入者选。八张动画画牌涵盖桥边抽题、围炉、归舟、赠玉、重逢、西窗传笺、同游拾景和回望桥灯。「一起玩」移出大厅，旧链接仍可继续猜牌。
+- 首页底部移除「改名」。点右上角头像只改本人昵称，旧的本机称呼不会自动上传。重新保存后，公网房间按席位同步昵称，自建服务按登录账号更新。
 
 ## v1.5.3 · 自卷画像 · 2026-12-19
 
@@ -42,6 +48,6 @@
 
 ## 核验
 
-使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm run build:worker`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。详见[本版验证记录](./evidence/v1.5.2/README.md)、[v1.4.0 验证记录](./evidence/v1.4.0/README.md)和[v1.2.3 浏览器画面](./evidence/v1.2.3/README.md)。
+使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm run build:worker`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。可查阅[大厅规则测试](./tests/outing.test.mjs)和[两端游园测试](./tests/public-garden.test.mjs)。过往记录见 [v1.5.3 自卷](./evidence/v1.5.3/README.md)、[v1.5.2 收件箱](./evidence/v1.5.2/README.md)、[v1.4.0 共读](./evidence/v1.4.0/README.md)和[v1.2.3 浏览器画面](./evidence/v1.2.3/README.md)。
 
-在带历史和标签的完整克隆中，用 `git rev-parse "v1.5.2^{commit}"` 核对提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。
+在带历史和标签的完整克隆中，可用 `git rev-parse "v1.5.3^{commit}"` 核对上一版提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。
