@@ -137,3 +137,43 @@ test('证据不足时不编造观察，修改同一页或撤掉依据后重新�
  p.fact=''
  assert.deepEqual(current(),portrait([],'心理学'))
 })
+
+test('同一条口语追问按四种视角给出不同观察和追问，不据此归类',()=>{
+ const results=lenses.map(lens=>analyze(lens,'你打算干啥呀？那你想。做啥？','929'))
+ assert.equal(new Set(results.map(r=>r.note)).size,4)
+ assert.equal(new Set(results.map(r=>r.question)).size,4)
+ for(const [i,r] of results.entries()){
+  assert.match(r.note,/「你打算干啥呀」/)
+  assert.match(r.note,[/感受/,/决定/,/E \/ I/,/Se.*Ne/][i])
+  assert.match(r.question,/？$/)
+  assert.deepEqual(active(r),[])
+ }
+})
+
+test('没有可核对的文字时给四类补充方向，数字和引语不被当成本人追问',()=>{
+ const prompts=new Set()
+ for(const lens of lenses){
+  const empty=portrait([],lens)
+  prompts.add(empty.note)
+  for(const raw of ['3456','他问我想做什么？','“你要做什么？”','她问：你想做啥？']){
+   assert.deepEqual(analyze(lens,raw),empty)
+  }
+ }
+ assert.equal(prompts.size,4)
+})
+
+test('同一段经历中辨认感受、分工、整理想法的方式和执行步骤，能逐项核对原话',()=>{
+ const raw='小组作业还没交，我心里没底，想好再说。我来安排，先把时间定下来。'
+ const results=lenses.map(lens=>analyze(lens,raw))
+ assert.equal(new Set(results.map(r=>r.note)).size,4)
+ for(const [i,r] of results.entries()){
+  const first=active(r)[0]
+  assert.match(first.label,[/担心与紧张/,/学习场合/,/^I ·/,/^Te /][i])
+  assert.ok(r.note.includes(first.hits[0].word))
+  for(const signal of active(r))for(const {word,at} of signal.hits){
+    assert.equal(raw.slice(at,at+word.length),word)
+  }
+ }
+ assert.equal(active(analyze('MBTI','我走一步看一步。'))[0].label[0],'P')
+ assert.match(active(analyze('荣格八维','我想先捋一捋。'))[0].label,/^Ti /)
+})
