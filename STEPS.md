@@ -50,3 +50,12 @@ git diff stage-04-lantern stage-05-garden -- src/scene.ts
 ```
 
 在完整克隆中运行 `node scripts/verify-history.mjs`，再按[开发记录](./HISTORY.md)比较版本。团队使用生成式 AI 辅助编程、排错、测试、插画与文档整理，详见[材料清单](./MATERIALS.md)。首条提交之前缺少连续的编写记录，以上材料只能说明可查版本间的变化，无法单独判定全部创作过程。
+
+## 续篇 · 两个人各选一句，一起翻开
+
+游园版之后，团队把「同一件事可能有两种理解」做成一张可以分开的牌。以下两次提交可以分别检查数据和画面。
+
+1. [逐张确认与撤回](https://github.com/le3334515-tech/lingyu-bridge-bayhack/commit/3fae7f0bc24bba613c175933d47d5272238dfff2)加入每道题的两个回答位置。查看 `api/duets.ts` 的 `visibleDuet` 和 `tests/duets.test.mjs`，可核对第二个人交牌前收到哪些字段，以及只选一句后完整原稿留在哪里。
+2. [翻牌入口与四幕共读](https://github.com/le3334515-tech/lingyu-bridge-bayhack/commit/fd6f4d2bcc465918823e3a48b1038e8173d6679c)把首页收为一张牌。打开 `src/TurnCards.tsx` 查看两张人物牌共用的动画，打开 `tests/flip-round.test.mjs` 查看三种选法、四次双人揭晓和撤回后的结果。
+
+试读[周五改约](https://le3334515-tech.github.io/lingyu-bridge/#flip/friday)时，先开「听潮」，再点「寻根」。上一张已经揭晓，这张仍要单独决定要不要分享。真实双账号测试使用临时数据库，示例里的云舟只用预设回答。

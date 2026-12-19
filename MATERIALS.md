@@ -1,6 +1,6 @@
 # 灵语桥 · 材料清单与修改说明
 
-对应 [package.json](./package.json) 中的 1.2.0 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
+对应 [package.json](./package.json) 中的 1.3.0 翻牌版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
 
 [THIRD-PARTY.txt](./THIRD-PARTY.txt) 保留前端组件的版权与许可文本，以及字体、声音和模型来源。[licenses](./licenses) 存放随项目保留的许可副本。公开源码树不包含个人账号、真实对话数据库、语音测试录音、模型权重、推理二进制包或临时隧道程序。
 
@@ -68,10 +68,13 @@ Lucide 的图标库含源自 Feather 的部分，保留 ISC 及相应 MIT 声明
 | 材料 | 来源与改动 | 复现方式 |
 | --- | --- | --- |
 | 园景、横卷、四牌与物件静帧 | 团队按古风人物、桥景和交互分镜，用图像生成工具制作。参考画用于风格与构图研究。生成工具的具体模型版本和随机种子未记录 | 以本版本 `public/art` 下已导出的 WebP 为准。参考画和早期生成原稿不作为运行输入。生成内容按来源工具及相关素材适用条件使用，未另作第三方许可承诺 |
-| 移动端画稿与图标 | 画稿经 WebP 编码、裁切、合图和缩放。图标由本项目的 `public/mark.svg` 导出 | 运行 `node art/home-sizes.mjs`、`node art/scene-sizes.mjs`、`node art/icons.mjs` 可从仓内母图生成对应衍生图。可在副本中复现，命令会写回目标文件 |
+| 翻牌版首页 | 双人桥景由团队使用图像生成工具制作。横屏主画稿为 `public/art/duo.webp`，适配小屏和竖屏的文件为 `duo-sm.webp`、`duo-phone.webp`。三份静帧随仓库分发 | `src/flip.css` 按视口选图。首页可点击的牌背与标题由界面单独绘制。普通构建直接读取已导出的画稿 |
+| 翻牌版选择牌和分镜 | `src/TurnCards.tsx` 复用已有的 `guide-daily.webp`、`guide-visits.webp` 和 `table.webp`，桃花牌背、琴和水纹由 SVG 绘制 | `src/ChapterSpread.tsx` 组织四张画牌和对应分镜。人物与景物的动作由程序按阶段控制 |
+| 移动端画稿与图标 | 画稿经 WebP 编码、裁切、合图和缩放。网页保留 `public/mark.svg`，安装图标在双人桥景中心加入一张桃花牌 | 运行 `node art/home-sizes.mjs`、`node art/scene-sizes.mjs`、`node art/icons.mjs` 可从仓内母图生成对应衍生图。可在副本中复现，命令会写回目标文件 |
+| 翻牌版实测画面 | [验收目录](./evidence/v1.3.0/)内的 JPG 取自翻牌版浏览器截图 | 使用示例内容，未放入实际用户资料 |
 | 动画与交互代码 | 项目实现两人步态、拾石、抛物线落点、纸灯摆动、水面倒影和四牌展开。1.1.1 调整两岸人物、灯罩桃枝、流苏、碎光、手机素材选择和一键听写 | 见 `src/figures.ts`、`src/scene.ts`、`src/lantern.ts`、`src/LeafPainting.tsx`、`src/Voice.tsx`，源代码适用项目 MIT 许可 |
-| 《桥上听雨》《花径初晴》《一灯两影》、石子入水及操作声 | 两首新增乐曲由 `src/score.ts` 用 Web Audio 在本地按需合成。项目脚本用程序生成拨弦、水声和提示音。声轨合成脚本不读取第三方歌曲或演奏采样 | 成品见 `public/sound/river.mp3` 和 `stone.wav`。先运行 `python art/music.py` 与 `python art/stone.py`，得到 `.engine/river.wav` 与落水声。可用 FFmpeg 将前者编码为 MP3。运行时的合成与播放见 `src/sound.ts` |
-| 演示画面、案例与数据 | 小满、云舟和改约示例供演示和测试。界面截图由应用生成。运行中产生的真实用户内容不作示例数据 | 使用新手练习重走流程。重制完整剪辑另需自备操作录屏，`art/film.mjs` 和 `art/film_score.py` 用于演示剪辑与配乐 |
+| 《桥上听雨》《花径初晴》《一灯两影》、石子入水及操作声 | 游园版新增的两首乐曲由 `src/score.ts` 用 Web Audio 在本地按需合成。项目脚本用程序生成拨弦、水声和提示音。声轨合成脚本不读取第三方歌曲或演奏采样 | 成品见 `public/sound/river.mp3` 和 `stone.wav`。先运行 `python art/music.py` 与 `python art/stone.py`，得到 `.engine/river.wav` 与落水声。可用 FFmpeg 将前者编码为 MP3。运行时的合成与播放见 `src/sound.ts` |
+| 演示画面、案例与数据 | 小满、云舟和改约示例供演示和测试。翻牌示例和周五改约的另一人使用预设回答，示例进度在当前浏览器保存。界面截图由应用生成。运行中产生的真实用户内容不作示例数据 | 使用新手练习重走流程。重制完整剪辑另需自备操作录屏，`art/film.mjs` 和 `art/film_score.py` 用于演示剪辑与配乐 |
 
 ## 可选模型及本地推理
 
