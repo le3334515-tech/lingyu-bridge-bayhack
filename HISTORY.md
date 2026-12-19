@@ -2,6 +2,10 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.15 · 2026-12-20
+
+[听写](./src/Voice.tsx)可以在断线后换用键盘继续输入。听写服务恢复后可手动重试，支持的设备可主动下载中文听写包。见[回归测试](./tests/voice.test.mjs)与[三种视口的截图](./evidence/v1.5.15/README.md)。仓库根目录补充了[项目封面](./cover.jpg)。
+
 ## v1.5.14 · 2026-12-20
 
 [共读](./src/Duo.tsx)在双方提交留言后点亮[画页里的灯](./src/LeafPainting.tsx)。[自卷](./src/SelfPerspective.tsx)支持仅填写经过的真实手记，核对两处引文后可以暂存、修改或撤下建议。[服务端](./api/perspective.mjs)与[网页](./src/portraitRequest.ts)分别校验引文。见[验证记录](./evidence/v1.5.14/README.md)。

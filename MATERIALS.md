@@ -1,10 +1,12 @@
 # 灵语桥 · 材料清单与修改说明
 
-对应 [package.json](./package.json) 中的 1.5.14 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
+对应 [package.json](./package.json) 中的 1.5.15 版。项目自行开发且有权授权的代码采用 [MIT License](./LICENSE)。第三方软件、字体和模型保留原许可。涉及图像、声音、商标和外部服务时，请分别核对相应来源与使用条件。
 
 [THIRD-PARTY.txt](./THIRD-PARTY.txt) 保留前端组件的版权与许可文本，以及字体、声音和模型来源。[licenses](./licenses) 存放随项目保留的许可副本。公开源码树不包含个人账号、真实对话数据库、语音测试录音、模型权重、推理二进制包或临时隧道程序。
 
 公网联机备用线路调用 [Piping Server 公共实例 ppng.io](https://github.com/nwtgck/piping-server#public-servers)。本次新增浏览器端 Web Crypto 和 Fetch 调用，仓库不分发 Piping Server 的服务端代码，未新增 npm 依赖。
+
+[仓库封面](./cover.jpg)沿用[灵语桥题图](./release/灵语桥-题图.jpg)，文件内容相同。中文听写包由浏览器管理，项目不分发语言包。
 
 ## 从何处复现
 

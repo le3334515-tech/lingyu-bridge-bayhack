@@ -2,11 +2,17 @@
 
 [逐步更新记录](./CHANGELOG.md)
 
-BayHack 参赛开源版　·　[v1.5.14 结灯与自卷](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.5.15 手机听写](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **情侣别猜，翻牌对一下**
 
 [首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=1511b#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
+
+[手机语音](https://le3334515-tech.github.io/lingyu-bridge/?v=1515#solo)　打开观心，点「语音」。听写中断时，点「键盘听写」，再点输入法的麦克风。已经听到一部分时，点「继续听写」在校对框补完，确认后再放入原文。
+
+同一页面再次点「语音」会优先打开键盘。可以点「重试浏览器听写」恢复使用。支持下载中文听写包的设备还可选择「下载中文听写包」，完成后点「用本机听写」。
+
+[查看听写实测](./evidence/v1.5.15/README.md)　·　[从源码运行](#从源码运行)
 
 [手机横屏体验](https://le3334515-tech.github.io/lingyu-bridge/?v=1511b)　手机横过来就能左右对照两张牌。转屏后继续写，原来的房间和草稿都会保留。竖屏锁定时，页面也会横向排版。 [查看横屏截图和测试](./evidence/v1.5.6/README.md)
 
