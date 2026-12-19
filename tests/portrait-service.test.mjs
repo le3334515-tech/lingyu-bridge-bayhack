@@ -22,7 +22,7 @@ function service(){
   const req=new Request(endpoint,{method:'POST',headers,body:raw})
   const send=async(url,init)=>{
    calls.push(new Request(url,init))
-   return respond()
+   return respond(init,calls.length)
   }
   return portraitRequest(req,env,send)
  }
@@ -36,7 +36,7 @@ test('仅向指定模型发送确认片段，返回三项建议，不访问数�
  assert.equal(res.headers.get('Access-Control-Allow-Origin'),origin)
  assert.equal(res.headers.get('Cache-Control'),'no-store')
  assert.deepEqual(await res.json(),{source:'remote',...answer})
- assert.equal(calls.length,1)
+ assert.equal(calls.length,2)
  const [out]=calls
  assert.equal(out.url,upstream)
  assert.equal(out.method,'POST')
@@ -90,7 +90,7 @@ test('拒绝伪装的内容类型、损坏的 UTF-8 与超长请求体，正常 
  assert.equal((await request(' '.repeat(24000)+JSON.stringify(input))).status,400)
  assert.equal(calls.length,0)
  assert.equal((await request(input,{type:'application/json'})).status,200)
- assert.equal(calls.length,1)
+ assert.equal(calls.length,2)
 })
 
 test('模型编造依据、添加未选经历、返回额外字段或请求失败时不交付结果',async()=>{
@@ -109,7 +109,7 @@ test('模型编造依据、添加未选经历、返回额外字段或请求失�
   assert.equal(res.status,502)
   assert.doesNotMatch(await res.text(),/下雨|同事|越界字段|test-only|改期|习惯|没空/)
  }
- assert.equal(calls.length,8)
+ assert.equal(calls.length,16)
 })
 
 test('同一地址的并发分析独立发出，回复顺序不同也只返回各自的依据',async()=>{
@@ -122,11 +122,29 @@ test('同一地址的并发分析独立发出，回复顺序不同也只返回�
  const sent=calls.length
  for(const {anchor,pending} of [...entries].reverse())pending.resolve(reply({...answer,anchor}))
  const responses=await Promise.all(jobs)
- assert.equal(sent,entries.length)
+ assert.equal(sent,entries.length*2)
  for(const [i,res] of responses.entries()){
   assert.equal(res.status,200)
   assert.deepEqual(await res.json(),{source:'remote',...answer,anchor:entries[i].anchor})
  }
  const sentTexts=await Promise.all(calls.map(async req=>JSON.parse((await req.json()).messages[1].content)))
- assert.deepEqual(sentTexts.sort(),entries.map(e=>e.passages).sort())
+ assert.deepEqual(sentTexts.sort(),entries.flatMap(e=>[e.passages,e.passages]).sort())
+})
+
+test('先到的无效引文不能胜出，另一份合格分析可以立即返回',async()=>{
+ const {request,calls}=service()
+ const res=await request(input,{respond:(_,n)=>reply(n===1?{...answer,anchor:'无关内容'}:answer)})
+ assert.deepEqual(await res.json(),{source:'remote',...answer})
+ assert.equal(calls.length,2)
+})
+
+test('无需等慢请求，第一份有效回应返回后终止剩余请求',{timeout:2000},async()=>{
+ const {request,calls}=service()
+ let cancelled=false
+ const res=await request(input,{respond:({signal},n)=>n===2?reply(answer):new Promise((_,reject)=>{
+  signal.addEventListener('abort',()=>{cancelled=true;reject(Error('cancelled'))},{once:true})
+ })})
+ assert.equal(calls.length,2)
+ assert.equal(cancelled,true)
+ assert.deepEqual(await res.json(),{source:'remote',...answer})
 })

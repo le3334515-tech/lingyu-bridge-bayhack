@@ -25,14 +25,18 @@ export async function portraitRequest(request,env,send=(url,init)=>fetch(url,ini
  // Worker fetch supports manual redirects. Never follow a redirect with the model key.
  let stage='prepare'
  async function dispatch(target,init){
-  stage='network'
+  if(stage==='prepare')stage='network'
   const res=await send(target,{...init,redirect:'manual'})
-  stage=res.ok?'validation':'upstream-'+res.status
+  if(res.ok||stage!=='validation')stage=res.ok?'validation':'upstream'
   return res
  }
  const service=perspectiveService({LINGYU_LLM_KEY:env.LINGYU_LLM_KEY,LINGYU_LLM_URL:url,LINGYU_LLM_MODEL:'deepseek-v4.1-flash'},dispatch)
  try{
-  return reply(await service.read({...input,kind:'perspective',provider:service.provider},request.signal))
+  // Both readings use this single, confirmed selection. Only a validated
+  // response can win. Closing the service cancels the outstanding fetch.
+  const data={...input,kind:'perspective',provider:service.provider}
+  const result=await Promise.any([service.read(data,request.signal),service.read(data,request.signal,true)])
+  return reply(result)
  }catch{
   const error=stage==='validation'?'未得到有原文依据的回应。':'暂时连不上深读服务。'
   return reply({error,issue:stage},502)

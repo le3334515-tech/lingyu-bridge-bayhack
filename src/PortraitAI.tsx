@@ -47,7 +47,7 @@ function Confirm({passages,lens}:{passages:string[];lens:Lens}){
     <input type="checkbox" checked={consent} disabled={!valid||waiting} onChange={e=>{
      show(undefined);report('');allow(e.currentTarget.checked)
     }}/>
-    <span>仅同意本次将勾选的原话和「{lens}」视角发送至阿里云百炼 DeepSeek</span>
+    <span>仅同意本次将勾选的原话和「{lens}」视角发送至阿里云百炼 DeepSeek，双路并行分析</span>
    </label>
    {waiting?<div role="status">正在分析… <button type="button" className="sy-link hp-ai-cancel" onClick={cancel}>取消</button></div>:
     <button type="button" className="btn small primary hp-ai-submit" onClick={ask} disabled={!valid||!consent}>开始分析</button>}
