@@ -4,7 +4,7 @@
 @font-face{font-family:LingSong;src:url(/art/song.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap}
 @font-face{font-family:GardenBrush;src:url(/art/home-brush.woff2?v=2) format('woff2');font-display:swap}
 @font-face{font-family:GardenSong;src:url(/art/home-song.woff2) format('woff2');font-style:normal;font-weight:400 650;font-display:swap}
-:root{--ink:#342922;--red:#ad3929;--muted:#806e60;--paper:#fffbf3;--line:#e6d8c4;--serif:LingSong,LingBody,"Noto Serif SC","Songti SC","Source Han Serif SC","STSong","SimSun",serif;--brush:LingBrush,LingInk,"Kaiti SC","STKaiti","KaiTi",var(--serif);
+:root{--ink:#342922;--red:#ad3929;--muted:#806e60;--paper:#fffbf3;--line:#e6d8c4;--ui-serif:LingSong,LingBody,"Noto Serif SC","Songti SC","Source Han Serif SC","STSong","SimSun",serif;--serif:var(--ui-serif);--brush:LingBrush,LingInk,"Kaiti SC","STKaiti","KaiTi",var(--serif);
  font:16px/1.65 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:var(--ink);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 /* Reuse the same file across the CSS backdrop and the active SVG scene. */
 :root{--paint-lake:url(/art/lake.webp);--paint-emblems:url(/art/emblems.webp);--paint-paper:url(/art/paper.webp)}

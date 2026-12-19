@@ -1,5 +1,7 @@
 .mast .switch span{max-width:6em;overflow:hidden;text-overflow:ellipsis}
 .profile-menu{position:fixed;inset:calc(var(--cap,86px) - 6px + env(safe-area-inset-top)) max(12px,4.5vw) auto auto;width:min(316px,91vw);max-width:none;max-height:calc(100dvh - var(--cap,86px) - env(safe-area-inset-top) - 6px);margin:0;padding:0;border:1px solid #cfa67c;border-radius:14px;color:var(--ink);background:#fff6e4;box-shadow:0 14px 46px #53281230,0 3px 10px #53281210;font:16px/1.5 var(--serif);text-align:left;z-index:120}
+/* The small GardenSong cover font has only one glyph of 修改昵称. */
+.profile-menu{--serif:var(--ui-serif)}
 .profile-menu::backdrop{background:#351b0e18}
 .profile-menu>div{padding:18px 20px 10px;background:linear-gradient(150deg,#fffcf5c9,#fff5e7e6),url(/art/paper-sm.webp) center/cover}
 .profile-user{display:flex;align-items:center;gap:12px;padding:0 26px 14px 0;border-bottom:1px solid #ccaa795e;overflow-wrap:anywhere}
@@ -7,7 +9,7 @@
 .profile-user h2{margin:0;font:600 19px/1.45 var(--serif)}
 .profile-user small,.profile-menu p{color:#795844;font-size:14px}
 .profile-close{position:absolute;right:6px;top:8px;width:42px;height:42px;display:grid;place-items:center;color:#74503d}
-.profile-action{display:flex;align-items:center;gap:11px;width:100%;min-height:48px}
+.profile-action{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;font-weight:500}
 .profile-action svg:first-child{color:var(--red)}
 .profile-action svg:last-child{margin-left:auto;color:var(--muted)}
 .profile-action:hover,.profile-close:hover{color:var(--red)}
