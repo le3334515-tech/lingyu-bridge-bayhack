@@ -88,7 +88,7 @@ test('一人走完五步，未勾选的句子不显示，退出只留下练习�
  assert.doesNotMatch(s.q('.hb-steps').textContent,/发出邀请|只给自己看|直接结灯/)
  assert.equal(s.q('.hb-actions .primary').textContent,'进入双人灵语')
  await s.tap(lesson(s,'桥边抽题'))
- assert.match(s.q('.hb-steps').textContent,/从「桥边抽题」或「园中回音」进入/)
+ assert.match(s.q('.hb-steps').textContent,/从「桥边抽题」或「收件箱」进入/)
  assert.doesNotMatch(s.q('.hb-sheet').textContent,/从共读/)
  await s.tap(lesson(s,'初次入园'))
  await s.tap(s.q('.hb-first .primary'))

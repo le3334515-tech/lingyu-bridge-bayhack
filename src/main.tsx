@@ -29,7 +29,7 @@ import {closeVoice} from './Voice'
 
 const routes:[Page,string][]=[
  ['home','园子'],['single','单人灵语'],['duo','双人灵语'],['read','共读邀请'],['visits','游园'],['lights','桥灯'],
- ['profile','自卷'],['letters','传笺'],['album','拾景'],['connect','两人同游'],['echoes','园中回音'],
+ ['profile','自卷'],['letters','传笺'],['album','拾景'],['connect','两人同游'],['echoes','收件箱'],
  ['settings','声音与动效'],['story','四幕长卷'],['solo','观心'],['daily','桥边抽题'],['scroll','桃花共读'],
  ['guide','新手指南'],['practice','新手练习']
 ]
@@ -73,7 +73,7 @@ function Preferences({go,toast}:Props){
     const v=quiet?'normal':'quiet';toggle(!quiet);document.documentElement.dataset.motion=v
     try{localStorage.setItem('lingyu.motion',v)}catch{}
    }}>{quiet?'已开启':'已关闭'}</button></div>
-  <div className="mix-row"><div><strong>园中提醒</strong><small>两台设备结伴后，在页面里提示新回应，不显示原话。</small></div>
+  <div className="mix-row"><div><strong>园中提醒</strong><small>关闭弹出提醒后，仍可点铃铛查看收件箱。</small></div>
     <button className="btn small" role="switch" aria-label="园中提醒" aria-checked={arrivals} onClick={()=>{notify(!arrivals);rememberArrivals(!arrivals)}}>{arrivals?'已开启':'已关闭'}</button></div>
   <div className="mix-row"><div><strong>{member?'我的账号':'本机体验'}</strong><small>{member?member.name+' · '+(member.peer?'与'+member.peer+'同行':'尚未结伴'):'不同角色共用浏览器，交接时隐藏内容。'}</small></div>
    <button className="btn small" onClick={()=>go('connect')}>{member?'管理账号':'两人同游'}</button></div>
@@ -86,8 +86,8 @@ function Header(p:Props){
  const {role,go,switchRole,toast}=p
  const [playing,tune]=useState(enabled)
  const {member,pending,garden}=useLive()
- const rows=useEchoes(p)
- const incoming=rows.some(r=>r.priority===1)
+ const {unread}=useEchoes(p)
+ const inboxLabel=unread.length?'收件箱，'+unread.length+' 条未读消息':'收件箱'
  useEffect(()=>{
   const event=()=>tune(enabled())
   window.addEventListener('lingyu:music',event)
@@ -100,7 +100,7 @@ function Header(p:Props){
    <button className="song" onClick={listen} aria-label={playing?'关闭乐声':'开启乐声'} title={playing?'关闭乐声':'开启乐声'} aria-pressed={playing}>
     {playing?<Music2 size={20}/>:<VolumeX size={20}/>}
    </button>
-   <button className="bell" onClick={()=>go('echoes')} title="园中回音" aria-label="园中回音"><Bell size={19}/>{incoming&&<i className="dot"/>}</button>
+   <button className="bell" onClick={()=>go('echoes')} title={inboxLabel} aria-label={inboxLabel}><Bell size={19}/>{unread.length>0&&<i className="dot"/>}</button>
    <button className="tuning" aria-label="声音与动效" onClick={()=>go('settings')}><Settings2 size={19}/></button>
    {member?<button className="account" onClick={()=>go(garden?'duo':'connect')} aria-label={(pending?'同步中':member.name)+(garden?'，返回双人灵语':'，管理账号')}>
     <img src={media('./art/'+role+'.webp')} alt=""/><span>{pending?'同步中':member.name}</span>
@@ -282,7 +282,7 @@ function App(){
    <Screen key={[online.member?.uid||'demo',role,page,id].join('/')} {...p}/>
    {!immersive&&page!=='home'&&<button className="page-guide" onClick={()=>go('guide',topicFor(page))}><BookOpenText size={17}/>新手指南</button>}
    </div>
-   {!learning&&!immersive&&online.member&&<Arrivals {...p}/>} 
+   {!learning&&!immersive&&page!=='echoes'&&online.member&&<Arrivals {...p}/>}
    {notice&&<div role="status" className="toast">{notice}</div>}
    {online.warning&&<button className="sync-status" onClick={clearWarning} role="alert">{online.warning}<X size={17}/></button>}
    {online.offline&&<button className="sync-status" onClick={retry}><RefreshCcw size={16}/>{online.pending?'有改动待同步，请勿刷新':'主机连接中断'} · 重试</button>}

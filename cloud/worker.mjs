@@ -1,5 +1,5 @@
 // Anonymous rooms share a seat for reading and garden activities.
-import {updateGarden} from './garden.mjs'
+import {gardenInbox,updateGarden} from './garden.mjs'
 
 const encoder=new TextEncoder()
 // Leave space in the row for future reading rounds, presence and D1 metadata.
@@ -85,7 +85,8 @@ async function run(db,input){
   check(row,'同行码已使用或已过期，请对方重新邀请。',410)
   return {room:row.room,code:pin,token,expires:now+idle,role:'b'}
  }
- const inGarden=action==='garden'||action==='play'
+ const inbox=action==='inbox'
+ const inGarden=inbox||action==='garden'||action==='play'
  check(inGarden||['sync','submit','again','leave'].includes(action),'操作无效。',400)
  const {room,token}=input
  check(typeof room==='string'&&room.length===36&&typeof token==='string'&&token.length===36,'请重新加入。',401)
@@ -97,11 +98,16 @@ async function run(db,input){
   const role=row.first_key===key?'a':row.second_key===key?'b':null
   check(role,'请重新加入。',403)
   if(row.expires<=now){
-   await sql('DELETE FROM reading_rooms WHERE room=? AND expires<=?',room,now).run()
+   if(!inbox)await sql('DELETE FROM reading_rooms WHERE room=? AND expires<=?',room,now).run()
    check(false,'本次共读已过期，请重新邀请。',410)
   }
   if(inGarden)check(row.second_key,'请先邀请另一人加入。',409)
   const game=JSON.parse(row.game)
+  // Polling the bell does not count as entering either activity or renew a room.
+  if(inbox){
+   check(input.command===undefined,'查看回音不能提交操作。',400)
+   return gardenInbox(game,role)
+  }
   const view=inGarden?updateGarden(game,role,input,now):update(game,role,input,now)
   const value=JSON.stringify(game)
   if(value===row.game)return view

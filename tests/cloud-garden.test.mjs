@@ -47,7 +47,7 @@ function service(t){
   const play=(command,ticket=crypto.randomUUID(),status)=>call('play',{command,ticket},status)
   const write=(data,ticket,status)=>play({op:'room',data},ticket,status)
   const visit=(event,ticket,status)=>write({op:'visit',event},ticket,status)
-  return {role,code,play,write,visit,call,poll:()=>call('garden')}
+  return {role,code,play,write,visit,call,poll:()=>call('garden'),inbox:()=>call('inbox',{session:undefined})}
  }
  const create=async()=>user(await send({action:'create'}))
  const join=async a=>user(await send({action:'join',code:a.code}))
@@ -65,8 +65,99 @@ function service(t){
   assert.ok(conflicts>before,'expected one stale revision and a retry')
   return both
  }
- return {create,join,pair,race}
+ const snapshot=()=>db.prepare('SELECT game,revision,expires FROM reading_rooms').all()
+ return {create,join,pair,race,snapshot}
 }
+
+test('铃铛只允许已结伴的席位查询，不加入共读或游园，不续期也不改动房间',async t=>{
+ let now=Date.now()
+ t.mock.method(Date,'now',()=>now)
+ const {create,join,snapshot}=service(t)
+ const a=await create()
+ await a.call('inbox',{},409)
+ const b=await join(a)
+ const initial=snapshot()
+ await b.call('inbox',{token:undefined},401)
+ await b.call('inbox',{token:crypto.randomUUID()},403)
+ await b.call('inbox',{room:crypto.randomUUID()},410)
+ await b.call('inbox',{command:{op:'gather',page:'daily',id:'new'}},400)
+ const {round}=JSON.parse(initial[0].game)
+ assert.deepEqual(await b.inbox(),{stories:[],mail:[],album:[],visits:[],
+  reading:{round,phase:'waiting',submitted:false,peerSubmitted:false}})
+ assert.deepEqual(snapshot(),initial)
+ assert.deepEqual((await a.poll()).online,{a:true,b:false})
+ assert.equal((await a.call('sync')).phase,'waiting')
+ await a.write({op:'letter',id:'letter01',note:'你好'})
+ const before=snapshot()
+ now+=30*60*1000-1
+ assert.equal((await b.inbox()).mail[0].opened,false)
+ assert.deepEqual(snapshot(),before)
+ now+=2
+ await b.call('inbox',{},410)
+ assert.deepEqual(snapshot(),before)
+})
+
+test('铃铛只返回状态，已拆信、回赠、相片、题目和揭晓的牌面均不带正文',async t=>{
+ const time=Date.now()
+ t.mock.method(Date,'now',()=>time)
+ const {pair,snapshot}=service(t)
+ const [a,b]=await pair()
+ const piece=(id,text)=>({id,text,label:'选择',shared:true,time})
+ const fields={op:'new',kind:'daily',title:'桥上听见了什么？',options:['风声','雨声','鸟鸣']}
+ await a.write({...fields,id:'daily001',pieces:[piece('piece001','风声')]})
+ await b.write({...fields,id:'daily002',pieces:[piece('piece002','雨声')]})
+ await b.write({op:'change',id:'daily001',fields:{},reveal:true})
+ await a.write({op:'change',id:'daily001',fields:{reason:piece('reason01','树叶在动。'),done:true,save:true}})
+ await b.write({op:'change',id:'daily001',fields:{done:true}})
+ await a.write({op:'change',id:'daily001',fields:{item:'桥灯'}})
+ await a.write({op:'letter',id:'letter01',note:'原信'})
+ await b.write({op:'open',id:'letter01'})
+ await b.write({op:'letter',id:'letter02',note:'回信',reply:'letter01'})
+ await a.write({op:'page',id:'album001',date:'2026-12-20',title:'花影',create:true,
+  caption:'两人的合照',image:'data:image/jpeg;base64,/9j/AAAA'})
+ await a.visit({action:'start',id:'jade_001',kind:'jade',option:0,note:'感谢'})
+ await b.visit({action:'open',id:'jade_001'})
+ await b.visit({action:'respond',id:'jade_001',note:'回赠'})
+ await a.visit({action:'start',id:'meet_001',kind:'meet',option:0,when:'今晚到桥头见面'})
+ const before=snapshot()
+ for(const user of [a,b])assert.deepEqual(await user.inbox(),{
+  reading:{round:JSON.parse(before[0].game).round,phase:'waiting',submitted:false,peerSubmitted:false},
+  stories:[{id:'daily001',kind:'daily',author:'a',time,demo:false,closed:false,revealed:true,turns:{
+   a:{confirmed:true,save:true,item:true,done:true},b:{confirmed:true,save:false,item:false,done:true}
+  }}],
+  mail:[
+   {id:'letter02',from:'b',sent:time,opened:false,reply:true,demo:false},
+   {id:'letter01',from:'a',sent:time,opened:true,openedAt:time,reply:false,demo:false}
+  ],
+  album:[{id:'album001',author:'a',entries:{a:{updated:time}}}],
+  visits:[
+   {id:'meet_001',kind:'meet',from:'a',time,opened:false,finished:false,response:false},
+   {id:'jade_001',kind:'jade',from:'a',time,opened:true,finished:false,response:true}
+  ]
+ })
+ assert.deepEqual(snapshot(),before)
+})
+
+test('铃铛与游园只提供当前共读阶段和双方进度，双方留言仍须进入共读查看',async t=>{
+ const [a,b]=await service(t).pair()
+ const {round}=await a.call('sync')
+ await b.call('sync')
+ const progress=(phase,submitted=false,peerSubmitted=false)=>({round,phase,submitted,peerSubmitted})
+ for(const phase of ['event','tide','root','light']){
+  const step={round,phase,text:phase==='tide'?undefined:'仅在共读中可见'}
+  await a.call('submit',step)
+  assert.deepEqual((await a.inbox()).reading,progress(phase,true,false))
+  const pending=await b.inbox()
+  assert.deepEqual(pending.reading,progress(phase,false,true))
+  assert.deepEqual((await b.poll()).reading,pending.reading)
+  assert.doesNotMatch(JSON.stringify(pending),/仅在共读中可见/)
+  await b.call('submit',step)
+ }
+ const done=await a.inbox()
+ assert.deepEqual(done.reading,progress('done'))
+ assert.deepEqual((await a.play({op:'gather',page:'visits',id:'game'})).reading,done.reading)
+ assert.doesNotMatch(JSON.stringify(done),/仅在共读中可见/)
+})
 
 test('仅已结伴的匿名席位可访问游园，在线标记独立于共读，过期后不能续用',async t=>{
  let now=Date.now()

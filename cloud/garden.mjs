@@ -63,6 +63,30 @@ function play(state,command,role){
     (data.op==='change'&&data.closed&&state.focus?.page==='daily'&&state.focus.id===data.id))delete state.focus
 }
 
+function readingStatus(game,role){
+ const peer=role==='a'?'b':'a'
+ return {round:game.round,phase:game.phase,submitted:!!game.submitted[role],peerSubmitted:!!game.submitted[peer]}
+}
+
+// The header only needs flags. Start with the recipient's projection, then
+// explicitly select fields so even opened letters and photos stay in the garden.
+export function gardenInbox(game,role){
+ const {stories,mail,album,visits}=project(game.garden?.data??garden(),role)
+ const turn=t=>({confirmed:!!t.confirmed,save:!!t.save,item:!!t.item,done:!!t.done})
+ const entry=e=>e&&{updated:e.updated}
+ return {
+  reading:readingStatus(game,role),
+  stories:stories.map(s=>({
+   id:s.id,kind:s.kind,author:s.author,time:s.time,demo:!!s.demo,closed:!!s.closed,revealed:!!s.revealed,
+   turns:{a:turn(s.turns.a),b:turn(s.turns.b)},
+   promise:s.promise&&{author:s.promise.author,accepted:!!s.promise.accepted}
+  })),
+  mail:mail.map(m=>({id:m.id,from:m.from,sent:m.sent,opened:!!m.opened,openedAt:m.openedAt,reply:!!m.reply,demo:!!m.demo})),
+  album:album.map(p=>({id:p.id,author:p.author,entries:{a:entry(p.entries.a),b:entry(p.entries.b)}})),
+  visits:visits.map(v=>({id:v.id,kind:v.kind,from:v.from,time:v.time,opened:!!v.opened,finished:!!v.finished,response:!!v.response}))
+ }
+}
+
 export function updateGarden(game,role,input,now){
  const state=game.garden??={data:garden(),seen:{},tickets:{},version:0}
  const {action,ticket,command,session}=input
@@ -85,7 +109,7 @@ export function updateGarden(game,role,input,now){
  if(action==='play'||!state.seen[role]||now-state.seen[role]>=4000)state.seen[role]=now
  const online={a:now-state.seen.a<12000,b:now-state.seen.b<12000}
  const revision=[state.version,+online.a,+online.b].join('.')
- const view={...project(state.data,role),online,revision,focus:state.focus}
+ const view={...project(state.data,role),online,revision,focus:state.focus,reading:readingStatus(game,role)}
  const receipt=action==='play'&&state.tickets[role+':'+ticket]
  if(typeof receipt==='string')view.redirectId=receipt
  return view

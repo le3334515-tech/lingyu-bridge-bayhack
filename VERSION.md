@@ -1,6 +1,11 @@
-# 灵语桥 · v1.5.1
+# 灵语桥 · v1.5.2
 
 项目采用 [MIT License](./LICENSE)。外部材料、修改说明及获取方式见[材料清单](./MATERIALS.md)。原有记录的保存方式见[技术说明](./ARCHITECTURE.md)。[开发溯源](./HISTORY.md)列出不同阶段可复核的证据。
+
+## v1.5.2 · 收件箱 · 2026-12-19
+
+- 顶栏铃铛可查看全部和未读消息。点开单条即可去对应详情，也可批量标为已读。示例与本机草稿不会触发红点。
+- 已结伴的公网用户在首页也能收到同伴的新消息。收件箱沿用原有拆阅和揭晓规则，内容撤回后同步移除。
 
 ## v1.5.1 · 落子与听潮 · 2026-12-19
 
@@ -31,6 +36,6 @@
 
 ## 核验
 
-使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm run build:worker`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。详见[本版验证记录](./evidence/v1.5.1/README.md)、[v1.4.0 验证记录](./evidence/v1.4.0/README.md)和[v1.2.3 浏览器画面](./evidence/v1.2.3/README.md)。
+使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm run build:worker`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。详见[本版验证记录](./evidence/v1.5.2/README.md)、[v1.4.0 验证记录](./evidence/v1.4.0/README.md)和[v1.2.3 浏览器画面](./evidence/v1.2.3/README.md)。
 
-在带历史和标签的完整克隆中，用 `git rev-parse "v1.5.1^{commit}"` 核对提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。
+在带历史和标签的完整克隆中，用 `git rev-parse "v1.5.2^{commit}"` 核对提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。

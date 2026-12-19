@@ -16,8 +16,9 @@ interface State extends Keepsakes {
  service?:Service;member:Member|null;revision?:string;book?:Book;drafts:Record<string,LetterDraft>;stories:Story[];visits:Visit[]
 }
 type Focus={page:'daily'|'visits';id:string;stamp:string;from:Role;question?:number}
-type GardenState=Pick<State,'stories'|'visits'|'mail'|'album'|'revision'> & {online:Record<Role,boolean>;focus?:Focus;redirectId?:string}
-interface Front extends State {busy:boolean;pending:number;offline:boolean;warning:string;garden?:{online:Record<Role,boolean>;focus?:Focus}}
+export type ReadingStatus={round:string;phase:string;submitted:boolean;peerSubmitted:boolean}
+type GardenState=Pick<State,'stories'|'visits'|'mail'|'album'|'revision'> & {online:Record<Role,boolean>;focus?:Focus;reading?:ReadingStatus;redirectId?:string}
+interface Front extends State {busy:boolean;pending:number;offline:boolean;warning:string;garden?:Pick<GardenState,'online'|'focus'|'reading'>}
 export const publicVisit=document.documentElement.dataset.edition==='visit'
 const canServe=!publicVisit&&/^https?:$/.test(location.protocol)&&typeof window.fetch==='function'
 const blank=():State=>({member:null,revision:undefined,book:undefined,service:undefined,stories:[],mail:[],album:[],drafts:{},visits:[],excerpts:[]})
@@ -148,7 +149,7 @@ function gardenSession(seat:Seat){
    if(jobs.length){publish({pending:jobs.length,offline:false});return}
    for(const story of data.stories)if(reasons.has(story.id))story.turns[role].reasonDraft=reasons.get(story.id)
    publish({member,busy:false,pending:0,offline:false,visits:data.visits,stories:data.stories,
-    album:data.album,mail:data.mail,revision:data.revision,garden:{online:data.online,focus:data.focus}})
+    album:data.album,mail:data.mail,revision:data.revision,garden:{online:data.online,focus:data.focus,reading:data.reading}})
   }catch(e){
    if(ctrl?.signal.aborted)return
    const {status,message}=e as NetError

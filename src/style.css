@@ -39,7 +39,7 @@ svg,img{vertical-align:middle;max-width:100%}
 .at-home,.mast,.loading{--serif:GardenSong,"Songti SC","STSong","SimSun",serif;--brush:GardenBrush,"Kaiti SC","KaiTi",var(--serif)}
 .at-home{display:flex;flex-direction:column;
  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,GardenSong,sans-serif}
-.tools .switch,.at-home .garden-foot button{font-family:var(--serif)}
+.tools .switch,.tools .account,.at-home .garden-foot button{font-family:var(--serif)}
 .at-home .mast{position:absolute;inset:0 0 auto}
 .page-guide{display:flex;align-items:center;gap:7px;min-height:44px;margin:14px auto 0;font:600 15px/1.45 var(--serif);color:#773623}
 .page-guide:hover{text-decoration:underline;text-underline-offset:4px}

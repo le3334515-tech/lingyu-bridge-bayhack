@@ -1,14 +1,16 @@
 # 灵语桥
 
-BayHack 参赛开源版　·　[v1.5.1](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.5.2](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **一座两个人之间不用猜的桥**
 
-[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/#guide)　·　[本版验证记录](./evidence/v1.5.1/README.md)
+[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/#guide)　·　[本版验证记录](./evidence/v1.5.2/README.md)
 
 > 周五的晚饭改到了周日。我回了句「都行」，其实挺期待今晚见你。
 
 **单人灵语**里，用「观心」整理一件事，在「自卷」回看手记。
+
+点右上角的[铃铛](https://le3334515-tech.github.io/lingyu-bridge/#echoes)打开**收件箱**。未读消息优先显示。信笺、回信、同题和游园邀请、对方的回应、相册更新、桥灯和约定都可从这里查看。标为已读只清除本机对应身份的提醒，不会拆信或接受邀请。临时房间失效或内容撤回后，收件箱不再保留相应内容。
 
 手机打开[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)，无需登录或开电脑。页面自动显示二维码和 10 位同行码。对方扫码，或打开同一入口输入你的码并点「加入」。两人都在线就自动开始。同行码 10 分钟内有效，只能用一次。
 
@@ -62,7 +64,7 @@ BayHack 参赛开源版　·　[v1.5.1](./VERSION.md)　·　[五步看开发过
 
 ## 其他玩法
 
-- 首页和普通子页左上角的桥标可返回首页，右上角有乐声、回音、设置和头像。普通子页正文末有「新手指南」。全屏共读、动画和浮层保持原有布局。
+- 首页和普通子页左上角的桥标可返回首页，右上角有乐声、收件箱、设置和头像。普通子页正文末有「新手指南」。全屏共读、动画和浮层保持原有布局。
 - [一起玩](https://le3334515-tech.github.io/lingyu-bridge/#visits/game)里先选自己的心意牌，再猜对方会选什么。翻开只供阅读，「选这张」可更换，确认后才算完成。两人都完成才能揭晓。
 - 打开旧桥灯，一人放灯，另一人添茶。次序由你们决定。只放了一件也能下次再续。
 - [声音与动效](https://le3334515-tech.github.io/lingyu-bridge/#settings)提供三首原创配乐、试听与本机导入。手动选曲，换页不切歌。导入的音频不上传。
@@ -71,7 +73,7 @@ BayHack 参赛开源版　·　[v1.5.1](./VERSION.md)　·　[五步看开发过
 ## 选择体验方式
 
 - **免登录网页**支持单人、同机练习、公网双人共读和联机游园。房间仅可在原浏览器标签页恢复。连续 30 分钟无活动后不可再读取，过期数据在后续访问时分批清理。
-- **自建服务**支持独立账号和双机实时共读。还可以从手记单独发起邀请，在「园中回音」回应。手记邀请和桥边抽题需要双方同意才能收藏为「桥灯」。联机四幕不会自动加入收藏。
+- **自建服务**支持独立账号和双机实时共读。还可以从手记单独发起邀请，在「收件箱」回应。手记邀请和桥边抽题需要双方同意才能收藏为「桥灯」。联机四幕不会自动加入收藏。
 - **离线网页**可双击 `release/灵语桥.html` 或 `release/桃花共读.html` 同机体验。联网后可点「打开公网共读」。
 
 ## 从源码运行
