@@ -20,15 +20,27 @@ test('首页保留桥标、名称和四个工具，切换角色后可进入内�
  assert.equal(s.q('.mast .switch').textContent,'云舟')
  await s.tap(s.q('.bell'))
  assert.equal(s.w.location.hash,'#echoes')
- assert.ok(s.q('.dock'))
- await s.tap(s.q('.nav-trigger'))
- assert.ok(s.q('.nav-menu.is-open'))
+ assert.deepEqual(tools(),['song','bell','tuning','switch'])
+ assert.equal(s.q('.nav-menu,.nav-trigger,.dock,.demo-strip'),null)
  await s.tap(s.q('.brand'))
  assert.deepEqual(tools(),['song','bell','tuning','switch'])
  await s.tap(s.q('.tuning'))
  assert.equal(s.w.location.hash,'#settings')
 })
-test('已登录的首页保留账号管理入口',async t=>{
+test('所有普通子页均沿用首页顶栏，移除菜单与底栏，全屏共读保留自己的控件',async t=>{
+ const {a}=await runServer(t)
+ const s=await screen(t,a)
+ const header=s.q('.mast').outerHTML
+ for(const page of ['single','solo','profile','read','daily','letters','album','lights','visits','connect','settings','echoes','duo']){
+  await s.go(page)
+  assert.equal(s.q('.mast')?.outerHTML,header,page)
+  assert.equal(s.q('.nav-menu,.nav-trigger,.dock,.demo-strip'),null,page)
+  assert.equal(s.q('.page-guide')?.textContent,'新手指南',page)
+ }
+ await s.go('scroll/cards')
+ assert.equal(s.q('.mast,.page-guide,.dock'),null)
+})
+test('已登录的首页与子页均保留账号管理入口',async t=>{
  const {a}=await runServer(t)
  await a.auth('听雪')
  const s=await screen(t,a)
@@ -36,6 +48,8 @@ test('已登录的首页保留账号管理入口',async t=>{
  assert.equal(s.q('.mast .account').textContent,'听雪')
  await s.tap(s.q('.mast .account'))
  assert.equal(s.w.location.hash,'#connect')
+ assert.deepEqual(s.all('.mast button').map(el=>el.className),['brand','song','bell','tuning','account'])
+ assert.equal(s.q('.mast .account').textContent,'听雪')
 })
 test('首次改名后能从指南进入单人灵语，练习与真实昵称分开。选牌前后可收回且不发送',async t=>{
  const {a}=await runServer(t)

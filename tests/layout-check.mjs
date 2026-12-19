@@ -32,7 +32,11 @@ async function review(engine,kind){
   page.setDefaultTimeout(7000)
   page.on('pageerror',e=>errors.push([kind,'runtime',e.message]))
   page.on('response',r=>{if(r.status()>=400)errors.push([kind,r.url().split('/').pop(),r.status()])})
-  page.on('request',r=>{if(r.url().includes('/api/'))errors.push([kind,'hosted version requested the private API'])})
+  page.on('request',r=>{
+   const request=new URL(r.url())
+   if(request.pathname.includes('/api/')&&(request.origin===new URL(url).origin||request.pathname!=='/api/duo'))
+    errors.push([kind,'hosted version requested the private API'])
+  })
   const find=sel=>page.locator(sel).first()
   const click=async sel=>find(sel).click()
   const press=async text=>page.getByRole('button',{name:text,exact:true}).last().click()
@@ -69,9 +73,9 @@ async function review(engine,kind){
      '.hb-back,.hb-contents,.hb-top h1,.hb-progress','.hb-cover h2,.hb-cover p,.hb-caption,.hb-cover .btn,.hb-art',
      '.hb-steps>li,.hb-aside,.hb-index,.hb-faq,.hb-actions','.hb-result,.hb-results h2,.hb-suggestions,.hb-results>.hb-plain',
      '.hb-nav a,.hb-toc-title','.hb-actions button','.hb-index a','.hb-faq details',
-     '.at-home .brand,.at-home .tools,.intro h1,.intro p,.hb-home,.entries .entry,.garden-foot',
+     '.mast .brand,.mast .tools,.intro h1,.intro p,.hb-home,.entries .entry,.garden-foot',
      '.hb-target,.hb-leave,.hb-practice .j-tools>div>button','.hb-cue,.hb-practice .voice-field,.hb-practice .quiet-lock',
-     '.j-card','.j-head h1,.j-exit','.mast .tools button','.nav-menu.is-open button','.dock button'
+     '.j-card','.j-head h1,.j-exit','.mast .tools button'
     ]
     for(const sel of peers){
      const els=$(sel)
@@ -82,7 +86,7 @@ async function review(engine,kind){
        message.add('collision '+label(el)+' / '+label(other))
      }
     }
-    const picked=$('.handbook :is(h1,h2,h3,p,summary,strong,button,a,.hb-word,.hb-result>small,.hb-result>span),.hb-target,.hb-leave,.mast .brand,.mast .tools,.mast .join,.mast .nav-menu button,.at-home .entry,.entry strong,.entry small,.garden-foot,.intro h1,.intro p,.hb-home,.j-card strong,.j-card .j-way,.j-card .j-sub,.hb-cue,.hb-cue span,.j-exit')
+    const picked=$('.handbook :is(h1,h2,h3,p,summary,strong,button,a,.hb-word,.hb-result>small,.hb-result>span),.hb-target,.hb-leave,.mast .brand,.mast .tools,.page-guide,.at-home .entry,.entry strong,.entry small,.garden-foot,.intro h1,.intro p,.hb-home,.j-card strong,.j-card .j-way,.j-card .j-sub,.hb-cue,.hb-cue span,.j-exit')
     for(const el of picked){
      const rect=el.getBoundingClientRect()
      if(rect.left< -2||rect.right>innerWidth+2)message.add('outside '+label(el))
@@ -93,22 +97,18 @@ async function review(engine,kind){
      const rect=el.getBoundingClientRect(),card=el.closest('.entry').getBoundingClientRect()
      if(rect.right>card.right+1||rect.left<card.left-1||rect.height>parseFloat(getComputedStyle(el).lineHeight)*1.6)message.add('entry label '+label(el))
     }
-    const view=$('.with-dock .page-flow')[0],nav=$('.with-dock .dock')[0]
-    if(nav){
-     if(!view||overlap(view.getBoundingClientRect(),nav.getBoundingClientRect(),1))message.add('dock overlaps document')
-     if(nav.getBoundingClientRect().bottom>innerHeight+1)message.add('dock offscreen')
-     if(view&&view.scrollWidth>view.clientWidth+2)message.add('document width')
+    const view=$('.inside:not(.full-scene)>.page-flow')[0]
+    if(view&&view.scrollWidth>view.clientWidth+2)message.add('document width')
+    if($('main.garden').length&&$('.at-home .entry strong').map(el=>el.textContent).join(' ')!=='单人灵语 双人灵语')message.add('home entries')
+    if(document.querySelector('.nav-menu,.nav-trigger,.dock,.demo-strip'))message.add('unexpected navigation')
+    if(document.querySelector('.shell:not([hidden]):not(.full-scene)>.page-flow')){
+     const tools=$('.mast .tools')[0]
+     const brand=$('.mast .brand')[0]
+     if(!brand||brand.textContent!=='灵语桥'||!$('.mast .brand img').length||Math.abs(brand.getBoundingClientRect().left-brand.parentElement.getBoundingClientRect().left)>1)message.add('missing or misaligned brand')
+     if($('.mast button').map(el=>el.className).join(' ')!=='brand song bell tuning switch')message.add('missing header controls')
+     if(!tools||Math.abs(tools.getBoundingClientRect().right-tools.parentElement.getBoundingClientRect().right)>1)message.add('controls not aligned right')
     }
-    if($('main.garden').length){
-     if($('.at-home .entry strong').map(el=>el.textContent).join(' ')!=='单人灵语 双人灵语')message.add('home entries')
-     const tools=$('.at-home .mast .tools')[0]
-     const brand=$('.at-home .mast .brand')[0]
-     if(!brand||brand.textContent!=='灵语桥'||!$('.at-home .brand img').length||Math.abs(brand.getBoundingClientRect().left-brand.parentElement.getBoundingClientRect().left)>1)message.add('missing or misaligned home brand')
-     if(document.querySelector('.at-home :is(.nav-menu,.nav-trigger,.dock)'))message.add('unexpected home navigation')
-     if($('.at-home .mast button').map(el=>el.className).join(' ')!=='brand song bell tuning switch')message.add('missing home controls')
-     if(!tools||Math.abs(tools.getBoundingClientRect().right-tools.parentElement.getBoundingClientRect().right)>1)message.add('home controls not aligned right')
-    }
-    for(const el of $('.shell main :is(h1,h2,h3,p,button,textarea,summary),.shell .nav-menu.is-open button')){
+    for(const el of $('.shell main :is(h1,h2,h3,p,button,textarea,summary),.page-guide')){
      const rect=el.getBoundingClientRect()
      if(el.closest('.j-shade,.at-cards,.j-front,.handbook,.rolling,.j-finale'))continue
      if(rect.left < -3||rect.right>innerWidth+3)message.add('edge '+label(el))
@@ -150,21 +150,11 @@ async function review(engine,kind){
    await page.setViewportSize({width:390,height:844})
   }
   await across('home')
+  await click('.gate-daily')
+  await find('.single-options').waitFor()
+  await across('single')
   await click('.mast .tuning')
   await find('.preferences').waitFor()
-  for(const [width,height] of [[320,568],[375,667],[390,844],[667,375],[844,390]]){
-   await page.setViewportSize({width,height})
-   await click('.nav-trigger')
-   await find('.nav-menu.is-open').waitFor()
-   const menu=await page.evaluate(()=>{
-    const nav=document.querySelector('.nav-menu.is-open')
-    return {width:nav.clientWidth,scroll:nav.scrollWidth}
-   })
-   if(menu.scroll>menu.width+2)errors.push([kind,width,'menu overflow',menu])
-   if(width===320||width===844)await shot('menu-'+width,false)
-   await click('.nav-trigger')
-  }
-  await page.setViewportSize({width:390,height:844})
   await click('.mast .brand')
   await click('.hb-home')
   await find('.hb-first').waitFor()
@@ -270,7 +260,7 @@ async function review(engine,kind){
    await page.waitForTimeout(130)
    await settle()
   }
-  for(const screen of ['single','duo','solo','profile','read','daily','lights','letters','album','visits','connect','settings','echoes']){
+  for(const screen of ['duo','solo','profile','read','daily','lights','letters','album','visits','connect','settings','echoes']){
    await route(screen)
    for(const [w,h] of [[320,568],[390,844],[844,390],[1440,900]]){
     await audit(screen,w,h,1,w===390&&kind==='chrome')
@@ -279,19 +269,18 @@ async function review(engine,kind){
    if(['profile','settings','echoes'].includes(screen)){
     await settle()
     const reachable=await page.evaluate(async()=>{
-     const view=document.querySelector('.with-dock .page-flow')
+     const view=document.querySelector('.inside>.page-flow')
      view.scrollTop=view.scrollHeight
      await new Promise(r=>requestAnimationFrame(r))
-     const last=view.querySelector('main')
-     return !!last&&last.getBoundingClientRect().bottom<=document.querySelector('.dock').getBoundingClientRect().top+1
+     const last=view.querySelector('.page-guide')
+     return !!last&&last.getBoundingClientRect().bottom<=view.getBoundingClientRect().bottom+1
     })
     assert.ok(reachable,screen+' must be readable to the end')
     if(kind==='chrome')await shot(screen+'-end',false)
    }
    if(screen==='solo'){
     await find('textarea').fill('我有点在意今天的事。')
-    await click('.nav-trigger')
-    await page.locator('.nav-menu.is-open button').filter({hasText:'新手指南'}).click()
+    await click('.page-guide')
     await find('.hb-cover').waitFor()
     assert.equal(await find('.hb-caption').textContent(),'观心')
     await click('.hb-back')
@@ -309,12 +298,12 @@ async function review(engine,kind){
     assert.equal(await find('textarea').inputValue(),'我有点在意今天的事。')
     await shot('microphone')
     const reach=await page.evaluate(async()=>{
-     const view=document.querySelector('.with-dock .page-flow')
+     const view=document.querySelector('.inside>.page-flow')
      view.scrollTop=view.scrollHeight
      await new Promise(r=>requestAnimationFrame(r))
-     return view.querySelector('.sy').getBoundingClientRect().bottom<=document.querySelector('.dock').getBoundingClientRect().top+1
+     return view.querySelector('.sy').getBoundingClientRect().bottom<=view.getBoundingClientRect().bottom+1
     })
-    assert.ok(reach,'voice controls must scroll above the navigation')
+    assert.ok(reach,'voice controls must scroll into view')
     await shot('voice-end',false)
     await click('[aria-label="取消语音输入"]')
     await find('.mic-key').waitFor()
@@ -338,7 +327,7 @@ async function review(engine,kind){
   await click('.named-dialog .btn.ghost')
   await page.setViewportSize({width:844,height:390})
   await page.emulateMedia({reducedMotion:'no-preference'})
-  await route('scroll')
+  await route('scroll/film')
   const analyzeHeads=()=> {
    const faces=[...document.querySelectorAll('.j-screen [data-scene-face]')]
    const settings=[...document.querySelectorAll('.rolling .j-tools button:not([hidden])')]
@@ -354,8 +343,12 @@ async function review(engine,kind){
    if(faces.length!==2)issues.push('expected two figures')
    return {issues,screen:[innerWidth,innerHeight],lines:0}
   }
-  await find('.drop-action').waitFor({timeout:22000})
-  await find('.drop-action').focus() // Retain explicit aim until all shoreline viewports have been checked.
+  // Freeze the first chapter once the two readers have arrived at the water.
+  await find('.rolling .shot-0 [data-scene-face]').waitFor()
+  await page.waitForTimeout(3250)
+  await click('.rolling .j-tool[aria-label="暂停"]')
+  await find('.rolling.paused .shot-0').waitFor()
+  assert.equal(await page.locator('.mast,.dock,.page-guide').count(),0)
   for(const [w,h] of dims){
    await page.setViewportSize({width:w,height:h})
    await settle()
@@ -366,7 +359,7 @@ async function review(engine,kind){
   }
   await page.setViewportSize({width:844,height:390})
   await shot('throw',false)
-  await find('.drop-action').tap()
+  await find('.rolling .j-tool.skip').tap()
   await find('.j-card').waitFor({timeout:11000})
   await page.waitForTimeout(620)
   await click('.j-card.j-0')
@@ -378,7 +371,7 @@ async function review(engine,kind){
   await route('story/cards')
   for(const [index,title] of ['落子','听潮','寻根','结灯'].entries()){
    await click('.j-card.j-'+index)
-   await find('.j-focus').waitFor()
+   await find('.j-focus').waitFor({timeout:12000})
    assert.equal(await find('.j-focus').getAttribute('aria-label'),title)
    await page.waitForTimeout(360)
    await shot('open-'+index,false)

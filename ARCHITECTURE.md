@@ -4,15 +4,23 @@
 
 [入口](./src/main.tsx)按 hash 选择页面。「单人灵语」打开 `#single`，可进入观心或自卷。「双人灵语」打开 `#duo`。公网网页免登录，自建服务由 [Connect](./src/Connect.tsx) 处理账号与手输同行码。离线 HTML 提供「打开公网共读」链接。
 
+首页和普通子页共用 `Header`。左侧是桥标和名称，右侧是乐声、回音、设置和头像。普通子页的指南放在正文末尾，移除中间导航和手机底栏。全屏共读、动画与浮层保持原布局。
+
 运行 `node scripts/visitor.mjs` 生成首页码 `release/灵语桥-公网入口.png` 和双人入口码 `release/公网共读入口.png`。入口码供大家打开页面，加入同一房间请扫对方页面上的邀请二维码。
 
 ### 画中人和纸牌
 
 [scene.ts](./src/scene.ts) 计算人物、石子和水面在当前时刻的位置。[Journey.tsx](./src/Journey.tsx) 组织取景、动作和牌组，单卡动作结束后弹出正文，连看保留字幕和选幕按钮。[LeafPainting.tsx](./src/LeafPainting.tsx) 为大牌和小牌复用图案和动效。[sound.ts](./src/sound.ts) 播放配乐和动作声，录音时降低音量。
 
-### 公网共读
+### 公网共读与游园
 
-[公网共读页](./src/PublicDuo.tsx)通过[房间客户端](./src/publicRoom.ts)调用 [Cloudflare Worker](./cloud/worker.mjs)，[建表脚本](./cloud/drizzle/0000_rooms.sql)定义 D1 房间记录。邀请二维码与 10 位同行码对应同一邀请，10 分钟内可用一次。公网共读提交的文字保存在 Cloudflare D1，按四幕进度向对方展示。仅可在原浏览器标签页恢复。房间连续 30 分钟无活动后不可再读取，过期数据在后续访问时分批清理。游园奖励只提供入口，活动沿用本机体验。
+[公网共读页](./src/PublicDuo.tsx)通过[房间客户端](./src/publicRoom.ts)调用 [Cloudflare Worker](./cloud/worker.mjs)。邀请二维码与 10 位同行码对应同一邀请，10 分钟内可用一次。双方点「去游园」后沿用同一个房间和各自的身份。
+
+[connected.ts](./src/connected.ts) 用 `garden` 读取进度，用 `play` 提交操作。[garden.mjs](./cloud/garden.mjs) 单独记录游园在线状态，按请求编号识别重复提交，并复用 [room.mjs](./api/room.mjs) 的操作和可见性规则。猜牌、抽题和围炉都在双方确认后揭晓。归舟、赠玉、重逢按发出和回应的状态同步。
+
+[D1 房间表](./cloud/drizzle/0000_rooms.sql)保存已提交的共读文字、游园进度、信笺、拾景压缩图和双方同意收藏的桥灯。未发送的草稿、观心和自卷留在本机。原标签页可以恢复房间。连续 30 分钟无活动后房间不可再读取，后续访问时分批清理。
+
+运行 `npm run build:worker` 生成 `dist-worker/index.js`。可对照[两端游园测试](./tests/public-garden.test.mjs)和[服务端测试](./tests/cloud-garden.test.mjs)核对同步与揭晓规则。
 
 ### 自建账号共读
 

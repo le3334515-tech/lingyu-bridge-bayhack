@@ -4,23 +4,17 @@ import QR from 'qrcode'
 import {copyText} from './Connect'
 import {Chapter,useRound} from './Duo'
 import {SoundButton} from './Journey'
-import {publicCall,publicInvite} from './publicRoom'
-import type {Props,Role} from './shared'
+import {publicCall,publicInvite,publicSeat,rememberSeat,type Seat} from './publicRoom'
+import type {Props} from './shared'
 
-type Seat={room:string;token:string;role:Role;code:string;expires:number}
-const storage='lingyu.publicDuo.v1'
 const codePattern=/^[A-Z0-9]{10}$/
 function parseCode(value:string){
  const code=value.match(/#duo\/([a-z0-9]{10})\b/i)?.[1]??value
  return code.replace(/[\s-]/g,'').toUpperCase()
 }
 function resume(invitation?:string):Seat|undefined{
- try{
-  const seat=JSON.parse(sessionStorage.getItem(storage)||'null')
-  if(!seat?.room||!seat.token||!['a','b'].includes(seat.role)||!codePattern.test(seat.code))return
-  // A newly scanned invitation takes precedence over an earlier room in this tab.
-  if(invitation===undefined||seat.code===invitation)return seat
- }catch{}
+ const seat=publicSeat()
+ if(invitation===undefined||seat?.code===invitation)return seat
 }
 
 function Invitation({seat,toast}:{seat:Seat;toast:Props['toast']}){
@@ -63,6 +57,9 @@ type LobbyProps=Pick<Props,'go'|'toast'>&{
 function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
  const live=useRound(seat?.room||'',seat?.token)
  const {state,error,expired}=live
+ useEffect(()=>{
+  if(seat&&state&&state.phase!=='waiting'&&!expired&&!seat.paired)rememberSeat({...seat,paired:true})
+ },[seat,state?.phase,expired])
  if(seat&&state&&state.phase!=='waiting'&&!expired)
   return <Chapter key={state.round+state.phase} {...live} state={state} role={seat.role} go={go} newRoom={restart}/>
  const host=seat?.role==='a'&&!expired
@@ -106,7 +103,7 @@ export default function PublicDuo({id,go,toast}:Props){
   try{
    const next=await publicCall<Seat>(target?{action:'join',code:target}:{action:'create'},ctrl.signal)
    if(ctrl.signal.aborted)return
-   try{sessionStorage.setItem(storage,JSON.stringify(next))}catch{}
+   rememberSeat(next)
    if(invitation!==undefined&&next.code!==invitation){
     try{history.replaceState(history.state,'','#duo')}catch{}
    }
@@ -124,7 +121,7 @@ export default function PublicDuo({id,go,toast}:Props){
  },[])
  function restart(){
   if(active.current)return
-  try{sessionStorage.removeItem(storage)}catch{}
+  rememberSeat()
   setSeat(undefined);void enter()
  }
  return <Lobby key={seat?.room} seat={seat} go={go} toast={toast} busy={busy} message={message} code={code}

@@ -1,4 +1,9 @@
-// Anonymous public reading rooms. No account, diary, audio or device identifier is sent.
+// Anonymous rooms share a seat for reading and garden activities.
+import {updateGarden} from './garden.mjs'
+
+const encoder=new TextEncoder()
+// Leave space in the row for future reading rounds, presence and D1 metadata.
+const maxPlayBytes=225000,maxRoomBytes=1750000
 const web='https://le3334515-tech.github.io/lingyu-bridge/'
 const letters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>letters[n%32]).join('')
@@ -66,7 +71,8 @@ async function run(db,input){
   check(row,'同行码已使用或已过期，请对方重新邀请。',410)
   return {room:row.room,code:pin,token,expires:now+idle,role:'b'}
  }
- check(['sync','submit','again','leave'].includes(action),'操作无效。',400)
+ const inGarden=action==='garden'||action==='play'
+ check(inGarden||['sync','submit','again','leave'].includes(action),'操作无效。',400)
  const {room,token}=input
  check(typeof room==='string'&&room.length===36&&typeof token==='string'&&token.length===36,'请重新加入。',401)
  const key=await digest(token)
@@ -80,10 +86,15 @@ async function run(db,input){
    await sql('DELETE FROM reading_rooms WHERE room=? AND expires<=?',room,now).run()
    check(false,'本次共读已过期，请重新邀请。',410)
   }
+  if(inGarden)check(row.second_key,'请先邀请另一人加入。',409)
   const game=JSON.parse(row.game)
-  const view=update(game,role,input,now)
+  const view=inGarden?updateGarden(game,role,input,now):update(game,role,input,now)
   const value=JSON.stringify(game)
   if(value===row.game)return view
+  if(action==='play'){
+   const bytes=encoder.encode(value).length
+   check(bytes<=maxRoomBytes||bytes<encoder.encode(row.game).length,'园中空间已满，请先移除一些照片。',413)
+  }
   const saved=await sql('UPDATE reading_rooms SET game=?,expires=?,revision=revision+1 WHERE room=? AND revision=?',
    value,row.second_key?now+idle:row.expires,room,row.revision).run()
   if(saved.meta.changes===1)return view
@@ -103,11 +114,13 @@ export default {
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers})
   if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'请通过共读页面进入。'},400)
   try{
-   check(+request.headers.get('Content-Length')<=8192,'输入过长。',413)
-   const body=await request.text()
-   check(body.length<=4096,'输入过长。',413)
+   check(+request.headers.get('Content-Length')<=maxPlayBytes,'内容过大，请压缩照片后重试。',413)
+   const bytes=await request.arrayBuffer()
+   check(bytes.byteLength<=maxPlayBytes,'内容过大，请压缩照片后重试。',413)
+   const body=new TextDecoder().decode(bytes)
    let input
    try{input=JSON.parse(body)}catch{return json({error:'输入无效。'},400)}
+   check(input?.action==='play'||bytes.byteLength<=8192&&body.length<=4096,'输入过长。',413)
    return json(await run(env.DB,input))
   }catch(e){
    return e.status?json({error:e.message},e.status):json({error:'服务暂时繁忙，请重试。'},503)

@@ -1,6 +1,12 @@
-# 灵语桥 · v1.4.0
+# 灵语桥 · v1.5.0
 
 项目采用 [MIT License](./LICENSE)。外部材料、修改说明及获取方式见[材料清单](./MATERIALS.md)。原有记录的保存方式见[技术说明](./ARCHITECTURE.md)。[开发溯源](./HISTORY.md)列出不同阶段可复核的证据。
+
+## v1.5.0 · 公网联机游园 · 2026-12-19
+
+- 结灯后双方点「去游园」，沿用同一个公网房间，无需交接手机。一起玩、桥边抽题、围炉可同步进入，双方确认后揭晓。归舟、赠玉、重逢由一人发出，另一人回应。
+- 西窗传笺、同游拾景和每日同题的桥灯收藏在房间内同步。提交的文字及压缩图写入 Cloudflare D1。请勿发送私密资料。未发送的草稿、观心与自卷留在本机。房间连续 30 分钟无活动后失效。
+- 普通子页沿用首页桥标、乐声、回音、设置与头像。移除中间导航和手机底栏，正文末保留新手指南。全屏共读、动画和浮层保持原布局。
 
 ## v1.4.0 · 双人联机共读 · 2026-12-19
 
@@ -20,6 +26,6 @@
 
 ## 核验
 
-使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。详见[本版验证记录](./evidence/v1.4.0/README.md)和[上版浏览器画面](./evidence/v1.2.3/README.md)。
+使用 Node.js 24，依次执行 `npm ci --ignore-scripts`、`npm run build`、`npm run build:worker`、`npm test`。缺少可选语音模型或录音样本时，相关测试会跳过。详见[本版验证记录](./evidence/v1.5.0/README.md)、[v1.4.0 验证记录](./evidence/v1.4.0/README.md)和[v1.2.3 浏览器画面](./evidence/v1.2.3/README.md)。
 
-在带历史和标签的完整克隆中，用 `git rev-parse "v1.4.0^{commit}"` 核对提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。
+在带历史和标签的完整克隆中，用 `git rev-parse "v1.5.0^{commit}"` 核对提交，运行 `node scripts/verify-history.mjs` 核对早期文件、原始提交链和公开快照。

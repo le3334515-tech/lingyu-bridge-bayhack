@@ -3,13 +3,13 @@ import {MusicShelf} from './MusicShelf'
 import {media} from './media'
 import {useCallback,useEffect,useLayoutEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Music2,VolumeX,ArrowLeftRight,ChevronRight,Menu,X,LockKeyhole,Flower2,MessagesSquare,BookOpen,Mail,Bell,Settings2,UsersRound,RefreshCcw,Home as HomeIcon} from 'lucide-react'
+import {Music2,VolumeX,ArrowLeftRight,ChevronRight,X,LockKeyhole,Bell,Settings2,UsersRound,RefreshCcw,BookOpenText} from 'lucide-react'
 import {type Page,type Role,type Props,type Story,other,names} from './shared'
 import {enabled,feedback,forgetMusic,music,level,volume} from './sound'
-import {live,useLive,putStory,retry,clearWarning,publicVisit} from './connected'
+import {live,useLive,putStory,retry,clearWarning,publicVisit,enterGarden,gather} from './connected'
 import './style.css'
 import Pair,{seedStories} from './Pair'
-import Memories,{unread} from './Memories'
+import Memories from './Memories'
 import Self from './Self'
 import Experience from './Experience'
 import Journey from './Journey'
@@ -24,15 +24,15 @@ import {Panel} from './ui'
 import './garden.css'
 import './finish.css'
 import './handbook.css'
-import {BookOpenText} from 'lucide-react'
 import Handbook,{topicFor} from './Handbook'
 import {closeVoice} from './Voice'
 
-const nav:[Page,string][]=[['home','园子'],['duo','共读'],['visits','游园'],['lights','桥灯'],['profile','自卷'],['letters','传笺'],['album','拾景']]
-const mobile:[Page,string,typeof Mail][]=[['home','园子',HomeIcon],['duo','共读',MessagesSquare],['visits','游园',Flower2],['letters','传笺',Mail],['profile','自卷',BookOpen]]
-const extra:[Page,string][]=[['connect','两人同游'],['echoes','园中回音'],['settings','声音与动效'],['story','四幕长卷'],['solo','观心'],['daily','桥边抽题'],['scroll','桃花共读']]
-const routeGuide:[Page,string]=['guide','新手指南']
-const routes:[Page,string][]=[['single','单人灵语'],['read','共读邀请'],...nav,...extra,routeGuide,['practice','新手练习']]
+const routes:[Page,string][]=[
+ ['home','园子'],['single','单人灵语'],['duo','双人灵语'],['read','共读邀请'],['visits','游园'],['lights','桥灯'],
+ ['profile','自卷'],['letters','传笺'],['album','拾景'],['connect','两人同游'],['echoes','园中回音'],
+ ['settings','声音与动效'],['story','四幕长卷'],['solo','观心'],['daily','桥边抽题'],['scroll','桃花共读'],
+ ['guide','新手指南'],['practice','新手练习']
+]
 const parse=():{page:Page;id?:string}=>{
  const [key,id]=location.hash.slice(1).split('/')
  const page=routes.find(n=>n[0]===key)?.[0]||'home'
@@ -83,52 +83,33 @@ function Preferences({go,toast}:Props){
 }
 
 function Header(p:Props){
- const {page,role,go,switchRole,toast}=p
- const home=page==='home'
- const [menu,toggle]=useState(false)
+ const {role,go,switchRole,toast}=p
  const [playing,tune]=useState(enabled)
- const {member,service,pending}=useLive()
+ const {member,pending,garden}=useLive()
  const rows=useEchoes(p)
  const incoming=rows.some(r=>r.priority===1)
- const wrap=useRef<HTMLElement>(null)
  useEffect(()=>{
   const event=()=>tune(enabled())
-  const off=(e:PointerEvent)=>{if(!wrap.current?.contains(e.target as Node))toggle(false)}
-  const key=(e:KeyboardEvent)=>{if(e.key==='Escape')toggle(false)}
   window.addEventListener('lingyu:music',event)
-  window.addEventListener('pointerdown',off);window.addEventListener('keydown',key)
-  return ()=>{window.removeEventListener('lingyu:music',event);window.removeEventListener('pointerdown',off);window.removeEventListener('keydown',key)}
+  return ()=>window.removeEventListener('lingyu:music',event)
  },[])
- useEffect(()=>{toggle(false)},[page,role])
  function listen(){try{music(!playing);tune(enabled())}catch{toast('当前设备无法播放园中乐声')}}
- return <header className="mast" ref={wrap}>
+ return <header className="mast">
   <button className="brand" onClick={()=>go('home')}><img alt="" src={media('./mark.svg')} width="44" height="44"/>灵语桥</button>
-  {!home&&<nav className={'nav-menu '+(menu?'is-open':'')} aria-label="园中去处">
-    {[...nav,routeGuide,...(menu?[extra[0],extra[1],extra[2],extra[3]]:[])].map(([target,label])=><button key={target} aria-current={page===target?'page':undefined} onClick={()=>{toggle(false);go(target,target==='guide'?topicFor(page):undefined)}}>
-     {label}{target==='letters'&&unread(role)>0&&<i className="dot"/>}
-    </button>)}
-    {menu&&!member&&<button className="demo-change" onClick={()=>{toggle(false);switchRole()}}>交给{names[other(role)]}</button>}
-  </nav>}
   <div className="tools">
    <button className="song" onClick={listen} aria-label={playing?'关闭乐声':'开启乐声'} title={playing?'关闭乐声':'开启乐声'} aria-pressed={playing}>
     {playing?<Music2 size={20}/>:<VolumeX size={20}/>}
    </button>
    <button className="bell" onClick={()=>go('echoes')} title="园中回音" aria-label="园中回音"><Bell size={19}/>{incoming&&<i className="dot"/>}</button>
    <button className="tuning" aria-label="声音与动效" onClick={()=>go('settings')}><Settings2 size={19}/></button>
-   {member?<button className="account" onClick={()=>go('connect')} aria-label={(pending?'同步中':member.name)+'，管理账号'}>
+   {member?<button className="account" onClick={()=>go(garden?'duo':'connect')} aria-label={(pending?'同步中':member.name)+(garden?'，返回双人灵语':'，管理账号')}>
     <img src={media('./art/'+role+'.webp')} alt=""/><span>{pending?'同步中':member.name}</span>
-   </button>:service&&!home?<button className="join" onClick={()=>go('connect')}><UsersRound size={17}/>两人同游</button>:
+   </button>:
     <button className="switch" onClick={switchRole} aria-label={names[role]+'，本机演示，交给'+names[other(role)]}>
      <img alt="" src={media('./art/'+role+'.webp')}/><span>{names[role]}</span><ArrowLeftRight size={15}/>
     </button>}
-   {!home&&<button className="nav-trigger" aria-label="园中去处" aria-expanded={menu} onClick={()=>toggle(!menu)}>{menu?<X/>:<Menu/>}</button>}
   </div>
  </header>
-}
-function Dock({page,go,role}:Props){
- return <nav className="dock" aria-label="常用入口">{mobile.map(([key,label,Icon])=><button key={key} aria-current={key===page?'page':undefined} onClick={()=>go(key)}>
-  <Icon size={21} strokeWidth={1.65}/>{label}{key==='letters'&&unread(role)>0&&<i className="dot"/>}
- </button>)}</nav>
 }
 function Single({go}:Props){
  return <Panel title="单人灵语" className="single">
@@ -194,6 +175,8 @@ function App(){
   timeout.current=window.setTimeout(()=>setNotice(''),2600)
  },[])
  const go=useCallback((target:Page,item?:string)=>{
+  if(target==='visits'&&item&&['game','game~new','hearth'].includes(item))gather('visits',item)
+  if(target==='daily'&&(!item||item==='new'))gather('daily','new')
   const fragment=target+(item?'/'+item:'')
   const last=parse().page
   if((last==='guide'&&target==='guide')||last==='practice'){
@@ -223,6 +206,7 @@ function App(){
     }
    }
    if(!guide&&flow.current)flow.current.scrollTop=0
+   enterGarden(next.page)
    show(next);window.scrollTo(0,0);setNotice('')
   }
   const refresh=(event:StorageEvent)=>{if(event.key===storageKey)setStories(load())}
@@ -242,6 +226,23 @@ function App(){
    window.visualViewport?.removeEventListener('resize',viewport);window.visualViewport?.removeEventListener('scroll',viewport)}
  },[go,toast])
  useEffect(()=>{document.title='灵语桥 · '+(route.page==='home'?'先读懂自己，再读懂彼此':route.page==='duo'?'双人灵语':routes.find(n=>n[0]===route.page)?.[1])},[route.page])
+ const followed=useRef('')
+ const focus=online.garden?.focus
+ useEffect(()=>{
+  if(!focus||focus.from===role||focus.stamp===followed.current||learning||online.busy||online.pending)return
+  const atGate=page==='visits'&&(!id||id==='reward')
+  const previous=online.visits.find(v=>v.id===id)
+  const nextGame=page==='visits'&&previous?.kind==='game'&&previous.response&&focus.page==='visits'&&focus.id==='game~new'
+  const nextDaily=page==='daily'&&focus.page==='daily'&&focus.id==='new'&&stories.some(s=>s.id===id&&s.revealed)
+  const dailyQuestion=page==='daily'&&(!id||id==='new')&&focus.page==='daily'&&focus.id!=='new'
+  if(!atGate&&!nextGame&&!nextDaily&&!dailyQuestion){
+   if(page===focus.page&&id===focus.id||page==='visits'&&['game','game~new','hearth'].includes(id||''))followed.current=focus.stamp
+   return
+  }
+  followed.current=focus.stamp
+  // Follow a peer once, without sending the same invitation back.
+  location.hash=focus.page+'/'+focus.id
+ },[focus?.stamp,role,page,id,learning,online.busy,online.pending])
  const put=(s:Story)=>{
    if(online.member){putStory(s);return}
    const updated=drafts.some(old=>old.id===s.id)?drafts.map(old=>old.id===s.id?s:old):[s,...drafts]
@@ -274,15 +275,13 @@ function App(){
  const Screen=needJoin?Connect:screens[page]??Pair
  if(online.busy)return <main className="loading"><img src={media('./mark.svg')} width="58" alt="灵语桥"/>正在入园</main>
  if(handoff)return <Handoff name={names[handoff]} accept={accept}/>
- const extras=!online.member&&online.service&&!immersive&&page!=='home'&&Screen!==Connect
  return <>
-  <div hidden={learning} inert={learning} className={'shell '+(page==='home'?'at-home':immersive?'inside full-scene':'inside with-dock')}>
+  <div hidden={learning} inert={learning} className={'shell '+(page==='home'?'at-home':immersive?'inside full-scene':'inside')}>
    <div className="page-flow" ref={flow}>
    {!immersive&&<><button className="skip-to-main" onClick={()=>{const el=document.querySelector<HTMLElement>('main');if(el){el.tabIndex=-1;el.focus()}}}>跳到正文</button><Header {...p}/></>}
-   {extras&&<div className="demo-strip"><LockKeyhole size={13}/> 本机演示 · {names[role]}<button className="switch" onClick={switchRole}>交给{names[other(role)]}<ArrowLeftRight size={15}/></button></div>}
    <Screen key={[online.member?.uid||'demo',role,page,id].join('/')} {...p}/>
+   {!immersive&&page!=='home'&&<button className="page-guide" onClick={()=>go('guide',topicFor(page))}><BookOpenText size={17}/>新手指南</button>}
    </div>
-   {!immersive&&page!=='home'&&<Dock {...p}/>}
    {!learning&&!immersive&&online.member&&<Arrivals {...p}/>} 
    {notice&&<div role="status" className="toast">{notice}</div>}
    {online.warning&&<button className="sync-status" onClick={clearWarning} role="alert">{online.warning}<X size={17}/></button>}
@@ -292,5 +291,6 @@ function App(){
   {route.page==='practice'&&<div className="shell full-scene hb-practice"><Experience {...p} page="practice" id={route.id} practice/></div>}
  </>
 }
+enterGarden(parse().page)
 createRoot(document.getElementById('root')!).render(<App/>)
 

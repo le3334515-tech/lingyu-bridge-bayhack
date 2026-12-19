@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react'
 import {ArrowRight,Check,ChevronRight,Heart,RotateCcw,Send} from 'lucide-react'
-import {getVisits,live,move} from './connected'
+import {getVisits,live,move,publicVisit} from './connected'
+import {media} from './media'
 import {type Props,names,other,uid} from './shared'
 import {places,visibleVisits,type Move,type Visit} from './visits'
 import {Panel} from './ui'
@@ -29,7 +30,8 @@ export default function Visits(p:Props){
  const {id,go,role,toast,switchRole}=p
  const peer=other(role)
  const visits=visibleVisits(getVisits(),role)
- const active=visits.find(v=>v.id===id)
+ const {garden,pending,offline}=live()
+ const active=visits.find(v=>v.id===id)||(garden&&id==='hearth'?visits.find(v=>v.kind==='hearth'&&!v.response&&v.from===peer):undefined)
  const [key,source]=id?.split('~')||[]
  const at=places.findIndex(x=>x.id===(active?.kind||key))
  const place=places[at]
@@ -61,7 +63,7 @@ export default function Visits(p:Props){
    feedback(event.action==='cancel'||event.action==='unreply'?'paper':event.action==='start'?'touch':'reveal')
    if(event.action==='cancel'){go('visits');toast('已从两人园中收回')}
    if(event.action==='start'){go('visits',event.id);toast(verbs[at])}
-   if(event.action==='respond'){look(false);write('');choose(undefined);toast('回应已放在这里')}
+   if(event.action==='respond'){if(event.id!==id)go('visits',event.id);look(false);write('');choose(undefined);toast('回应已放在这里')}
    if(event.action==='unreply'){offer(false);want('');appreciate('')}
    ask(undefined)
   }catch(e){toast((e as Error).message)}
@@ -75,10 +77,16 @@ export default function Visits(p:Props){
  })}</div>
  const games=visits.filter(v=>v.kind==='game')
  if(place?.id==='game'){
-  const game=active||(!source?games.find(v=>!v.response&&v.from===peer)||games.find(v=>!v.response):undefined)
-  return <GardenGame key={game?.id||'fresh'} {...p} active={game} history={games.filter(g=>g!==game)}/>
+  const game=active||(!source||garden?games.find(v=>!v.response&&v.from===peer)||games.find(v=>!v.response):undefined)
+  // Keep the deck mounted when the other player seals their card first.
+  return <GardenGame key={garden?'room':game?.id||'fresh'} {...p} active={game} history={games.filter(g=>g!==game)}/>
  }
  if(!place)return <Panel title="游园" sub={id==='reward'?'共读奖励 · 选一个地方，继续同行。':'不赶时间，选个地方坐一坐。'} back={id==='reward'?()=>go('duo'):undefined} className="visit" wide>
+  {garden?<div className="garden-presence" role="status">
+   <img width="32" height="32" src={media('./art/'+peer+'.webp')} alt=""/>
+   <span>{offline?'正在重连…':garden.online[peer]?names[peer]+'也在游园':'等'+names[peer]+'来游园'}</span>
+   <small>{pending?'正在同步…':'你们的选择会在同一房间同步'}</small>
+  </div>:publicVisit&&<button className="btn small" onClick={()=>go('duo')}>邀请同伴在线共读，一起游园</button>}
   <div className="garden-play">
    <button onClick={()=>go('visits',games.find(v=>!v.response&&v.from===peer)?.id||games.find(v=>!v.response)?.id||'game')}><b>一起玩</b><span>{games.some(v=>!v.response)?'接着上次那一局':'猜你会选哪张'}</span><ChevronRight size={17}/></button>
    <button onClick={()=>go('daily')}><b>桥边抽题</b><span>同一题，两种心意</span><ChevronRight size={17}/></button>
@@ -122,7 +130,7 @@ export default function Visits(p:Props){
      <small>心意收到就好，不必回礼。</small>
     </>}
     {mine&&at===1&&!active.finished&&<button className="btn primary" onClick={()=>act({action:'return',id:active.id})}>我回来了</button>}
-    {at===1&&active.finished&&<button className="btn primary" onClick={()=>held?go(held.kind,held.id):go('read')}>接着读 <ArrowRight size={16}/></button>}
+    {at===1&&active.finished&&<button className="btn primary" onClick={()=>held?go(held.kind,held.id):go(garden?'duo':'read')}>接着读 <ArrowRight size={16}/></button>}
     {active.response&&at===3&&<><button className="btn primary" onClick={()=>go('visits')}>一起游园</button><button className="btn" onClick={()=>go('album','new')}>给这次见面添一页</button>
     <button className="btn" onClick={()=>go('daily','new')}>一起抽题</button></>}
     {(mine||active.response)&&<button className="btn small ghost" onClick={()=>ask(mine?'cancel':'unreply')}><RotateCcw size={14}/>收回{mine?'这次邀请':'我的回应'}</button>}

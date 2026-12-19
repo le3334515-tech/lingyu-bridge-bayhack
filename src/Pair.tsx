@@ -3,7 +3,7 @@ import {ChoiceDeck} from './ChoiceDeck'
 import {VisitScene} from './VisitScene'
 import Keepsake from './Keepsake'
 import {Excerpt} from './Excerpt'
-import {live} from './connected'
+import {gather,live} from './connected'
 import { useRef, useState, useEffect } from 'react'
 import { ArrowRight, Bookmark, Check, ChevronRight, Flame, LockKeyhole, Mail, RefreshCw, Repeat2, RotateCcw } from 'lucide-react'
 import { names, other, uid, isLight, type Piece, type Role, type Props, type Story, type Turn } from './shared'
@@ -116,7 +116,7 @@ export default function Pair(p:Props) {
     const incoming = list.find(item=>!item.turns[p.role].confirmed)
     if(!id && incoming) return <Daily {...p} story={incoming} inList/>
     return <Panel title="桥边抽题" sub="选同一道题，各自落笔，再一起翻牌。"
-      back={id?()=>go('daily'):undefined}>
+      back={live().garden?()=>go('visits'):id?()=>go('daily'):undefined}>
       <div className="lypair"><Question {...p}/>
         {!id && list.length>0 && <><h3 className="lyp-sep">往日同题</h3><Stories p={p} items={list}/></>}
       </div>
@@ -151,17 +151,33 @@ function Cancel(p:Active) {
   </div>
 }
 
+let pendingCard:{room:string;title:string;choice:string}|undefined
 function Question(p:Props & {story?:Story}){
+  const {garden,member}=live()
+  const room=garden?member?.room:null
+  const draw=garden?.focus?.page==='daily'?garden.focus.question:undefined
   const [index,setIndex]=useState(()=>{
+    if(draw!==undefined&&questions[draw])return draw
     const past=p.stories.filter(s=>s.kind==='daily').map(s=>s.title)
     const fresh=questions.findIndex(([title])=>!past.includes(title))
     return fresh>=0?fresh:(questions.findIndex(([title])=>title===past[0])+1)%questions.length
   })
-  const [choice,setChoice]=useState('')
   const s=p.story, [title,...options]=s?[s.title,...s.options!]:questions[index]
+  const [choice,setChoice]=useState(()=>room&&pendingCard?.room===room&&pendingCard.title===title?pendingCard.choice:'')
+  useEffect(()=>{
+    if(!s&&draw!==undefined&&questions[draw]&&draw!==index){
+      pendingCard=undefined;setChoice('');setIndex(draw)
+    }
+  },[draw,garden?.focus?.stamp])
   const group=questions.findIndex(([q])=>q===title)
+  function changeQuestion(){
+    const next=(index+1)%questions.length
+    feedback('paper');pendingCard=undefined;setChoice('');setIndex(next)
+    if(room)gather('daily','new',next)
+  }
   function submit(){
     if(!choice) return
+    pendingCard=undefined
     const next:Story=s??{id:uid(),kind:'daily',time:Date.now(),author:p.role,title,options,turns:{a:{pieces:[]},b:{pieces:[]}}}
     update({...p,story:next},{pieces:[piece(choice,'我的选择')],confirmed:true})
     if(p.id!==next.id)p.go('daily',next.id)
@@ -169,10 +185,10 @@ function Question(p:Props & {story?:Story}){
   return <>
     <VisitScene view="daily"/>
     <div className="lyp-qhead daily-heading"><h2>{title}</h2>
-      {!s&&<button className="lyp-text" onClick={()=>{feedback('paper');setChoice('');setIndex((index+1)%questions.length)}}><RefreshCw size={14}/> 换一题</button>}
+      {!s&&<button className="lyp-text" onClick={changeQuestion}><RefreshCw size={14}/> 换一题</button>}
     </div>
     <div className="daily-deck" key={title}>
-      <ChoiceDeck label="选择答案" value={choice} onSelect={setChoice}
+      <ChoiceDeck label="选择答案" value={choice} onSelect={value=>{setChoice(value);if(room)pendingCard={room,title,choice:value}}}
         options={options.map((text,i)=>({id:text,title:shortPicks[group]?.[i]||text,
          text,art:pickArt[group]?.[i]}))}/>
     </div>
@@ -267,7 +283,7 @@ function Daily(p:Active & {inList?:boolean}){
   const me=s.turns[role], [adding,setAdding]=useState(false)
   const remaining=p.stories.filter(item=>item.kind==='daily'&&!item.closed&&item.id!==s.id)
   const show=both(s)&&!!s.revealed
-  return <Panel title="桥边抽题" sub={me.confirmed?s.title:names[s.author]+' 邀你回答一道日常题。'} back={()=>go(p.inList?'home':'daily')}>
+  return <Panel title="桥边抽题" sub={me.confirmed?s.title:names[s.author]+' 邀你回答一道日常题。'} back={()=>go(live().garden?'visits':p.inList?'home':'daily')}>
     <div className="lypair">
       {me.confirmed&&<VisitScene view="daily" lit={show}/>}
       {!me.confirmed?<Question {...p}/>:!both(s)?<ShowMine {...p}/>:<Views p={p}/>}

@@ -55,9 +55,9 @@ test('写到一半打开指南，保留原输入并回到原页。中断新手�
  await s.set(note)
  const original=s.q('textarea')
  const reading=s.q('.page-flow')
- assert.equal(s.q('.dock').parentElement,reading.parentElement)
+ assert.equal(s.q('.dock,.nav-menu,.nav-trigger'),null)
  reading.scrollTop=84
- const entry=byText(s,'.nav-menu button','新手指南')
+ const entry=s.q('.page-guide')
  await s.tap(entry)
  assert.equal(s.w.location.hash,'#guide/solo')
  assert.equal(s.q('.hb-cover .hb-caption').textContent,'观心')

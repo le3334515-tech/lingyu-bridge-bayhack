@@ -4,6 +4,7 @@ import type {Book} from './self-book'
 import type {CardName,Leaf,Letter} from './memory-store'
 import type {Move,Visit} from './visits'
 import {changeVisits} from './visits'
+import {publicCall,publicSeat,rememberSeat,type Seat} from './publicRoom'
 
 export interface Member {uid:string;name:string;account:string;room:string|null;peer:string;role:Role;version:number}
 type Service={external:boolean;address:string;model:{available:boolean;state:string;engine:string;remote?:string};voice:boolean}
@@ -14,7 +15,9 @@ interface State extends Keepsakes {
  excerpts?:BookExcerpt[]
  service?:Service;member:Member|null;revision?:string;book?:Book;drafts:Record<string,LetterDraft>;stories:Story[];visits:Visit[]
 }
-interface Front extends State {busy:boolean;pending:number;offline:boolean;warning:string}
+type Focus={page:'daily'|'visits';id:string;stamp:string;from:Role;question?:number}
+type GardenState=Pick<State,'stories'|'visits'|'mail'|'album'|'revision'> & {online:Record<Role,boolean>;focus?:Focus;redirectId?:string}
+interface Front extends State {busy:boolean;pending:number;offline:boolean;warning:string;garden?:{online:Record<Role,boolean>;focus?:Focus}}
 export const publicVisit=document.documentElement.dataset.edition==='visit'
 const canServe=!publicVisit&&/^https?:$/.test(location.protocol)&&typeof window.fetch==='function'
 const blank=():State=>({member:null,revision:undefined,book:undefined,service:undefined,stories:[],mail:[],album:[],drafts:{},visits:[],excerpts:[]})
@@ -109,10 +112,110 @@ async function flush(){
  }finally{writing=false}
  if(queue.length)void flush()
 }
-export function retry(){if(queue.length)void flush();else void refresh(true)}
+export function retry(){if(garden)void garden.pump();else if(queue.length)void flush();else void refresh(true)}
+// A public seat authorizes only the shared garden. It never becomes an account,
+// and local notes, examples and unsent text stay out of its network requests.
+let garden:ReturnType<typeof gardenSession>|undefined
+function gardenSession(seat:Seat){
+ const {room,token,role}=seat,session=uid()
+ const jobs:{ticket:string;command:Record<string,unknown>}[]=[]
+ const reasons=new Map<string,string>()
+ let running=false,timer=0,active=true,failures=0
+ let poll:AbortController|undefined
+ const member:Member={uid:room+'-'+role,room,role,version:0,account:'',name:names[role],peer:names[other(role)]}
+ function schedule(delay=1400){
+  clearTimeout(timer)
+  if(active||jobs.length)timer=window.setTimeout(pump,delay)
+ }
+ async function pump(){
+  if(running||(!jobs.length&&(!active||document.hidden)))return
+  clearTimeout(timer)
+  const task=jobs[0]
+  const ctrl=task?undefined:new AbortController()
+  poll=ctrl;running=true
+  try{
+   const data=await publicCall<GardenState>({action:task?'play':'garden',room,token,session,...task},ctrl?.signal)
+   if(ctrl?.signal.aborted)return
+   failures=0
+   if(task)jobs.shift()
+   if(!active)return
+   const cmd=task?.command.data as {id?:string;event?:{id:string}}|undefined
+   if(data.redirectId){
+    const old=cmd?.event?.id||cmd?.id
+    if(old&&location.hash===(cmd?.event?'#visits/':'#daily/')+old)
+     location.hash=(cmd?.event?'visits/':'daily/')+data.redirectId
+   }
+   if(jobs.length){publish({pending:jobs.length,offline:false});return}
+   for(const story of data.stories)if(reasons.has(story.id))story.turns[role].reasonDraft=reasons.get(story.id)
+   publish({member,busy:false,pending:0,offline:false,visits:data.visits,stories:data.stories,
+    album:data.album,mail:data.mail,revision:data.revision,garden:{online:data.online,focus:data.focus}})
+  }catch(e){
+   if(ctrl?.signal.aborted)return
+   const {status,message}=e as NetError
+   if(!active){jobs.length=0;return}
+   if([401,403,404,410].includes(status)){
+    jobs.length=0;rememberSeat();stop();garden=undefined
+    publish({...blank(),busy:false,offline:false,pending:0,garden:undefined,warning:'游园房间已失效，请重新邀请同伴。'})
+    location.hash='duo'
+    return
+   }
+   if(!status||status>=500||status===429){
+    failures++;publish({busy:false,offline:true})
+   }else{
+    jobs.length=0;publish({busy:false,pending:0,offline:false,warning:message})
+   }
+  }finally{
+   running=false;poll=undefined
+   schedule(failures?Math.min(9000,1200*failures):jobs.length?0:1400)
+  }
+ }
+ function stop(){
+  active=false;clearTimeout(timer);poll?.abort()
+  if(jobs.length)schedule(0)
+ }
+ function send(command:Record<string,unknown>,patch:Partial<State>){
+  if(command.op==='draft'){publish(patch);return true}
+  if(command.op!=='room'&&command.op!=='gather')return false
+  const data=command.data as {id:string;fields?:Record<string,unknown>}|undefined
+  if(data?.fields){
+   if('reasonDraft' in data.fields){
+    const text=String(data.fields.reasonDraft||'')
+    if(text)reasons.set(data.id,text);else reasons.delete(data.id)
+   }
+   for(const key of Object.keys(data.fields))if(key.endsWith('Draft'))delete data.fields[key]
+   if(!Object.keys(data.fields).length&&Object.keys(data).every(k=>['op','id','fields'].includes(k))){
+    publish(patch);return true
+   }
+  }
+  jobs.push({ticket:uid(),command})
+  publish({...patch,pending:jobs.length})
+  poll?.abort()
+  void pump()
+  return true
+ }
+ return {room,member,send,stop,pump}
+}
+export function enterGarden(page:string){
+ if(!publicVisit||page==='guide'||page==='practice')return
+ const seat=['visits','daily','lights','letters','album','echoes'].includes(page)?publicSeat():undefined
+ if(garden&&seat?.room===garden.room)return
+ if(garden){
+  garden.stop();garden=undefined
+  publish({...blank(),busy:false,pending:0,offline:false,warning:'',garden:undefined})
+ }
+ if(!seat?.paired)return
+ garden=gardenSession(seat)
+ publish({...blank(),member:garden.member,busy:true,pending:0,offline:false,warning:'',
+  garden:{online:{a:false,b:false}}})
+ void garden.pump()
+}
+export function gather(page:'visits'|'daily',id:string,question?:number){
+ return garden?.send({op:'gather',page,id,question},{})
+}
 function enqueue(command:Task['command'],patch:Partial<State>,batch?:string){
  const m=current.member
  if(!m)return false
+ if(garden)return garden.send(command,patch)
  generation++
  const latest=queue.at(-1)
  const replace=!!(batch&&latest?.batch===batch&&(!writing||queue.length>1))
@@ -206,6 +309,12 @@ if(canServe){
  window.addEventListener('pageshow',e=>{if(e.persisted)retry()})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)retry();else void flush()})
  window.addEventListener('beforeunload',e=>{if(queue.length){void flush();e.preventDefault();e.returnValue=true}})
+}
+if(publicVisit){
+ const sync=()=>{if(!document.hidden)void garden?.pump()}
+ window.addEventListener('online',sync)
+ window.addEventListener('pageshow',sync)
+ document.addEventListener('visibilitychange',sync)
 }
 window.addEventListener('storage',e=>{if(e.key===visitKey){readVisits();publish({})}})
 

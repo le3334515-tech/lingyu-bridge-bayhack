@@ -62,13 +62,15 @@ async function visit(context, name) {
     }
     function check(now) {
       const buttons = [...document.querySelectorAll('.at-home .entries button')]
-      if (buttons.length >= 2 && buttons.every(visible)) m.buttonsMs = Math.round(now)
-      else requestAnimationFrame(check)
+      const header = [...document.querySelectorAll('.at-home .mast button')]
+      if (!m.buttonsMs && buttons.length === 2 && buttons.every(visible)) m.buttonsMs = Math.round(now)
+      if (!m.headerMs && header.length === 5 && header.every(visible)) m.headerMs = Math.round(now)
+      if (!m.buttonsMs || !m.headerMs) requestAnimationFrame(check)
     }
     requestAnimationFrame(check)
   })
   await page.goto(url, { waitUntil: 'load', timeout: 60000 })
-  await page.waitForFunction(() => window.__phoneMetrics.buttonsMs > 0, null, { timeout: 15000 })
+  await page.waitForFunction(() => window.__phoneMetrics.buttonsMs > 0 && window.__phoneMetrics.headerMs > 0, null, { timeout: 15000 })
   // React inserts the CSS backgrounds AFTER load. Wait for the actual visible artwork,
   // including cached responses, before collecting LCP, bytes or a screenshot.
   await page.waitForFunction(() => {
@@ -104,6 +106,22 @@ async function visit(context, name) {
   console.log(JSON.stringify({ ...summary, requestCount: files.length }))
   if (name === 'cold1') await page.screenshot({ path: join(out, 'home.jpg'), quality: 90 })
   if (!metrics.fcpMs || !metrics.lcpMs || errors.length) throw Error('Incomplete run: ' + JSON.stringify(summary))
+  // Navigate only after the final sample so subpage assets never warm up the home test.
+  if (name === 'warm') {
+    const header = () => page.evaluate(() => {
+      if (document.querySelector('.nav-menu,.nav-trigger,.dock,.demo-strip')) throw Error('Unexpected navigation')
+      return [...document.querySelectorAll('.mast button')].map(button => {
+        const { left, top, width, height } = button.getBoundingClientRect()
+        if (!button.contains(document.elementFromPoint(left + width / 2, top + height / 2))) throw Error('Blocked header control')
+        return [button.className, ...[left, top, width, height].map(Math.round)]
+      })
+    })
+    const home = await header()
+    await page.locator('.gate-daily').click()
+    await page.locator('.single-options').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    if (JSON.stringify(await header()) !== JSON.stringify(home)) throw Error('Single page header does not match home')
+  }
   await page.close()
 }
 
@@ -119,7 +137,7 @@ try {
     if (i === 3) await visit(context, 'warm')
     await context.close()
   }
-  report.coldMedian = Object.fromEntries(['ttfbMs','fcpMs','lcpMs','buttonsMs','loadMs','bytes'].map(k =>
+  report.coldMedian = Object.fromEntries(['ttfbMs','fcpMs','lcpMs','buttonsMs','headerMs','loadMs','bytes'].map(k =>
     [k, report.runs.slice(0, 3).map(r => r[k]).sort((a,b) => a-b)[1]]))
   console.log('Cold median', report.coldMedian)
   await save()

@@ -1,53 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {DatabaseSync} from 'node:sqlite'
-import sharp from 'sharp'
-import jsQR from 'jsqr'
-import worker from '../cloud/worker.mjs'
-import {canvasForTests} from './canvas.mjs'
-import {screen} from './screen.mjs'
-
-const base='https://le3334515-tech.github.io/lingyu-bridge'
-// Execute the worker and its migration in memory. Only the D1 binding is substituted.
-function service(t){
- const db=new DatabaseSync(':memory:')
- db.exec(readFileSync('cloud/drizzle/0000_rooms.sql','utf8'))
- t.after(()=>db.close())
- const DB={
-  prepare(sql){
-   const stmt=db.prepare(sql)
-   return {bind:(...args)=>({first:()=>stmt.get(...args)??null,run:()=>({meta:stmt.run(...args)})})}
-  },
-  batch(statements){
-   db.exec('BEGIN')
-   try{const results=statements.map(s=>s.run());db.exec('COMMIT');return results}
-   catch(err){db.exec('ROLLBACK');throw err}
-  }
- }
- return async(route='duo',storage)=>{
-  const calls=[]
-  const s=await screen(t,{base,async send(url,init){
-   const req=new Request(url,init)
-   req.headers.set('Origin',new URL(base).origin)
-   calls.push(JSON.parse(init.body).action)
-   const res=await worker.fetch(req,{DB})
-   assert.equal(res.headers.get('Access-Control-Allow-Origin'),new URL(base).origin)
-   return res
-  }},route,{configure(w){
-   w.document.documentElement.dataset.edition='visit'
-   w.TextEncoder=TextEncoder
-   canvasForTests(w)
-   for(const [key,value] of Object.entries(storage??{}))w.sessionStorage.setItem(key,value)
-  }})
-  return {...s,calls}
- }
-}
-const phase=(s,name)=>s.until(()=>s.q('.duo[data-phase="'+name+'"]'),name)
-async function enterText(s,value,label='写好了'){
- await s.set(value,'.duo textarea')
- await s.tap(label)
-}
+import {base,service,scanInvitation,phase,enterText} from './public-service.mjs'
 test('公网双人灵语扫码直接加入，同行码只用一次，四幕互看与游园奖励可用',async t=>{
  const visit=service(t)
  const a=await visit('home')
@@ -56,13 +9,7 @@ test('公网双人灵语扫码直接加入，同行码只用一次，四幕互�
  await a.until(()=>a.q('.duo-invite img'),'专属邀请二维码')
  assert.equal(a.q('.mast,.dock,.connect'),null)
  assert.ok(a.btn('复制链接')&&a.btn('同机体验'))
- const png=Buffer.from(a.q('.duo-invite img').src.split(',')[1],'base64')
- const {data,info}=await sharp(png).ensureAlpha().raw().toBuffer({resolveWithObject:true})
- const code=a.q('.duo-invite strong').textContent.replaceAll(' ','')
- assert.match(code,/^[A-Z0-9]{10}$/)
- const link=jsQR(new Uint8ClampedArray(data),info.width,info.height).data
- assert.equal(link,base+'/#duo/'+code)
- const route=new URL(link).hash.slice(1)
+ const route=await scanInvitation(a)
  const b=await visit(route)
  await Promise.all([phase(a,'event'),phase(b,'event')])
  assert.equal(b.calls[0],'join')
