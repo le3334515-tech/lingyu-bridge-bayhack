@@ -1,5 +1,6 @@
 import {z} from 'zod'
 import {changeVisits,visibleVisits} from '../src/visits.ts'
+import {visibleDuet,writeDuet} from './duets.ts'
 
 export const id=z.string().regex(/^[a-zA-Z0-9_-]{6,64}$/)
 const time=z.number().int().nonnegative()
@@ -26,8 +27,16 @@ const review=z.object({text:line,status:z.enum(['pending','accepted','rejected',
 export const book=z.object({pages:z.array(e).max(500),drafts:z.array(e).max(100),
  reviews:z.record(z.string().max(160),review),history:z.boolean()}).strict()
 export const blankBook=()=>({pages:[],drafts:[],reviews:{},history:true})
-export const garden=()=>({stories:[],mail:[],album:[],visits:[]})
+export const garden=()=>({stories:[],mail:[],album:[],visits:[],duets:[]})
+const duetEvent=z.discriminatedUnion('type',[
+ z.object({type:z.literal('create'),kind:z.enum(['daily','read']),title:z.string().trim().min(1).max(600)}).strict(),
+ z.object({type:z.enum(['draft','private','share']),index:option,text:z.string().max(1200).optional(),label:z.string().max(120).optional()}).strict(),
+ z.object({type:z.enum(['withdraw','seen']),index:option}).strict(),
+ z.object({type:z.literal('place')}).strict(),
+ z.object({type:z.enum(['propose','accept','removeLight']),text:line}).strict()
+])
 const actions=z.discriminatedUnion('op',[
+ z.object({op:z.literal('duet'),id,event:duetEvent}).strict(),
  z.object({op:z.literal('excerpt'),id,text:line}).strict(),
  z.object({op:z.literal('withdrawExcerpt'),id}).strict(),
  z.object({op:z.literal('new'),id,title:z.string().trim().min(1).max(600),kind:z.enum(['daily','read']),demo:z.boolean().optional(),options:z.array(z.string().trim().min(1).max(72)).length(3).optional(),pieces:z.array(piece).min(1).max(8)}).strict(),
@@ -106,7 +115,9 @@ function revise(s,c,me){
 export function apply(room,raw,me,signedBy){
  const c=actions.parse(raw),them=other(me)
  const find=items=>items.find(item=>item.id===c.id)
- if(c.op==='new'){
+ if(c.op==='duet'){
+  room.duets=writeDuet(room.duets||[],me,c.id,c.event)
+ }else if(c.op==='new'){
   insist(!find(room.stories)&&room.stories.length<1000)
   const daily=c.kind==='daily'
   insist(!daily||c.options&&new Set(c.options).size===3)
@@ -174,5 +185,6 @@ export function project(room,me){
   return {...s,title:(s.titleHidden||s.closed)&&s.author===them?'':s.title,turns:{[me]:s.turns[me],[them]:view}}
  })
  const mail=room.mail.map(m=>m.from===them&&!m.opened?{id:m.id,from:them,sent:m.sent,note:'',reply:m.reply}:m)
- return {stories,mail,album:room.album,visits:visibleVisits(room.visits,me),excerpts:room.excerpts||[]}
+ const duets=(room.duets||[]).map(row=>visibleDuet(row,me))
+ return {stories,mail,album:room.album,visits:visibleVisits(room.visits,me),excerpts:room.excerpts||[],duets}
 }
