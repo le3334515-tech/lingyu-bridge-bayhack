@@ -46,7 +46,9 @@ async function app(t,route='',file='灵语桥',url='https://test.invalid/'){
 test('离线首页可加载，文字图像和样式已内嵌，无外链请求',async t=>{
  const a=await app(t,'','灵语桥','file:///local-test.html')
  assert.match(a.d.title,/灵语桥/)
- assert.match(a.text(),/一座两个人之间不用猜的桥.*单人灵语.*双人灵语/)
+ assert.match(a.text(),/情侣别猜翻牌对一下.*单人灵语.*双人灵语/)
+ assert.equal(a.find('.intro h1 em').textContent,'别猜')
+ assert.equal(a.find('.intro p'),null)
  assert.deepEqual(a.all('.mast button').map(el=>el.className),['brand','song','bell','tuning','switch'])
  assert.equal(a.find('.mast .brand').textContent,'灵语桥')
  assert.match(a.find('.mast .brand img').src,/^data:image\/svg\+xml/)
