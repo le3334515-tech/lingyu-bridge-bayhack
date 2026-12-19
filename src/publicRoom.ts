@@ -2,13 +2,14 @@ import {newClaim} from '../cloud/uuid.mjs'
 import {localNames,localRole,type Role} from './shared'
 const site='https://le3334515-tech.github.io/lingyu-bridge/'
 const endpoint='https://lingyu-bridge-bayhack.pro-100-spac-9128.chatgpt.site/api/duo'
-export const publicInvite=(code='')=>site+'#duo'+(code?'/'+encodeURIComponent(code):'')
+export const publicInvite=(code='')=>site+(code?'?v=1511b#duo/'+encodeURIComponent(code):'#duo')
 export function canUseBackup(){
  return !!window.crypto?.subtle&&typeof TextEncoder!=='undefined'&&typeof window.fetch==='function'
 }
 // Start without an OPTIONS preflight. Retry compatible operations using
 // the legacy JSON transport only after a read-only check of the same service.
 let preferJSON=false
+let viaHost:string|undefined
 const pendingJoin='lingyu.join.pending.v1'
 let pending:{code:string;claim:string;until:number}|undefined
 
@@ -78,6 +79,22 @@ export async function publicCall<T>(body:object,signal?:AbortSignal,keepalive=fa
  }
  // A paired host can reload directly into the garden without mounting Lobby.
  if(!keepalive&&seat&&seat.room===room&&seat.token===token)listenForPartner(seat)
+ // If only the guest loses access to the cloud, keep its existing seat.
+ // Do not forward the host's token or create a second room.
+ const guest=seat&&seat.role==='b'&&seat.room===room&&seat.token===token&&canUseBackup()?seat:undefined
+ const proxy=async (guest:Seat)=>{
+  const {directCall}=await import('./peerLink')
+  return directCall({...input,room:'direct:'+guest.code},signal,'b') as Promise<T>
+ }
+ const poll=['sync','garden','inbox'].includes(action)
+ const forwarded=guest&&viaHost===guest.room
+ if(guest&&forwarded){
+  try{return await proxy(guest)}
+  catch(err){
+   if(signal?.aborted||!poll||keepalive||((err as RoomError).status??503)<500)throw err
+   viaHost=undefined
+  }
+ }
  const payload=JSON.stringify(input)
  const primary=preferJSON
  const other=!primary
@@ -109,6 +126,11 @@ export async function publicCall<T>(body:object,signal?:AbortSignal,keepalive=fa
    if(!signal?.aborted)forgetClaim(claim)
    return result as T
   }
+  if(!signal?.aborted&&guest&&poll&&!forwarded){
+   const result=await proxy(guest)
+   if(!signal?.aborted&&publicSeat()?.room===guest.room)viaHost=guest.room
+   return result
+  }
   throw Error('共读连接中断，请稍后重试。')
  }
 }
@@ -121,10 +143,11 @@ export function sharedNickname(){
 }
 const storage='lingyu.publicDuo.v1'
 let volatile:Seat|undefined
-let listener:{room:string;ctrl:AbortController}|undefined
+let listener:{room:string;ctrl:AbortController;refresh?:(paired:boolean)=>boolean}|undefined
 export function listenForPartner(seat?:Seat){
  if(!canUseBackup()||!seat||seat.role!=='a'||seat.room.startsWith('direct:')||
-    (!seat.paired&&seat.expires<=Date.now())||listener?.room===seat.room)return
+    (!seat.paired&&seat.expires<=Date.now()))return
+ if(listener?.room===seat.room&&listener.refresh?.(!!seat.paired)!==false)return
  listener?.ctrl.abort()
  const ctrl=new AbortController()
  listener={room:seat.room,ctrl}
@@ -134,11 +157,16 @@ export function listenForPartner(seat?:Seat){
   const payload=JSON.stringify(body)
   if(payload.length>225000)throw Object.assign(Error('内容过长。'),{status:413})
   return send(preferJSON,payload,ctrl.signal,false,5000)
- },ctrl.signal)).catch(()=>{if(listener?.ctrl===ctrl)listener=undefined})
+ },ctrl.signal)).then(refresh=>{
+  if(listener?.ctrl===ctrl)listener.refresh=refresh
+ }).catch(()=>{if(listener?.ctrl===ctrl)listener=undefined})
 }
 export function rememberSeat(value?:Seat){
  if(listener&&listener.room!==value?.room){listener.ctrl.abort();listener=undefined}
- if(volatile?.room.startsWith('direct:')&&value?.room!==volatile.room&&!value?.room.startsWith('direct:'))void import('./peerLink').then(m=>m.endDirect())
+ if(volatile&&volatile.room!==value?.room){
+  if((viaHost||volatile.room.startsWith('direct:'))&&!value?.room.startsWith('direct:'))void import('./peerLink').then(m=>m.endDirect())
+  viaHost=undefined
+ }
  if(value&&!value.device)value={...value,device:localRole()}
  volatile=value
  try{

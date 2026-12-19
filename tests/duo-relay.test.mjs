@@ -136,3 +136,30 @@ test('无效数据包不触发房间操作，后续请求仍可抵达，关闭�
  close()
  assert.equal(pending.size,0)
 })
+
+test('手机重新联网时重开接收，即便旧的等待请求无视取消也能继续收牌',async t=>{
+ const {transport}=pipes(t)
+ const events=new EventTarget()
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'addEventListener')
+ Object.defineProperty(globalThis,'addEventListener',{value:events.addEventListener.bind(events),configurable:true})
+ t.after(()=>{
+  if(previous)Object.defineProperty(globalThis,'addEventListener',previous)
+  else delete globalThis.addEventListener
+ })
+ let stalled=true
+ const host=await openRelay(code,(url,init)=>{
+  if(stalled&&init.method==='GET'){
+   stalled=false
+   return new Promise(()=>{})
+  }
+  return transport(url,init)
+ })
+ const room=new AbortController()
+ t.after(()=>room.abort())
+ host.serve(async body=>({phase:body.phase}),room.signal)
+ assert.equal(stalled,false)
+ events.dispatchEvent(new Event('online'))
+ const guest=await openRelay(code,transport)
+ const result=await guest.call({action:'sync',phase:'tide'},AbortSignal.timeout(3000))
+ assert.deepEqual(result,{phase:'tide'})
+})

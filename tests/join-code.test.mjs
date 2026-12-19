@@ -67,7 +67,8 @@ for(const [kind,raw] of [
  ['全角字母数字','ＱＲＳＴＵ２３４５６'],
  ['零宽字符','QR\u200bSTU\u200d23\u2060456'],
  ['带标签的同行码','同行码：qrstu 23456'],
- ['完整邀请链接',base+'/#duo/'+code]
+ ['完整邀请链接',base+'/#duo/'+code],
+ ['带版本的邀请链接',base+'/?v=1511b#duo/'+code]
 ]){
  test('自动建房失败后仍可用'+kind+'加入，提交大写的十位码',async t=>{
   const s=await lobby(t,{create:offline})

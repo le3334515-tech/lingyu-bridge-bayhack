@@ -65,6 +65,6 @@ export async function scanInvitation(a){
  const code=a.q('.duo-invite strong').textContent.replaceAll(' ','')
  assert.match(code,/^[A-Z0-9]{10}$/)
  const link=jsQR(new Uint8ClampedArray(data),info.width,info.height).data
- assert.equal(link,base+'/#duo/'+code)
+ assert.equal(link,base+'/?v=1511b#duo/'+code)
  return new URL(link).hash.slice(1)
 }

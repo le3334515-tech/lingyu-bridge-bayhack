@@ -51,10 +51,11 @@ export async function createDirect(signal?:AbortSignal){
  return {...host,code,room:'direct:'+code}
 }
 export async function serveInvitation(host:Seat,run:Call,signal:AbortSignal){
- await listen(host,host.code,run,signal)
+ const session=await listen(host,host.code,run,signal)
+ return session.refresh
 }
 const allowed=new Set(['sync','submit','again','leave','rename','gate','depart','garden','inbox','play'])
-async function listen(host:Seat,code:string,run:Call,signal?:AbortSignal):Promise<Session>{
+async function listen(host:Seat,code:string,run:Call,signal?:AbortSignal){
  const room='direct:'+code
  const ctrl=new AbortController()
  const close=()=>ctrl.abort()
@@ -128,7 +129,11 @@ async function listen(host:Seat,code:string,run:Call,signal?:AbortSignal):Promis
  })
  try{
   await waitFor(Promise.any([https,listenPeer()]),ctrl.signal,5500)
-  return {code,send,close}
+  return {code,send,close,refresh(paired:boolean){
+   if(ctrl.signal.aborted)return false
+   if(paired)expiry=Date.now()+1800000
+   return true
+  }}
  }catch{close();throw fault()}
 }
 async function connect(code:string,signal?:AbortSignal):Promise<Session>{

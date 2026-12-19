@@ -112,12 +112,12 @@ export async function openRelay(code,transport=(url,init)=>fetch(url,init)){
    let backoff=180
    while(!signal.aborted){
     try{
-     const request=await timed(signal,29000,async stop=>{
-      const ctrl=pending=new AbortController()
-      stop.addEventListener('abort',()=>ctrl.abort(),{once:true})
-      try{return await receive(path,ctrl.signal,240000)}
-      finally{if(pending===ctrl)pending=undefined}
-     })
+     const ctrl=pending=new AbortController()
+     const cancel=()=>ctrl.abort()
+     signal.addEventListener('abort',cancel,{once:true})
+     let request
+     try{request=await timed(ctrl.signal,29000,s=>receive(path,s,240000))}
+     finally{signal.removeEventListener('abort',cancel);pending=undefined}
      check(signal)
      if(!request||typeof request.id!=='string')throw unavailable()
      void respond(request,signal).catch(()=>{})
