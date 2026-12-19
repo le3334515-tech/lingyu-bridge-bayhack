@@ -68,10 +68,19 @@ export function installLandscape(){
  const html=document.documentElement
  const vv=window.visualViewport
  let restore:(()=>void)|undefined
+ // Some Android webviews shrink the layout viewport as well as the visual
+ // viewport. Remember the pre-keyboard dimensions until it reopens or turns.
+ let baseline={w:window.innerWidth,h:window.innerHeight}
  const resize=()=>{
   const {innerWidth:w,innerHeight:h}=window
   const touch=navigator.maxTouchPoints>0||window.matchMedia?.('(pointer:coarse)').matches
-  const portrait=touch&&w<h&&w<=560&&h<=1100
+  const editing=document.activeElement?.matches('textarea,input,[contenteditable=true]')
+  const visible=Math.min(h,vv?.height??h)
+  const sameWidth=Math.abs(w-baseline.w)<3
+  const keyboard=!!(editing||html.classList.contains('typing'))&&(vv?.scale??1)<=1.05&&
+   (sameWidth?Math.max(h,baseline.h):h)-visible>95
+  if(!sameWidth||!keyboard)baseline={w,h}
+  const portrait=touch&&w<baseline.h&&w<=560&&baseline.h<=1100
   const turning=!!portrait!==rotated()
   const y=turning?pageY():0
   if(turning){
@@ -84,14 +93,12 @@ export function installLandscape(){
     delete html.dataset.landscape
    }
   }
-  const editing=document.activeElement?.matches('textarea,input,[contenteditable=true]')
-  const keyboard=!!editing&&!!vv&&vv.scale<=1.05&&h-vv.height>95
-  const width=portrait&&keyboard?vv!.height:h
+  const width=portrait&&keyboard?visible:h
   html.classList.toggle('typing',keyboard)
-  html.style.setProperty('--vv',(portrait?w:vv?.height??h)+'px')
+  html.style.setProperty('--vv',(portrait?w:visible)+'px')
   html.style.setProperty('--vo',(!portrait&&vv?vv.offsetTop:0)+'px')
   html.style.setProperty('--turn-width',width+'px')
-  html.style.setProperty('--turn-offset',(portrait&&keyboard?vv!.offsetTop:0)+'px')
+  html.style.setProperty('--turn-offset',(portrait&&keyboard&&vv?vv.offsetTop:0)+'px')
   if(turning)scrollPage(y)
  }
  resize()

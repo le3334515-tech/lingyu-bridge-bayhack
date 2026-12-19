@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {ChevronLeft,Copy,RefreshCw,Share2} from 'lucide-react'
+import {ChevronLeft,Copy,RefreshCw,Share2,Keyboard} from 'lucide-react'
 import QR from 'qrcode'
 import {copyText} from './Connect'
 import {Chapter,useRound} from './Duo'
@@ -9,9 +9,11 @@ import type {Props} from './shared'
 
 const codePattern=/^[A-Z0-9]{10}$/
 function parseCode(value:string){
- const code=value.match(/#duo\/([a-z0-9]{10})\b/i)?.[1]??value
- return code.replace(/[\s-]/g,'').toUpperCase()
+ const text=value.normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g,'').trim()
+ const code=text.match(/#duo\/([a-z0-9]{10})\b/i)?.[1]??text.replace(/^(?:(?:我的|对方的)?同行码|邀请码)\s*:?\s*/,'')
+ return code.replace(/[\s\-‐‑–—]/g,'').toUpperCase()
 }
+
 function resume(invitation?:string):Seat|undefined{
  const seat=publicSeat()
  if(invitation===undefined||seat?.code===invitation)return seat
@@ -51,10 +53,22 @@ function Invitation({seat,toast}:{seat:Seat;toast:Props['toast']}){
 }
 
 type LobbyProps=Pick<Props,'go'|'toast'>&{
- seat?:Seat; busy:boolean; message:string; code:string; edit:(code:string)=>void
+ seat?:Seat; busy:'create'|'join'|undefined; message:string; code:string; edit:(code:string)=>void
  enter:(code?:string)=>void; restart:()=>void
 }
 function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
+ const [keypad,showKeys]=useState(false)
+ const composing=useRef(false)
+ const parsed=parseCode(code)
+ const valid=codePattern.test(parsed)
+ const joining=busy==='join'
+ const hint=!parsed?'':!/^[A-Z0-9]+$/.test(parsed)?'只填字母和数字':parsed.length>10?'超过 10 位':parsed.length+' / 10'
+ const keys=parsed.replace(/[^A-Z0-9]/g,'').slice(0,10)
+ function press(key:string){
+  if(key==='清空')edit('')
+  else if(key==='退格')edit(keys.slice(0,-1))
+  else if(keys.length<10)edit(keys+key)
+ }
  const live=useRound(seat?.room||'',seat?.token)
  const {state,error,expired}=live
  useEffect(()=>{
@@ -63,24 +77,45 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
  if(seat&&state&&state.phase!=='waiting'&&!expired)
   return <Chapter key={state.round+state.phase} {...live} state={state} role={seat.role} go={go} newRoom={restart}/>
  const host=seat?.role==='a'&&!expired
- return <main className="duo-wait duo-public" aria-label="双人灵语">
+ return <main className={'duo-wait duo-public'+(keypad?' code-pad-open':'')} aria-label="双人灵语">
   <div className="j-tools"><button className="j-tool" onClick={()=>go('home')} aria-label="回到园子"><ChevronLeft/></button><SoundButton/></div>
   <section>
    <h1>桃花共读</h1>
-   <p role="status">{busy?'正在连接…':expired?'房间已失效，请更换邀请。':error||
+   <p role="status">{joining?'正在加入…':busy?'正在生成邀请，也可以直接输入对方的码。':expired?'房间已失效，请更换邀请。':error||
     (host?'请对方扫码或打开链接，两人到齐后自动开始。':seat?'已加入，等'+(state?.names?.a||'小满')+'回到共读页。':'输入对方的同行码，或发起新邀请。')}</p>
    {host&&<Invitation seat={seat} toast={toast}/>}
-   <form onSubmit={e=>{e.preventDefault();enter(code)}}>
-    <label htmlFor="duo-code">对方的同行码</label>
+   <form className="code-form" onSubmit={e=>{
+    e.preventDefault()
+    if(!composing.current&&valid&&!joining)enter(parsed)
+   }}>
+    <label htmlFor="duo-code">对方的同行码 <small id="code-hint">{hint}</small></label>
     <div>
-     <input id="duo-code" className="field join-code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
-      value={code} onChange={e=>edit(parseCode(e.target.value))} placeholder="输入 10 位同行码" maxLength={512}/>
-     <button className="btn primary" disabled={busy||!codePattern.test(code)}>加入</button>
+     <input id="duo-code" type="text" className="field join-code" autoComplete="off" autoCapitalize="characters"
+      inputMode={keypad?'none':'text'} enterKeyHint="go" autoCorrect="off" spellCheck={false} aria-describedby="code-hint"
+      value={code} readOnly={keypad||joining}
+      onCompositionStart={()=>{composing.current=true}}
+      onCompositionEnd={()=>{composing.current=false}}
+      onChange={e=>edit(e.currentTarget.value)}
+      onPaste={e=>{
+       const pasted=parseCode(e.clipboardData?.getData('text/plain')||'')
+       if(codePattern.test(pasted)){e.preventDefault();edit(pasted)}
+      }}
+      placeholder="输入 10 位同行码" maxLength={512}/>
+     <button type="submit" className="btn primary" disabled={joining||!valid}>加入</button>
     </div>
+    <button type="button" className="code-toggle" aria-expanded={keypad} aria-controls="code-keys"
+     onClick={()=>{composing.current=false;showKeys(!keypad)}}>
+     <Keyboard size={17}/>{keypad?'收起键盘':'小键盘'}
+    </button>
+    {keypad&&<div id="code-keys" role="group" aria-label="同行码小键盘">
+     {['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((row,i)=>
+      <div key={row}>{(i===3?['清空',...row,'退格']:[...row]).map(key=>
+       <button key={key} type="button" disabled={joining} onClick={()=>press(key)}>{key}</button>)}</div>)}
+    </div>}
    </form>
    {message&&<p role="alert">{message}</p>}
    <div className="actions">
-    <button className="btn ghost small" disabled={busy} onClick={()=>enter()}><RefreshCw size={14}/>{seat?'更换邀请':'发起邀请'}</button>
+    <button className="btn ghost small" disabled={!!busy} onClick={()=>enter()}><RefreshCw size={14}/>{seat?'更换邀请':'发起邀请'}</button>
     <button className="btn ghost small" onClick={()=>go('scroll')}>同机体验</button>
    </div>
   </section>
@@ -90,16 +125,23 @@ function Lobby({seat,busy,message,code,edit,enter,restart,go,toast}:LobbyProps){
 export default function PublicDuo({id,go,toast}:Props){
  const invitation=id===undefined?undefined:parseCode(id)
  const [seat,setSeat]=useState(()=>resume(invitation))
- const [code,edit]=useState('')
+ const [code,edit]=useState(()=>!seat&&invitation&&codePattern.test(invitation)?invitation:'')
  const [message,report]=useState('')
- const [busy,setBusy]=useState(false)
- const active=useRef<AbortController|null>(null)
+ // Only replace the polling subtree when changing rooms. The first automatic
+ // invitation must leave the input, its selection and the phone keyboard intact.
+ const [generation,reset]=useState(0)
+ const [busy,setBusy]=useState<LobbyProps['busy']>()
+ const active=useRef<{ctrl:AbortController;action:'create'|'join'}|null>(null)
  async function enter(target?:string){
-  if(active.current)return
+  if(active.current&&(active.current.action==='join'||!target))return
   if(target!==undefined&&!codePattern.test(target)){report('同行码应为 10 位字母或数字。');return}
   if(target&&target===seat?.code){report('这是当前房间的同行码，请输入对方的。');return}
-  const ctrl=active.current=new AbortController()
-  setBusy(true);report('')
+  // Joining an existing code takes precedence over a slow background create.
+  active.current?.ctrl.abort()
+  const ctrl=new AbortController()
+  const action=target?'join':'create'
+  active.current={ctrl,action}
+  setBusy(action);report('')
   try{
    const next=await publicCall<Seat>(target?{action:'join',code:target}:{action:'create'},ctrl.signal)
    if(ctrl.signal.aborted)return
@@ -107,23 +149,28 @@ export default function PublicDuo({id,go,toast}:Props){
    if(invitation!==undefined&&next.code!==invitation){
     try{history.replaceState(history.state,'','#duo')}catch{}
    }
-   edit('');setSeat(next)
+   if(target)edit('')
+   if(seat||target)reset(n=>n+1)
+   setSeat(next)
   }catch(err){
-   if(!ctrl.signal.aborted)report((err as Error).message)
+   if(!ctrl.signal.aborted){
+    const failure=err as Error&{status?:number}
+    report(failure.status?failure.message:target?'暂时连不上共读。同行码已保留，请切换网络后再点「加入」。':'邀请未生成。仍可输入对方的码，或切换网络后再试。')
+   }
   }finally{
-   if(active.current===ctrl){active.current=null;setBusy(false)}
+   if(active.current?.ctrl===ctrl){active.current=null;setBusy(undefined)}
   }
  }
  // The route key includes the invitation. Never create a second room while joining.
  useEffect(()=>{
   if(!seat)void enter(invitation)
-  return ()=>{active.current?.abort();active.current=null}
+  return ()=>{active.current?.ctrl.abort();active.current=null}
  },[])
  function restart(){
   if(active.current)return
   rememberSeat()
-  setSeat(undefined);void enter()
+  setSeat(undefined);reset(n=>n+1);void enter()
  }
- return <Lobby key={seat?.room} seat={seat} go={go} toast={toast} busy={busy} message={message} code={code}
+ return <Lobby key={generation} seat={seat} go={go} toast={toast} busy={busy} message={message} code={code}
   edit={value=>{edit(value);report('')}} enter={enter} restart={restart}/>
 }

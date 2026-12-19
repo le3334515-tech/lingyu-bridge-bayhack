@@ -119,10 +119,6 @@
  .panel.visit .field{scroll-margin-block:12px;padding:7px 10px;font-size:17px}
 
  /* The visual viewport can shrink to less than half the book with the keyboard open. */
- .typing .duo-public{position:fixed;inset:var(--vo,0px) 0 auto;height:var(--vv,100dvh);align-items:start}
- .typing .duo-public:not(:has(.duo-invite :focus)) section{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
- .typing .duo-public:not(:has(.duo-invite :focus)) section>*{grid-column:1}
- .typing .duo-public:not(:has(.duo-invite :focus)) section>:is(h1,.duo-invite,[role=status]){display:none}
  .typing .journey.duo .j-focus.j-edit{grid-template-columns:100px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
  .typing .journey.duo .j-edit .j-front{justify-content:center;padding:42px 0 0}
  .typing .journey.duo .duo-tools{left:6px;right:auto}
@@ -167,3 +163,35 @@ html[data-landscape=rotated].typing .journey.duo .card-writing .voice-field>text
 }
 html[data-landscape=rotated].typing .journey.duo .card-writing .card-foot{grid-area:auto}
 html[data-landscape=rotated].typing .journey.duo .card-writing>.actions{grid-area:auto/2}
+
+/* The code form remains a native text field. The optional keypad also works
+   when an embedded browser cannot raise its own keyboard on a rotated page. */
+.duo-public .code-form{position:relative;min-width:0;grid-template-columns:minmax(0,1fr);gap:4px;padding-top:5px}
+.code-form label{display:flex;align-items:center;flex-wrap:wrap;min-height:36px;gap:0 8px;padding-right:85px;line-height:1.4}
+.code-form label small{font:14px/1.4 var(--serif);color:var(--muted);white-space:nowrap}
+.code-form .code-toggle{position:absolute;right:0;top:2px;min-height:40px;display:flex;align-items:center;gap:4px;font:600 15px/1.3 var(--serif);color:var(--red)}
+.duo-public .code-form .join-code{width:100%;min-width:0;min-height:44px;user-select:text;-webkit-user-select:text;text-transform:uppercase;touch-action:manipulation}
+.duo-public .code-form .join-code::placeholder{text-transform:none}
+.duo-public .code-form .join-code:focus{outline:2px solid #ae513a;outline-offset:1px}
+.duo-public #code-keys{display:grid;grid-template-columns:1fr;gap:5px;margin-top:4px}
+#code-keys>div{display:flex;justify-content:center;gap:5px}
+#code-keys button{
+ flex:1 1 0;min-width:0;max-width:62px;min-height:clamp(36px,13dvh,48px);padding:0;
+ border:1px solid #ab835858;border-radius:6px;background:#fffcf4;color:#442b20;
+ font:600 17px/1.3 system-ui,var(--serif);box-shadow:0 2px 0 #9e6e3929
+}
+#code-keys>div:last-child button:is(:first-child,:last-child){flex:1.5;max-width:90px;color:var(--red);font:600 15px/1.3 var(--serif)}
+#code-keys button:active{background:#f5cf9d;transform:translateY(1px)}
+.duo-public.code-pad-open,html.typing .duo-public{
+ position:fixed;inset:var(--vo,0px) 0 auto;min-height:0;height:var(--vv,100dvh);
+ padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+  max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:auto;
+ align-items:safe center;grid-template-columns:minmax(0,1fr)
+}
+.duo-public.code-pad-open>section,html.typing .duo-public:not(:has(.duo-invite :focus))>section{
+ width:min(100%,670px);padding:7px 12px 11px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:4px
+}
+.duo-public.code-pad-open>section>:not(form,[role=alert]),.duo-public.code-pad-open>.j-tools,
+html.typing .duo-public:not(:has(.duo-invite :focus))>section>:not(form,[role=alert]),html.typing .duo-public>.j-tools{display:none}
+.duo-public.code-pad-open>section>:is(form,[role=alert]),html.typing .duo-public>section>:is(form,[role=alert]){grid-column:1/-1}
+.duo-public.code-pad-open .code-form,html.typing .duo-public .code-form{border:0;padding-top:0}
