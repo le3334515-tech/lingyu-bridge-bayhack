@@ -2,6 +2,10 @@
 
 从早期的同机 HTML、独立账号服务、手机性能优化到双人联机共读，下面按证据来源列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## v1.5.6 · 2026-12-20
+
+[横屏适配](./src/landscape.ts)在同一页面内切换方向，保留共读和输入状态。可复核[界面测试](./tests/landscape.test.mjs)、[资源加载检查](./tests/mobile-load.test.mjs)与[云端浏览器记录](./evidence/v1.5.6/README.md)。
+
 ## v1.5.5 · 2026-12-20
 
 [新手指南](./src/fieldguide.ts)用一次晚饭改期串起两个人的经历、感受和下一次约定。[界面](./src/Handbook.tsx)提供同机练习、两台手机的连接方法和改约示例。可复核[指南测试](./tests/handbook.test.mjs)和[移动端、桌面端验证](./evidence/v1.5.5/README.md)。

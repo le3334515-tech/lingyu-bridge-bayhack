@@ -2,15 +2,17 @@
 
 [逐步更新记录](./CHANGELOG.md)
 
-BayHack 参赛开源版　·　[v1.5.5 新手指南](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.5.6 手机横屏](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **一座两个人之间不用猜的桥**
 
-[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=155#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
+[首页](https://le3334515-tech.github.io/lingyu-bridge/)　·　[双人灵语](https://le3334515-tech.github.io/lingyu-bridge/#duo)　·　[同机练习](https://le3334515-tech.github.io/lingyu-bridge/#practice)　·　[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=156#guide)　·　[v1.5.5 指南验证](./evidence/v1.5.5/README.md)　·　[v1.5.4 头像与游园验证](./evidence/v1.5.4/README.md)　·　[v1.5.3 自卷验证记录](./evidence/v1.5.3/README.md)
+
+[手机横屏体验](https://le3334515-tech.github.io/lingyu-bridge/?v=156)　手机横过来就能左右对照两张牌。转屏后继续写，原来的房间和草稿都会保留。竖屏锁定时，页面也会横向排版。 [查看横屏截图和测试](./evidence/v1.5.6/README.md)
 
 > 周五的晚饭改到了周日。我回了句「都行」，其实挺期待今晚见你。
 
-[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=155#guide)从一句「都行」讲起。跟着[改约示例](https://le3334515-tech.github.io/lingyu-bridge/?v=155#guide/cards)走一遍落子、听潮、寻根、结灯。一个人可以同机练习，两个人可以按[扫码步骤](https://le3334515-tech.github.io/lingyu-bridge/?v=155#guide/together)开始共读。
+[新手指南](https://le3334515-tech.github.io/lingyu-bridge/?v=156#guide)从一句「都行」讲起。跟着[改约示例](https://le3334515-tech.github.io/lingyu-bridge/?v=156#guide/cards)走一遍落子、听潮、寻根、结灯。一个人可以同机练习，两个人可以按[扫码步骤](https://le3334515-tech.github.io/lingyu-bridge/?v=156#guide/together)开始共读。
 
 **单人灵语**里，用「观心」整理一件事，在[自卷](https://le3334515-tech.github.io/lingyu-bridge/#profile)对照手记和共读，回看自己在不同场合的选择。
 
