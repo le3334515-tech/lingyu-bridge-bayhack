@@ -1,7 +1,7 @@
 import {Nicknames} from './GardenMap'
 import {MusicShelf} from './MusicShelf'
 import {media} from './media'
-import {useCallback,useEffect,useState,useRef} from 'react'
+import {useCallback,useEffect,useLayoutEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,Feather,Music2,VolumeX,ArrowLeftRight,ChevronRight,Menu,X,LockKeyhole,Flower2,MessagesSquare,BookOpen,Mail,Bell,Settings2,UsersRound,ArrowUpRight,RefreshCcw,Home as HomeIcon} from 'lucide-react'
 import {type Page,type Role,type Props,type Story,other,names,isLight} from './shared'
@@ -204,7 +204,8 @@ function App(){
   }
   location.hash=fragment
  },[])
- useEffect(()=>{
+ // A guide link can synchronously dispatch hashchange on the very first click.
+ useLayoutEffect(()=>{
   const move=()=>{
    const next=parse(),guide=next.page==='guide'||next.page==='practice'
    if(guide){

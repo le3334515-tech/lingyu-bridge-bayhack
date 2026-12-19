@@ -2,6 +2,7 @@ import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
 import {Check,Mic,FileAudio2,Square,X} from 'lucide-react'
 import {api,publicVisit,useLive} from './connected'
 import {duck} from './sound'
+import {transcribeAudio} from './voiceAudio'
 import './voice.css'
 
 type Phase='closed'|'options'|'keyboard'|'starting'|'record'|'loading'|'review'
@@ -17,28 +18,6 @@ type Speech={new():Hearing;available?:(options:{langs:string[];processLocally:tr
 const browser=window as typeof window&{SpeechRecognition?:Speech;webkitSpeechRecognition?:Speech}
 const Engine=browser.SpeechRecognition||browser.webkitSpeechRecognition
 const here=!!(Engine&&'processLocally' in Engine.prototype&&Engine.available&&window.isSecureContext)
-
-// Decode on the phone. Only a short mono waveform leaves this page, never the container or its metadata.
-async function toPCM(blob:Blob){
- if(blob.size>16*1024*1024)throw Error('请选 16 MB 以内的短录音。')
- const stage=new OfflineAudioContext(1,1,16000)
- let audio:AudioBuffer
- try{audio=await stage.decodeAudioData(await blob.arrayBuffer())}
- catch{throw Error('手机读不出这段录音。试试 M4A、MP3 或 WAV。')}
- if(audio.duration>60)throw Error('录音超过一分钟了，请先截短。')
- if(audio.duration<.25)throw Error('这段录音太短了。')
- const waveform=new Int16Array(audio.length)
- const channels=Array.from({length:audio.numberOfChannels},(_,n)=>audio.getChannelData(n))
- for(let i=0;i<waveform.length;i++){
-  let sample=0
-  for(const ch of channels)sample+=ch[i]/channels.length
-  waveform[i]=Math.round(32767*Math.max(-1,Math.min(1,sample)))
- }
- const bytes=new Uint8Array(waveform.buffer)
- let str=''
- for(let k=0;k<bytes.length;k+=4096)str+=String.fromCharCode(...bytes.subarray(k,k+4096))
- return btoa(str)
-}
 
 export default function Voice({text,write,max=260,label}:Input){
  const live=useLive()
@@ -56,7 +35,9 @@ export default function Voice({text,write,max=260,label}:Input){
  const mic=useRef<MediaStream|undefined>(undefined)
  const ctx=useRef<AudioContext|undefined>(undefined)
  const req=useRef<AbortController|undefined>(undefined)
- const epoch=useRef(0),timer=useRef(0),deadline=useRef(0)
+ const epoch=useRef(0),timer=useRef(0),pending=useRef(0)
+ const finishDictation=useRef<(()=>void)|undefined>(undefined)
+ const transcript=useRef<HTMLSpanElement>(null)
  const muted=useRef(false)
  const picking=useRef(false)
  const canRun=!!live.service?.voice&&(!live.service.external||!!live.member)
@@ -68,7 +49,8 @@ export default function Voice({text,write,max=260,label}:Input){
  const closer=useRef(close)
  function release(){
   clearInterval(timer.current)
-  clearTimeout(deadline.current)
+  clearTimeout(pending.current)
+  finishDictation.current=undefined
   mic.current?.getTracks().forEach(t=>t.stop())
   mic.current=undefined
   if(ctx.current)void ctx.current.close().catch(()=>{})
@@ -125,6 +107,10 @@ export default function Voice({text,write,max=260,label}:Input){
  useEffect(()=>{
   if(phase!=='closed'&&phase!=='keyboard')tray.current?.scrollIntoView?.({block:'nearest',behavior:'instant'})
  },[phase])
+ useLayoutEffect(()=>{
+  const line=transcript.current
+  if(line)line.scrollTop=line.scrollHeight
+ },[draft])
  function failure(message:string){
   abort();edit('');warn(message);set('options')
  }
@@ -139,66 +125,98 @@ export default function Voice({text,write,max=260,label}:Input){
   tray.current?.closest('.voice-field')?.querySelector('textarea')?.focus()
  }
  function stop(){
-  const token=epoch.current
   clearInterval(timer.current)
   set('loading')
-  deadline.current=window.setTimeout(()=>{
-   if(token===epoch.current)failure('没有收到听写结果，请再试一次。')
-  },6000)
   try{
    if(record.current?.state==='recording')record.current.stop()
-   else recognizer.current?.stop()
+   else finishDictation.current?.()
   }catch{failure('听写中断了，请再试一次。')}
  }
  function hear(){
-  if(!Engine)return
+  const Recognition=Engine
+  if(!Recognition)return
   const token=++epoch.current
-  let heard=''
-  try{
-   const speech=recognizer.current=new Engine()
-   speech.lang='zh-CN'
-   if(local){
-    speech.processLocally=true
-    if(speech.processLocally!==true)throw Error('local')
-   }
-   speech.continuous=false
-   speech.interimResults=true
-   speech.onstart=()=>{
+  let heard='',stopping=false,started=false
+  const interrupted=(message:string)=>{
+   if(!heard.trim()){failure(message);return}
+   // On a device or permission error keep the text available for correction.
+   review(heard);warn(message)
+  }
+  // A browser may close a recognition session after a pause. Carry over the
+  // text once, then treat the next result list as a replacement for its own segment.
+  function listen(){
+   if(token!==epoch.current||stopping||!Recognition)return
+   if(document.hidden){close();return}
+   const prefix=heard
+   try{
+    const speech=recognizer.current=new Recognition()
+    const current=()=>token===epoch.current&&recognizer.current===speech
+    speech.lang='zh-CN'
+    if(local){
+     speech.processLocally=true
+     if(speech.processLocally!==true)throw Error('local')
+    }
+    speech.continuous=true
+    speech.interimResults=true
+    speech.onstart=()=>{
+     if(!current()||started||stopping)return
+     started=true
+     set('record')
+     const when=performance.now()
+     timer.current=window.setInterval(()=>tick(Math.floor((performance.now()-when)/1000)),1000)
+    }
+    speech.onresult=e=>{
+     if(!current())return
+     heard=prefix+Array.from(e.results).map(a=>a[0]?.transcript||'').join('').trim()
+     edit(heard)
+    }
+    speech.onend=()=>{
+     if(!current())return
+     recognizer.current=undefined
+     if(stopping){review(heard);return}
+     pending.current=window.setTimeout(listen,120)
+    }
+    speech.onerror=e=>{
+     if(!current())return
+     const code=e?.error
+     if(stopping||code==='no-speech'){speech.onend();return}
+     interrupted(code==='not-allowed'||code==='service-not-allowed'
+      ?'无法使用麦克风，请检查权限。'
+      :code==='network'?'浏览器听写连接中断，请检查网络。'
+      :code==='audio-capture'?'没有找到可用的麦克风，请检查设备。'
+      :'听写暂时不可用，可以改用键盘听写。')
+    }
+    speech.start()
+   }catch{if(token===epoch.current)interrupted('无法开启听写，请检查权限。')}
+  }
+  finishDictation.current=()=>{
+   if(stopping||token!==epoch.current)return
+   stopping=true
+   clearTimeout(pending.current)
+   const speech=recognizer.current
+   if(!speech){review(heard);return}
+   // Only wait for a final result after the user presses 说好了.
+   pending.current=window.setTimeout(()=>{
     if(token!==epoch.current)return
-    set('record')
-    let elapsed=0
-    timer.current=window.setInterval(()=>{tick(++elapsed);if(elapsed===59)stop()},1000)
-   }
-   speech.onresult=e=>{
-    if(token!==epoch.current)return
-    heard=Array.from(e.results).map(a=>a[0]?.transcript||'').join('').trim()
-    edit(heard)
-   }
-   speech.onend=()=>{if(token===epoch.current)review(heard)}
-   speech.onerror=e=>{
-    if(token!==epoch.current)return
-    const code=e?.error
-    failure(code==='not-allowed'||code==='service-not-allowed'
-     ?'无法使用麦克风，请检查权限。'
-     :code==='no-speech'?'没听清这句话，请再说一遍。'
-     :code==='network'?'浏览器听写连接中断，请检查网络。'
-     :code==='audio-capture'?'没有找到可用的麦克风，请检查设备。'
-     :'听写暂时不可用，可以改用键盘听写。')
-   }
-   muted.current=true;duck(true)
-   set('starting')
-   speech.start()
-  }catch{if(token===epoch.current)failure('无法开启听写，请检查权限。')}
+    try{speech.abort()}catch{}
+    if(token===epoch.current)review(heard)
+   },6000)
+   try{speech.stop()}catch{if(token===epoch.current)review(heard)}
+  }
+  muted.current=true;duck(true)
+  set('starting')
+  listen()
  }
  async function read(blob:Blob){
   const token=++epoch.current
   warn('');set('loading')
   const request=req.current=new AbortController()
   try{
-   const pcm=await toPCM(blob)
-   if(token!==epoch.current)return
-   const out=await api<{text:string}>('voice',{pcm},request.signal)
-   if(token===epoch.current)review(out.text)
+   const heard=await transcribeAudio(blob,async pcm=>{
+    const result=await api<{text:string}>('voice',{pcm},request.signal)
+    return result.text
+   },request.signal)
+   if(token===epoch.current)review(heard)
   }catch(e){if(token===epoch.current)failure((e as Error).message)}
   finally{if(req.current===request)req.current=undefined}
  }
@@ -240,14 +258,13 @@ export default function Voice({text,write,max=260,label}:Input){
      })
     }
    }catch{/* A device without a level meter may still record. */}
-   rec.start()
+   rec.start(1000)
    if(token!==epoch.current)return
    set('record')
    const when=performance.now()
    timer.current=window.setInterval(()=>{
     const age=(performance.now()-when)/1000
     tick(Math.floor(age))
-    if(age>=59&&rec.state==='recording'){stop();return}
     measure?.()
    },90)
   }catch{if(token===epoch.current)failure('无法使用麦克风，请检查权限，或选择一段录音。')}
@@ -272,7 +289,7 @@ export default function Voice({text,write,max=260,label}:Input){
     <button type="button" aria-label="取消语音输入" onClick={close}><X size={18}/></button></div>
    {error&&<small role="alert">{error}</small>}
    {phase==='options'&&<>
-    {canRun&&<small>录音最长 60 秒，文件不超过 16 MB。{hint}，主机不保存原音。</small>}
+    {canRun&&<small>{hint}，主机不保存原音。</small>}
     <div className="actions">
      {error&&(canRun?supported:canHear)&&<button type="button" className="btn small primary" onClick={begin}><Mic size={16}/>再试一次</button>}
      {canRun&&!supported&&<button type="button" className="btn small primary" onClick={()=>selectFile(true)}><Mic size={16}/>用手机录音</button>}
@@ -284,8 +301,8 @@ export default function Voice({text,write,max=260,label}:Input){
     <div className="speech-rec"><div ref={meter} className={ctx.current?'':'local-hearing'} aria-hidden="true">{Array.from({length:22},(_,i)=><i key={i}/>)}</div>
      <button className="btn primary small" type="button" onClick={stop}><Square size={14} fill="currentColor"/>说好了</button>
     </div>
-    {draft&&<span className="spoken-line">{draft}</span>}
-    {canRun&&<div className="speech-file"><small>最长 60 秒，主机不保存原音</small><button type="button" onClick={()=>selectFile(false)}>选取录音</button></div>}
+    {draft&&<span ref={transcript} className="spoken-line">{draft}</span>}
+    {canRun&&<div className="speech-file"><small>说完点「说好了」，主机不保存原音</small><button type="button" onClick={()=>selectFile(false)}>选取录音</button></div>}
    </>}
    {phase==='review'&&<>
     <textarea className="field" aria-label="校对语音文字" rows={3} value={draft} onChange={e=>edit(e.target.value)}/>

@@ -19,7 +19,7 @@
 .speech-head b svg{flex-shrink:0}
 .speech-file{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;justify-content:space-between}
 .speech-file button{min-height:44px;font-size:15px;color:#8f321d;text-decoration:underline;text-underline-offset:4px}
-.speech .spoken-line{display:block;overflow-wrap:anywhere;font-size:17px;line-height:1.7;border-left:2px solid #b7643a;padding-left:10px}
+.speech .spoken-line{display:block;max-height:7em;overflow-y:auto;overflow-wrap:anywhere;font-size:17px;line-height:1.7;border-left:2px solid #b7643a;padding-left:10px}
 .speech.expanded.speech-keyboard{padding-block:2px;margin:5px auto}
 .speech.speech-keyboard .speech-head b{font-weight:400;font-size:14px}
 .speech .actions{flex-wrap:wrap}

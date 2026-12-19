@@ -5,6 +5,37 @@ import {runServer} from './http-client.mjs'
 
 const review='[aria-label="校对语音文字"]'
 const cancel='[aria-label="取消语音输入"]'
+const segment=(transcript,isFinal=true)=>Object.assign([{transcript}],{isFinal})
+
+// Advance only the page's listening clock. The test runner and DOM polling
+// keep their real timers, and the browser API never receives real audio.
+function listeningClock(w){
+ const timers=new Map(),origin=w.Date.now(),start=w.performance.now()
+ let now=0,id=0
+ w.Date.now=()=>origin+now
+ w.performance.now=()=>start+now
+ function schedule(fn,ms,repeat){
+  const delay=Math.max(1,ms||0)
+  timers.set(++id,{fn,at:now+delay,interval:repeat?delay:0})
+  return id
+ }
+ w.setTimeout=(fn,ms)=>schedule(fn,ms,false)
+ w.setInterval=(fn,ms)=>schedule(fn,ms,true)
+ w.clearTimeout=w.clearInterval=key=>timers.delete(key)
+ return ms=>{
+  const end=now+ms
+  for(;;){
+   const next=[...timers].sort((a,b)=>a[1].at-b[1].at)[0]
+   if(!next||next[1].at>end)break
+   const [key,job]=next
+   now=job.at
+   if(job.interval)job.at+=job.interval
+   else timers.delete(key)
+   job.fn()
+  }
+  now=end
+ }
+}
 
 // Stub the browser API boundary, leaving the released UI, routing, editing and
 // sharing logic intact. Never record audio or contact an external recognizer.
@@ -18,8 +49,7 @@ async function publicScreen(t,route='solo',engine='SpeechRecognition'){
   w[engine]=class{
    start(){sessions.push(this);this.onstart?.()}
    result(text,isFinal=true){
-    const result=Object.assign([{transcript:text}],{isFinal})
-    this.onresult?.({resultIndex:0,results:[result]})
+    this.onresult?.({resultIndex:0,results:[segment(text,isFinal)]})
    }
    stop(){this.stopped=true;this.onend?.()}
    abort(){this.aborted=true;this.onend?.()}
@@ -37,6 +67,7 @@ test('公开版轻点一次开始中文听写，临时结果不写入，校对�
  assert.equal(s.sessions.length,1)
  const mic=s.sessions[0]
  assert.equal(mic.lang,'zh-CN')
+ assert.equal(mic.continuous,true)
  assert.equal(mic.interimResults,true)
  mic.result('其实我想',false)
  await wait()
@@ -54,11 +85,101 @@ test('公开版轻点一次开始中文听写，临时结果不写入，校对�
  assert.ok(!s.q('.speech.expanded'))
 })
 
+test('停顿、无语音和识别引擎分段都继续听写，手动结束才校对完整原文',async t=>{
+ const s=await publicScreen(t)
+ await s.tap('语音')
+ async function resume(silent=false){
+  const n=s.sessions.length,previous=s.sessions.at(-1)
+  if(silent)previous.onerror({error:'no-speech'})
+  previous.onend?.()
+  await s.until(()=>s.sessions.length>n&&s.btn('说好了'),'继续听写')
+  const current=s.sessions[n]
+  assert.equal(s.sessions.length,n+1)
+  assert.notEqual(current,previous)
+  assert.equal(current.continuous,true)
+  assert.equal(current.lang,'zh-CN')
+  assert.ok(!s.q(review)&&!s.q('.speech [role=alert]'))
+  return current
+ }
+ const first=await resume(true)
+ first.result('我想')
+ const second=await resume()
+ second.result('跟你',false)
+ await wait()
+ assert.equal(s.q('.spoken-line').textContent,'我想跟你')
+ second.result('和你说，')
+ second.onresult({resultIndex:1,results:[segment('和你说，'),segment('那天')]})
+ await resume()
+ const last=await resume(true)
+ last.result('我很高兴。')
+ await wait()
+ assert.equal(s.q('.spoken-line').textContent,'我想和你说，那天我很高兴。')
+ assert.equal(s.q('textarea').value,'')
+ await s.tap('说好了')
+ assert.ok(last.stopped)
+ assert.equal(s.q(review).value,'我想和你说，那天我很高兴。')
+ assert.equal(s.sessions.length,5)
+ assert.equal(s.q('textarea').value,'')
+})
+
+test('连续听写超过 59 秒仍能接收新内容，手动停止后不再启动',async t=>{
+ const s=await publicScreen(t)
+ const advance=listeningClock(s.w)
+ await s.tap('语音')
+ const mic=s.sessions[0]
+ mic.result('我还有话',false)
+ advance(125000)
+ await wait()
+ assert.ok(!mic.stopped&&!mic.aborted)
+ assert.equal(s.sessions.length,1)
+ assert.ok(s.btn('说好了')&&!s.q(review))
+ mic.result('我还有话想说。')
+ await s.tap('说好了')
+ assert.ok(mic.stopped)
+ advance(10000)
+ await wait()
+ assert.equal(s.sessions.length,1)
+ assert.equal(s.q(review).value,'我还有话想说。')
+})
+
+test('自动接续后忽略旧识别器的迟到回调，取消会终止收音并撤销后续接续',async t=>{
+ const s=await publicScreen(t,'solo','webkitSpeechRecognition')
+ await s.set('先保留这句。')
+ const advance=listeningClock(s.w)
+ await s.tap('语音')
+ const first=s.sessions[0]
+ // Capture already queued callbacks even if cleanup clears the API properties.
+ const {onresult,onerror,onend}=first
+ first.result('旧片段')
+ onend()
+ advance(5000)
+ await s.until(()=>s.sessions.length===2,'开启下一段')
+ const current=s.sessions[1]
+ current.result('正在听')
+ onresult({resultIndex:0,results:[segment('迟到的识别')]})
+ onerror({error:'not-allowed'})
+ onend()
+ await wait()
+ assert.equal(s.q('.spoken-line').textContent,'旧片段正在听')
+ assert.ok(!s.q('.speech [role=alert]'))
+ const lateResult=current.onresult,lateEnd=current.onend
+ await s.tap(s.q(cancel))
+ assert.ok(current.aborted)
+ lateResult({resultIndex:0,results:[segment('取消后的识别')]})
+ lateEnd()
+ advance(10000)
+ await wait()
+ assert.equal(s.sessions.length,2)
+ assert.ok(!s.q('.speech.expanded'))
+ assert.equal(s.q('textarea').value,'先保留这句。')
+ assert.doesNotMatch(s.body()+JSON.stringify(s.w.localStorage),/旧片段|迟到的识别|取消后的识别/)
+})
+
 test('重新录制和退到后台都清掉早先结果，不把听写自动存成草稿',async t=>{
  const s=await publicScreen(t)
  await s.tap('语音')
  s.sessions[0].result('不想留下的初稿。')
- s.sessions[0].onend()
+ await s.tap('说好了')
  await s.until(()=>s.q(review),'校对')
  await s.tap('重新录')
  assert.equal(s.sessions.length,2)
@@ -111,7 +232,7 @@ test('语音共读只交接选中的一句，上一人的转写和未选文字�
  await s.tap('语音')
  const first=s.sessions[0]
  first.result('希望周日见面。还有没说的担心。')
- first.onend()
+ await s.tap('说好了')
  await s.until(()=>s.q(review),'第一位校对')
  assert.equal(s.q('textarea').value,'')
  await s.tap('放入输入框')
@@ -128,7 +249,7 @@ test('语音共读只交接选中的一句，上一人的转写和未选文字�
  await s.tap('语音')
  const second=s.sessions[1]
  second.result('周日我也有空。')
- second.onend()
+ await s.tap('说好了')
  await s.until(()=>s.q(review),'第二位校对')
  assert.equal(s.q(review).value,'周日我也有空。')
  await s.tap('放入输入框')
@@ -175,7 +296,13 @@ test('私有园子没有主机转写时，仅使用已安装的本机语言包�
   if(available)await s.until(()=>s.body().includes('本机听写'),'本机语言包')
   await s.tap('语音')
   assert.equal(sessions.length,available?1:0)
-  if(available)assert.equal(sessions[0].processLocally,true)
+  if(available){
+   assert.equal(sessions[0].processLocally,true)
+   sessions[0].onend()
+   await s.until(()=>sessions.length===2,'本机继续听写')
+   assert.equal(sessions[1].processLocally,true)
+   assert.equal(sessions[1].continuous,true)
+  }
   else assert.match(s.q('.speech.expanded').textContent,/键盘|输入法/)
   await s.tap(s.q(cancel))
  }

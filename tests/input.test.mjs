@@ -174,6 +174,51 @@ test('同网手机无法直接打开麦克风时，一键进入系统录音，�
  assert.equal(uploads,0)
  assert.equal(A.q('textarea').value,'刚写到这里。')
 })
+test('主机录音持续两分多钟仍保持收音，手动结束后有序分段转写并一次校对',async t=>{
+ const {a}=await runServer(t)
+ const sent=[]
+ let sampleTick,clock=0,stops=0,released=0
+ const A=await screen(t,a,'solo',{configure(w){
+  w.Blob=Blob
+  enableHostVoice(w,async()=>({getTracks:()=>[{stop(){released++}}]}),init=>{
+   const size=Buffer.from(JSON.parse(init.body).pcm,'base64').length
+   assert.ok(size>=8000&&size<=1920000)
+   sent.push(size)
+   return Response.json({text:'第'+sent.length+'段。'})
+  })
+  w.OfflineAudioContext=class{
+   async decodeAudioData(){
+    const samples=new Float32Array(125*16000).fill(.21)
+    return {duration:125,length:samples.length,numberOfChannels:1,getChannelData:()=>samples}
+   }
+  }
+  w.MediaRecorder=class{
+   start(){this.state='recording'}
+   stop(){
+    this.state='inactive';stops++
+    this.ondataavailable({data:new Blob(['long audio'])})
+    this.onstop()
+   }
+  }
+  const interval=w.setInterval.bind(w)
+  w.setInterval=(fn,ms,...args)=>{
+   if(ms===90)sampleTick=fn
+   return interval(fn,ms,...args)
+  }
+  w.performance.now=()=>clock
+ }})
+ await A.tap('语音')
+ for(clock of [59000,61000,125000])sampleTick()
+ await A.until(()=>A.body().includes('125 秒'),'超过两分钟还在录音')
+ assert.equal(stops+released+sent.length,0)
+ await A.tap('说好了')
+ await A.until(()=>A.q('[aria-label="校对语音文字"]'),'完整转写')
+ assert.equal(stops,1)
+ assert.equal(released,1)
+ assert.equal(sent.reduce((a,b)=>a+b,0),125*32000)
+ assert.equal(A.q('[aria-label="校对语音文字"]').value,sent.map((_,i)=>'第'+(i+1)+'段。').join(''))
+ assert.equal(A.q('textarea').value,'')
+})
 test('一按即录，停止后只发送单声道波形；取消中的转写不能覆盖下一条',async t=>{
  const {a}=await runServer(t)
  const uploads=[]
