@@ -13,7 +13,6 @@
 .chapter-action>button>svg {display:block;width:100%;height:100%}
 /* Keep pointer-down and pointer-up on the same button as SVG paths change. */
 .chapter-action>button>* {pointer-events:none}
-.chapter-action .cs-joining [data-lamp] {display:none}
 .chapter-action>button::after {
   position:absolute;inset:0;content:"";pointer-events:none;
   background:var(--paint-paper) center/52%;

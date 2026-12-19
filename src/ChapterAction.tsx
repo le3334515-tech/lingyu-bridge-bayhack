@@ -2,7 +2,7 @@ import {useLayoutEffect, useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {SkipForward} from 'lucide-react'
 import {sceneArt} from './media'
-import {approachTime, bridgeStep, definitions, impact, motion, petals} from './scene'
+import {approachTime, bridgeStep, definitions, finale, impact, motion, petals} from './scene'
 import {person} from './figures'
 import {listeningView,listenTime,tideCue} from './tide'
 import {at, clamp, ease, group, line, mix, n, oval, path, repeat} from './ink'
@@ -90,24 +90,28 @@ function roots(t:number) {
 // joint space. At rest the edges coincide with the single shade at (836,110.53).
 const halves = ['left','right'].map((side,i)=>
   '<clipPath id="cs-'+side+'"><rect x="'+(i?0:-60)+'" y="-55" width="60" height="180"/></clipPath>').join('')
-function carrying(t:number) {
-  return repeat(2,i=>{
+const shades=repeat(2,i=>
+  '<g><g clip-path="url(#cs-'+(i?'right':'left')+')"><use href="#ly-shell"/><use href="#ly-weave"/>'+
+  '<use href="#ly-fringe" transform="translate(0 69)"/></g>'+line('M0 -46V47','#ffce75',1.5)+'</g>')
+
+// Keep the two detailed lanterns mounted. Rebuilding their nested SVG use
+// trees on every frame can stall WebKit, including while dismissing the shot.
+function carrying(hands:Element,t:number) {
+  for(let i=0;i<2;i++){
     const direction = i?1:-1
     const {pace:stride,distance,reach,scale}=bridgeStep(t,!i)
     const x = 836+direction*(distance-97+(89-12*stride)*scale*(1-reach))
     const y = 110.53+.00012*(distance**2-97**2)+(-2.5*stride**2+(-41-i+9*stride)*(1-reach))*scale
-    return group(at(x,y,.61),
-      '<g clip-path="url(#cs-'+(i?'right':'left')+')"><use href="#ly-shell"/><use href="#ly-weave"/>'+
-      '<use href="#ly-fringe" transform="translate(0 69)"/></g>'+
-      line('M0 -46V47','#ffce75',1.5,1-ease((t-.57)/.18)))
-  })
+    const shade=hands.children[i]
+    shade.setAttribute('transform',at(x,y,.61))
+    shade.lastElementChild!.setAttribute('opacity',String(1-ease((t-.57)/.18)))
+  }
 }
 
 function frame(index:number,t:number) {
   if(index===2)return roots(t)
-  const ink = motion(index,t,t,aim)
-  if(index===3&&t<.84)return '<g class="cs-joining">'+ink+'</g>'+carrying(t)
-  return ink
+  if(index===3)return finale(t,t<.84)
+  return motion(index,t,t,aim)
 }
 
 // Portrait crops follow the hand toward the stone. The last shot is framed
@@ -157,10 +161,12 @@ export function ChapterAction({index,onDone}:{index:number;onDone:()=>void}) {
       return
     }
     skip.current?.focus({preventScroll:true})
-    svg.innerHTML = definitions+'<defs>'+halves+'</defs><image width="1672" height="941" preserveAspectRatio="none"/><g/>'
+    const lamps=index===3?'<g class="cs-joining">'+shades+'</g>':''
+    svg.innerHTML = definitions+'<defs>'+halves+'</defs><image width="1672" height="941" preserveAspectRatio="none"/><g/>'+lamps
     const lake = svg.querySelector('image')!
     lake.setAttribute('href',sceneArt('lake'))
-    const layer = svg.lastElementChild!
+    const layer = lake.nextElementSibling!
+    const hands = layer.nextElementSibling
     let aspect = 1, token = 0, last = -1, previous = -Infinity
     const start = window.performance.now()
     const duration = durations[index]
@@ -173,10 +179,14 @@ export function ChapterAction({index,onDone}:{index:number;onDone:()=>void}) {
       const s = max(0,(now-start)/1000)
       if(s>=duration||document.hidden||reduced?.matches){finish();return}
       token = window.requestAnimationFrame(tick)
-      if(s-last<.014)return
+      if(s-last<(index===3?.028:.014))return
       const t = sceneTime(index,s)
       svg.setAttribute('viewBox',view(index,t,aspect))
       layer.innerHTML = frame(index,t)
+      if(hands?.parentNode){
+        if(t<.84)carrying(hands,t)
+        else hands.remove()
+      }
       for(const [time,sound] of sounds[index]){
         if(previous<time && time<=t)feedback(sound)
       }
@@ -193,6 +203,8 @@ export function ChapterAction({index,onDone}:{index:number;onDone:()=>void}) {
     const timer = window.setTimeout(finish,duration*1000+60)
     tick(start)
     return ()=>{
+      hands?.remove()
+      layer.replaceChildren()
       window.clearTimeout(timer)
       window.cancelAnimationFrame(token)
       window.removeEventListener('resize',resize)

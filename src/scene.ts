@@ -134,7 +134,7 @@ export function bridgeStep(t:number,girl:boolean){
  const scale=girl?.454:.462
  return {walk,travel,distance,pace,scale,reach:ease((t-.31)/.4)}
 }
-export function meeting(t:number){
+export function meeting(t:number,carrying=false){
  const hung=ease((t-.87)/.65),release=ease((t-1.28)/.56)
  const pair=[true,false].map(girl=>{
   const {walk,travel,distance,pace,scale,reach}=bridgeStep(t,girl)
@@ -154,10 +154,10 @@ export function meeting(t:number){
    return line('M'+p(x,y-5)+'v34','#4c2a18',6)+line('M'+p(x-1.4,y-5)+'v33','#b58858',1.4)+
     oval(x,y-12,5.5,5.7,'#3b2419')+oval(x-1,y-13,4.3,4,'#764329')+oval(x-2,y-14,2.4,2.3,'#daab6d')
   }).join('')
- return '<g data-bridge-pair="">'+pair+rail+'</g>'+lantern(t-.47,true,hung)
+ return '<g data-bridge-pair="">'+pair+rail+'</g>'+(carrying?'':lantern(t-.47,true,hung))
 }
-export function finale(t:number){
+export function finale(t:number,carrying=false){
  const a=ease((t-.54)/1.05)
  const rings=ripple(596,553,300,t,'#ffda94',.85*(1-a))+ripple(997,530,288,t-.12,'#f5b6a4',.85*(1-a))
- return dusk(t)+rings+meeting(t)+petals(t,8)
+ return dusk(t)+rings+meeting(t,carrying)+petals(t,8)
 }
