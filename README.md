@@ -1,6 +1,6 @@
 # 灵语桥
 
-BayHack 参赛开源版　·　[v1.2.0](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
+BayHack 参赛开源版　·　[v1.2.1](./VERSION.md)　·　[五步看开发过程](./STEPS.md)　·　[原始记录与复核](./HISTORY.md)　·　[MIT License](./LICENSE)　·　[技术说明](./ARCHITECTURE.md)　·　[材料清单](./MATERIALS.md)
 
 **先读懂自己，再读懂彼此。**
 
@@ -11,6 +11,10 @@ BayHack 参赛开源版　·　[v1.2.0](./VERSION.md)　·　[五步看开发过
 有些话，打出来又删掉了。灵语桥让你先在「观心」里写下事情和感受，再选出愿意让对方读到的一句。两个人可以隔着一座桃花桥，各自说完，再一起读。
 
 ![桃花共读 · 近岸拾石，对岸等候](./release/桃花共读-双人入画.jpg)
+
+点开[桃花共读的四张牌](https://le3334515-tech.github.io/lingyu-bridge/#story/cards)，选择「听潮」。她在岸边坐稳，抬起手拢在耳边，侧耳听一阵潮声，再缓缓放下手。几瓣桃花随着水波起伏。开启声音可以听见浪声。每张牌在这次共读中首次打开时播放，轻点画面或按 Esc 即可跳过。再次打开会直接回到牌面。
+
+![听潮 · 坐稳、拢手、侧耳、收势](./evidence/v1.2.1/listening.jpg)
 
 ## 一张牌是怎样改出来的
 

@@ -2,6 +2,10 @@
 
 评审可以从早期的同机 HTML、带独立账号的服务端、手机性能优化，一路比较到本次游园版。下面按证据来源分别列出。仓库的公开提交保留真实时间，后续整理出的旧文件不会回填成早期 Git 提交。
 
+## 游园版后续修改
+
+v1.3.0 的合牌界面保存在原标签。随后在 [40e5f8b](https://github.com/le3334515-tech/lingyu-bridge-bayhack/commit/40e5f8b) 恢复了 v1.2.0 的源码和材料。v1.2.1 从该回退点继续，保留每张画牌打开前的动画，沿用游园版流程。可运行 `git diff v1.2.0 v1.2.1 -- src tests` 查看改动。听潮的关节动作在 [figures.ts](./src/figures.ts)，水波和镜头在 [tide.ts](./src/tide.ts)，入场时序在 [ChapterAction.tsx](./src/ChapterAction.tsx)。
+
 ## 早期原型
 
 [五步导览](./STEPS.md)串起两次早期网页发布、五个源码阶段和对应测试。仓库中的 `stage-01-core` 到 `stage-05-garden` 均为回顾标签。查看提交时间可用 `git log -1 --format="%h %aI %s" stage-01-core`。
