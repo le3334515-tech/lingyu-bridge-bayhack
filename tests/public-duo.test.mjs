@@ -105,7 +105,7 @@ test('公网双人灵语扫码直接加入，同行码只用一次，四幕互�
  await Promise.all([phase(a,'done'),phase(b,'done')])
  assert.ok(a.body().includes('好，等你一起。')&&b.body().includes('下次见面发个定位。'))
  await b.tap('去游园')
- await b.until(()=>b.q('.places'),'游园奖励')
+ await b.until(()=>b.q('.garden-tiles'),'游园奖励')
 })
 
 test('公网房间支持粘贴链接、刷新恢复，扫新码优先于标签页的旧房间',async t=>{

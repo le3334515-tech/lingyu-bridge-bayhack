@@ -1,0 +1,87 @@
+.visit.outing,.outing-wait,.duo-direction{font-family:var(--serif)}
+.panel.wide.outing{width:min(1070px,94%);padding:24px clamp(16px,3.1vw,38px) 32px;background:#fff8ebf7}
+.outing .panel-head{padding:0 0 15px}
+.outing .panel-head>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px}
+.outing .panel-sub{color:#715039}
+.outing-invite{justify-self:start}
+.outing .outing-roll{
+ position:relative;isolation:isolate;display:flex;align-items:center;flex-wrap:wrap;
+ gap:8px 16px;padding:10px 18px;min-height:83px;
+ color:#733023;border:1px solid #b882513d;border-radius:8px;
+ background:linear-gradient(90deg,#ffefd7,#fff2decd 68%,#ffefd729),url(/art/guide-visits.webp) right 42%/cover;
+}
+.outing .outing-roll [role=status]{flex:1 1 170px}
+.outing-roll strong{font-size:18px;line-height:1.6}
+.outing .outing-roll small{display:block;color:#6c4836;line-height:1.65;font-size:14px}
+.outing .garden-arrival{width:52px;text-align:center;line-height:47px;border-radius:50%;color:#a23925;border:3px double #b45b38a1;font:31px/46px var(--brush)}
+.garden-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px}
+.garden-tile{
+ display:flex;flex-direction:column;align-items:stretch;min-width:0;text-align:left;
+ color:#48271e;overflow:hidden;border:1px solid #cfab86a8;
+ background:linear-gradient(128deg,#fffaf0,#fae9ce);border-radius:10px 10px 6px 6px;
+ box-shadow:0 2px 5px #78451c0c,0 6px 12px #78451c07;
+ transition:transform .2s ease-out,border-color .2s ease-out
+}
+.outing-caption{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;margin:12px 14px 13px}
+.outing-caption b{font:400 clamp(23px,2.45vw,31px)/1.28 var(--brush);letter-spacing:.055em}
+.outing-caption small{grid-column:1/-1;font-size:14px;line-height:1.6;color:#71503d}
+.outing-caption svg{color:var(--red)}
+.garden-tile:disabled{opacity:1;cursor:default}
+.garden-tile:disabled .outing-caption svg{visibility:hidden}
+.garden-tile:disabled .garden-art{opacity:.82}
+.garden-tile:enabled:focus-visible{outline-offset:2px}
+.garden-tile:enabled:active{transform:scale(.98)}
+@media(hover:hover){.garden-tile:enabled:hover{transform:translateY(-3px);border-color:#a94428}}
+.garden-die{--half:20px;position:relative;display:grid;place-items:center;width:62px;height:60px;perspective:360px}
+.garden-die:before{content:'';position:absolute;bottom:0;width:52px;height:10px;border-radius:50%;background:radial-gradient(ellipse,#7538186b,transparent 70%)}
+.die-lift,.die-cube{width:calc(var(--half)*2);height:calc(var(--half)*2);transform-style:preserve-3d}
+.die-lift{transform:rotateX(-16deg) rotateY(19deg)}
+.die-cube{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.die-cube span{
+ position:absolute;inset:0;border-radius:19%;border:1px solid #bd884e;display:grid;
+ grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9%;place-items:center;
+ background:linear-gradient(135deg,#fffdf5,#ffe6b7);
+ box-shadow:inset 0 0 0 1px #fff5d7,inset 0 -4px 5px #b46b2157;
+ transform:rotateY(var(--fy,0deg)) rotateX(var(--fx,0deg)) translateZ(var(--half));backface-visibility:hidden
+}
+.die-cube span:nth-child(2){--fy:90deg}.die-cube span:nth-child(5){--fy:-90deg}
+.die-cube span:nth-child(3){--fx:90deg}.die-cube span:nth-child(4){--fx:-90deg}
+.die-cube span:nth-child(6){--fy:180deg}
+.garden-die[data-die="2"]{--ry:-90deg}.garden-die[data-die="5"]{--ry:90deg}
+.garden-die[data-die="3"]{--rx:-90deg}.garden-die[data-die="4"]{--rx:90deg}
+.garden-die[data-die="6"]{--ry:180deg}
+.die-cube i{width:74%;aspect-ratio:1;border-radius:50%;background:#4e3022;box-shadow:inset 0 1.5px 2px #3d160ca1}
+.die-cube span:first-child i,.die-cube span:nth-child(4) i{background:#bd3320}
+.die-cube span:first-child i{width:138%}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=quiet]) .garden-die.rolling .die-cube{animation:die-turn .97s cubic-bezier(.24,.32,.18,1) both}
+ html:not([data-motion=quiet]) .garden-die.rolling .die-lift{animation:die-hop .97s ease-in both}
+ html:not([data-motion=quiet]) .garden-die.rolling:before{animation:die-shade .97s ease-in}
+}
+@keyframes die-turn{from{transform:rotateX(-480deg) rotateY(520deg)}}
+@keyframes die-hop{
+ 0%{transform:translate(-12px,6px) rotateZ(28deg);animation-timing-function:ease-out}
+ 32%{transform:translateY(-17px) rotateZ(-17deg)}
+ 61%{transform:translateY(3px) rotateZ(8deg);animation-timing-function:ease-out}
+ 77%{transform:translateY(-5px) rotateY(24deg)}
+ 90%{transform:translateY(1px) rotateY(19deg)}
+}
+@keyframes die-shade{32%{opacity:.25;transform:scale(.68)}61%{opacity:1}77%{opacity:.6}}
+@media(max-width:850px){
+ .garden-tiles{gap:12px}.outing-caption{margin:9px}
+ .outing-caption small{font-size:13px}.outing-caption b{letter-spacing:.025em}
+}
+@media(max-width:720px){
+ .garden-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .outing-caption b{font-size:clamp(21px,5.7vw,27px)}
+ .panel.wide.outing{padding:17px 13px 22px;gap:12px}
+ .outing .outing-roll{gap:6px 9px;padding:8px 10px}
+ .outing .outing-roll small{font-size:12px}.outing-roll strong{font-size:16px}
+ .outing .panel-head{gap:10px;padding-bottom:12px}.outing .panel-sub{font-size:13px}
+ .outing .panel-head>div{display:block}.outing .panel-head h1{font-size:30px}
+}
+@media(max-width:370px){
+ .garden-tiles{gap:9px}.outing-caption{margin:8px}.outing-caption small{font-size:12px}
+ .outing-caption svg{width:13px}
+}
+@media(prefers-reduced-motion:reduce){.garden-tile{transition:none}}

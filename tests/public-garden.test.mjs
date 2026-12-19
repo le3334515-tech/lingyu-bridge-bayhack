@@ -8,7 +8,11 @@ function noHandoff(s){
  assert.doesNotMatch(s.body(),/把手机交给|切换到小满|切换到云舟/)
 }
 const both=(pair,check,label)=>Promise.all(pair.map(s=>s.until(()=>check(s),label,8500)))
-async function reward(t){
+const die=s=>Number(s.q('.garden-die')?.dataset.die)
+const tiles=s=>s.all('.garden-tiles .garden-tile')
+const role=s=>s.seats[0].role
+const destinations=['daily','hearth','boat','jade','meet','letters','album','lights']
+async function finish(t){
  const visit=service(t)
  const a=await visit()
  await a.until(()=>a.q('.duo-invite img'),'公网邀请二维码')
@@ -31,26 +35,51 @@ async function reward(t){
   a.signal()
   await phase(a,next)
  }
+ return pair
+}
+
+// Keep the real roll. The first client returned from this helper is the
+// chooser for this outing, which may be either side of the reading.
+async function ordered(pair){
+ await both(pair,s=>die(s)>=1&&die(s)<=6&&tiles(s).length===8,'两台设备显示骰子和八个入口')
+ const n=die(pair[0])
+ assert.equal(n,die(pair[1]))
+ const chooser=n%2?'a':'b'
+ for(const s of pair){
+  assert.deepEqual(tiles(s).map(el=>el.dataset.place).sort(),[...destinations].sort())
+  assert.equal(s.q('.garden-play,.garden-tile[data-place=game]'),null)
+  assert.ok(tiles(s).every(el=>el.disabled===(role(s)!==chooser)),'仅掷中的一方可以选择')
+  noHandoff(s)
+ }
+ return role(pair[0])===chooser?pair:[pair[1],pair[0]]
+}
+async function reward(t){
+ const pair=await finish(t),[a]=pair
  await Promise.all(pair.map(s=>s.tap('去游园')))
- await both(pair,s=>s.q('.places')&&latest(s)?.online.a&&latest(s).online.b,'两人进入游园')
+ await both(pair,s=>s.q('.garden-tiles')&&latest(s)?.online?.a&&latest(s)?.online?.b,'两人进入游园')
  const room=a.seats[0].room
  assert.ok(room)
  for(const [i,s] of pair.entries()){
+  assert.equal(s.w.location.hash,'#visits/reward')
   assert.deepEqual(s.seats,[{room,role:i?'b':'a'}])
   assert.equal(latest(s).room,room)
   noHandoff(s)
  }
- return pair
+ return ordered(pair)
 }
 
-async function choosePlace(s,name){
- const entry=s.all('.garden-play button,.places button').find(el=>el.querySelector('b')?.textContent===name)
- await s.tap(entry)
-}
-async function openActivity(pair,name,selector){
- await choosePlace(pair[0],name)
+async function choosePlace(pair,kind){
+ const [chooser,peer]=pair
+ const tile=s=>s.q('.garden-tile[data-place="'+kind+'"]')
+ assert.ok(tile(peer).disabled)
+ await chooser.tap(tile(chooser))
+ const route=kind==='daily'?'daily/new':['letters','album','lights'].includes(kind)?kind:'visits/'+kind
  // No simulated refresh or second click on the partner's device.
- await both(pair,s=>s.q(selector),name+'同步打开')
+ await both(pair,s=>s.w.location.hash==='#'+route,kind+'同步选择')
+}
+async function openActivity(pair,kind,selector){
+ await choosePlace(pair,kind)
+ await both(pair,s=>s.q(selector),kind+'同步打开')
  pair.forEach(noHandoff)
 }
 async function select(s,title){
@@ -64,7 +93,8 @@ async function play(s,choice,guess){
  await s.tap('看看两张牌')
  assert.equal(s.q('.game-finish'),null)
 }
-async function sealed(s,kind,from='a'){
+async function sealed(s,kind){
+ const from=role(s)==='a'?'b':'a'
  const pending=()=>latest(s)?.visits.find(v=>v.kind===kind&&v.from===from&&!v.response)
  await s.until(pending,kind+'邀请送达')
  const id=pending().id
@@ -79,9 +109,46 @@ async function sealed(s,kind,from='a'){
  assert.equal(s.q('.visit-replies,.game-finish'),null)
 }
 
-test('扫码共读后一起玩，选择和猜测在双方确认后同时揭晓，再来一局同步换题',async t=>{
- const pair=await reward(t),[a,b]=pair
- await openActivity(pair,'一起玩','.game .choice-face')
+test('传笺、拾景、桥灯同步到达，返回游园待两人到齐再掷骰，另开共读沿用同一房间',async t=>{
+ let pair=await reward(t)
+ const room=pair[0].seats[0].room
+ for(const place of ['letters','album','lights']){
+  if(place!=='letters'){
+   const [first,second]=pair
+   const count=first.calls.filter(c=>c==='gate').length
+   await first.go('visits')
+   await first.until(()=>first.q('.garden-tiles')&&first.calls.filter(c=>c==='gate').length>count,'先回到游园')
+   // The new result may legally have the same number as the previous die.
+   assert.ok(!die(first))
+   assert.ok(tiles(first).every(el=>el.disabled))
+   await second.go('visits')
+   pair=await ordered(pair)
+  }
+  await choosePlace(pair,place)
+  for(const s of pair)assert.equal(latest(s).room,room)
+ }
+ const [first,second]=pair
+ await Promise.all(pair.map(s=>s.go('duo')))
+ await Promise.all(pair.map(s=>phase(s,'done')))
+ await first.tap('另开共读')
+ await first.until(()=>first.body().includes('已选「另开共读」，等对方加入。'),'第一次选择后等待同伴')
+ await second.until(()=>second.body().includes('对方已选「另开共读」，正在等你。'),'同伴看到重新共读的意愿')
+ await second.tap('另开共读')
+ await Promise.all(pair.map(s=>phase(s,'event')))
+ for(const s of pair){
+  assert.equal(s.seats.length,1)
+  assert.equal(s.seats[0].room,room)
+  assert.equal(s.calls.filter(c=>c==='again').length,1)
+  assert.equal(s.q('.duo-invite,.duo-written'),null)
+  assert.equal(s.q('.duo-card.peer').dataset.face,'back')
+  assert.doesNotMatch(s.body(),/下次在桥头见|好，我会等你/)
+ }
+})
+
+test('已有一起玩链接仍能进入同一局，选择和猜测在双方确认后揭晓，再来一局同步换题',async t=>{
+ const pair=await finish(t),[a,b]=pair
+ await Promise.all(pair.map(s=>s.go('visits/game')))
+ await both(pair,s=>s.q('.game .choice-face'),'旧链接打开猜牌')
  await play(a,'小店喝茶','窝着听歌')
  await a.tap('确认并邀请')
  await sealed(b,'game')
@@ -101,7 +168,7 @@ test('扫码共读后一起玩，选择和猜测在双方确认后同时揭晓�
  // Reverse the submission order while A is already reviewing their own picks.
  await Promise.all([play(a,'逛逛花市','桥头看月'),play(b,'巷口吃面','逛逛花市')])
  await b.tap('确认并邀请')
- await sealed(a,'game','b')
+ await sealed(a,'game')
  await a.until(()=>a.btn('确认我的选择'),'保留先选好的两张牌')
  assert.match(a.q('.visit-preview').textContent,/逛逛花市.*桥头看月/)
  await a.tap('确认我的选择')
@@ -116,7 +183,7 @@ test('扫码共读后一起玩，选择和猜测在双方确认后同时揭晓�
 
 test('公网围炉中两人各自挑茶和心情，另一人确认前收不到留言',async t=>{
  const pair=await reward(t),[a,b]=pair
- await openActivity(pair,'围炉','.visiting-hearth')
+ await openActivity(pair,'hearth','.visiting-hearth')
  async function prepare(s,tea,mood,note){
   await select(s,tea)
   await select(s,mood)
@@ -141,19 +208,19 @@ test('公网围炉中两人各自挑茶和心情，另一人确认前收不到�
 
 test('公网桥边抽题共享同一题，双方提交后翻牌才会收到对方答案',async t=>{
  const pair=await reward(t),[a,b]=pair
- await openActivity(pair,'桥边抽题','.daily-deck .choice-face')
+ await openActivity(pair,'daily','.daily-deck .choice-face')
  assert.equal(a.q('.daily-heading h2').textContent,b.q('.daily-heading h2').textContent)
  await select(a,'沿河走走')
  await a.tap(a.all('.lypair button').find(el=>el.textContent.startsWith('确认并邀请')))
  const story=s=>latest(s)?.stories.find(row=>row.kind==='daily')
- await b.until(()=>story(b)?.turns.a.confirmed&&b.btn('确认我的选择'),'同题邀请送达')
- assert.deepEqual(story(b).turns.a.pieces,[])
+ await b.until(()=>story(b)?.turns[role(a)].confirmed&&b.btn('确认我的选择'),'同题邀请送达')
+ assert.deepEqual(story(b).turns[role(a)].pieces,[])
  noHandoff(a)
  await select(b,'小店喝茶')
  await b.tap('确认我的选择')
  await both(pair,s=>s.btn('翻开两岸的牌'),'两端都能翻牌')
- assert.deepEqual(story(a).turns.b.pieces,[])
- assert.deepEqual(story(b).turns.a.pieces,[])
+ assert.deepEqual(story(a).turns[role(b)].pieces,[])
+ assert.deepEqual(story(b).turns[role(a)].pieces,[])
  await b.tap('翻开两岸的牌')
  await both(pair,s=>s.all('.lyp-views .lyp-frag p').length===2,'双方同时看到答案')
  for(const s of pair){
@@ -162,25 +229,35 @@ test('公网桥边抽题共享同一题，双方提交后翻牌才会收到对�
  }
 })
 
-// These places only invite a peer after the author has confirmed the message.
+// Both enter the scene, but only the chooser composes the original invitation.
 async function sendInvite(pair,kind,choice,note,when){
  const [a,b]=pair
  const name={boat:'归舟',jade:'赠玉',meet:'重逢'}[kind]
- await choosePlace(a,name)
+ await choosePlace(pair,kind)
+ await a.until(()=>a.q('.visit .choice-face'),name+'由选择者先写')
+ await b.until(()=>b.q('.outing-wait'),name+'等待对方发出邀请')
+ assert.equal(b.q('.visit textarea,.visit .choice-face'),null)
  await select(a,choice)
  if(when)await a.set(when,'.visit input[aria-label="见面时间和地点"]')
  await a.set(note,'.visit textarea')
  await a.tap('看看要送出的话')
  const before=b.garden.length
  await b.until(()=>b.garden.length>before,'对方在预览期间保持在线')
- assert.ok(b.q('.places'))
- assert.equal(latest(b).focus,undefined)
+ assert.ok(b.q('.outing-wait'))
  assert.deepEqual(latest(b).visits,[])
  assert.ok(!b.body().includes(note))
  await a.tap(kind==='jade'?'确认送出小桃':'确认并邀请')
- await both(pair,s=>s.q('.visiting-'+kind)&&latest(s)?.visits[0]?.kind===kind,name+'邀请自动送达')
+ // The waiting page shares the scene artwork. The hash can change before
+ // React has replaced that page with the invitation or the sealed gift.
+ await both(pair,s=>{
+  const invite=latest(s)?.visits[0]
+  if(invite?.kind!==kind||s.w.location.hash!=='#visits/'+invite.id||!s.q('.visiting-'+kind))return false
+  return kind==='jade'&&s===b?s.btn('解开绳结，看看心意'):s.q('.visit-replies')?.textContent.includes(note)
+ },name+'邀请自动送达')
  const id=latest(a).visits[0].id
  for(const s of pair){
+  assert.equal(s.q('.outing-wait'),null)
+  assert.equal(latest(s).visits[0].from,role(a))
   assert.equal(s.w.location.hash,'#visits/'+id)
   assert.equal(latest(s).visits[0].id,id)
   noHandoff(s)

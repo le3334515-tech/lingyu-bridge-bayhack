@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react'
 import {ArrowRight,Check,ChevronRight,Heart,RotateCcw,Send} from 'lucide-react'
-import {getVisits,live,move,publicVisit} from './connected'
-import {media} from './media'
+import {getVisits,live,move} from './connected'
+import {GardenGate} from './GardenGate'
+import {lastTrip} from './outing'
 import {type Props,names,other,uid} from './shared'
 import {places,visibleVisits,type Move,type Visit} from './visits'
 import {Panel} from './ui'
@@ -30,8 +31,12 @@ export default function Visits(p:Props){
  const {id,go,role,toast,switchRole}=p
  const peer=other(role)
  const visits=visibleVisits(getVisits(),role)
- const {garden,pending,offline}=live()
- const active=visits.find(v=>v.id===id)||(garden&&id==='hearth'?visits.find(v=>v.kind==='hearth'&&!v.response&&v.from===peer):undefined)
+ const {garden}=live()
+ const trip=lastTrip(id)
+ const receiving=trip?.chooser===peer&&['boat','jade','meet'].includes(id||'')
+ const arrival=receiving?visits.find(v=>v.from===peer&&v.kind===id&&!trip!.before.includes(v.id)):undefined
+ useEffect(()=>{if(arrival)go('visits',arrival.id)},[arrival?.id,go])
+ const active=visits.find(v=>v.id===id)||((garden||trip)&&id==='hearth'?visits.find(v=>v.kind==='hearth'&&!v.response&&v.from===peer):undefined)
  const [key,source]=id?.split('~')||[]
  const at=places.findIndex(x=>x.id===(active?.kind||key))
  const place=places[at]
@@ -81,28 +86,12 @@ export default function Visits(p:Props){
   // Keep the deck mounted when the other player seals their card first.
   return <GardenGame key={garden?'room':game?.id||'fresh'} {...p} active={game} history={games.filter(g=>g!==game)}/>
  }
- if(!place)return <Panel title="游园" sub={id==='reward'?'共读奖励 · 选一个地方，继续同行。':'不赶时间，选个地方坐一坐。'} back={id==='reward'?()=>go('duo'):undefined} className="visit" wide>
-  {garden?<div className="garden-presence" role="status">
-   <img width="32" height="32" src={media('./art/'+peer+'.webp')} alt=""/>
-   <span>{offline?'正在重连…':garden.online[peer]?names[peer]+'也在游园':'等'+names[peer]+'来游园'}</span>
-   <small>{pending?'正在同步…':'你们的选择会在同一房间同步'}</small>
-  </div>:publicVisit&&<button className="btn small" onClick={()=>go('duo')}>邀请同伴在线共读，一起游园</button>}
-  <div className="garden-play">
-   <button onClick={()=>go('visits',games.find(v=>!v.response&&v.from===peer)?.id||games.find(v=>!v.response)?.id||'game')}><b>一起玩</b><span>{games.some(v=>!v.response)?'接着上次那一局':'猜你会选哪张'}</span><ChevronRight size={17}/></button>
-   <button onClick={()=>go('daily')}><b>桥边抽题</b><span>同一题，两种心意</span><ChevronRight size={17}/></button>
-  </div>
-  <div className="places">{places.map((x,i)=>{
-   if(x.id==='game')return null
-   const latest=visits.find(v=>v.kind===x.id&&!v.response&&!v.finished&&v.from===peer&&!(v.kind==='jade'&&v.opened))||
-     visits.find(v=>v.kind==='boat'&&x.id==='boat'&&v.from===role&&!v.finished)
-   return <button key={x.id} onClick={()=>go('visits',latest?.id||x.id)}>
-    {art(i,!!latest)}<span><b>{x.title}</b>{latest?(latest.from===role?'回到上次停下的地方':'有一份心意等你'):x.tag}<ChevronRight size={17}/></span>
-   </button>
-  })}</div>
-  <div className="actions around"><button className="btn" onClick={()=>go('letters')}>西窗传笺</button>
-   <button className="btn" onClick={()=>go('album')}>同游拾景</button>
-   <button className="btn" onClick={()=>go('lights')}>回望桥灯</button></div>
+ if(!place)return <GardenGate role={role} go={go} id={id} visits={visits}>
   {visits.length>0&&<><h3>留在园里的事</h3>{list(visits)}</>}
+ </GardenGate>
+ if(receiving)return <Panel title={place.title} sub={place.tag} className="visit outing-wait" back={()=>go('visits')}>
+  <VisitScene view={place.id} lit={false}/>
+  <p role="status">{names[peer]}选了{place.title}，正在写给你。送出后会在这里打开。</p>
  </Panel>
  const article=(who:string,option?:number,text?:string,drink?:number)=><article className="visit-reply"><small>{who}</small>
   {option!=null&&<strong>{at===0&&drink!=null?moods[option]:at===2&&(!active||active.id.startsWith('jade_'))?'桃枝赠心意':place.choices[option]}</strong>}

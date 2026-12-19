@@ -16,6 +16,7 @@ type Answer='event'|'root'|'light'
 type Phase=Answer|'tide'|'waiting'|'done'
 type Round={
  round:string; phase:Phase
+ outing?:{at:Record<Role,boolean>}
  online:Record<Role,boolean>; submitted:Record<Role,boolean>; writing?:Record<Role,boolean>
  mine:Partial<Record<Answer,string>>; peer:Partial<Record<Answer,string>>
 }
@@ -158,9 +159,15 @@ export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state
  }
  const input=phase==='event'||phase==='root'||phase==='light'?phase:null
  const prompt=input&&prompts[input]
- const status=error||(!both?'等'+names[peer]+'回到共读页，进度会保留。':
-  sent?'等'+names[peer]+(done?'确认再读一次。':phase==='tide'?'读完。':'写好。'):
-  submitted[peer]?names[peer]+(done?'想再读一次。':phase==='tide'?'已读完。':'已写好。'):'')
+ const inGarden=state.outing?.at[peer]
+ const status=error||(done?
+  inGarden?'对方已去游园，正在等你。':
+  submitted[peer]?'对方已选「另开共读」，正在等你。':
+  !online[peer]?'对方暂时离开了，留言仍在这里。':
+  sent?'已选「另开共读」，等对方加入。':'对方还在看留言。':
+  !both?'等'+names[peer]+'回到共读页，进度会保留。':
+  sent?'等'+names[peer]+(phase==='tide'?'读完。':'写好。'):
+  submitted[peer]?names[peer]+(phase==='tide'?'已读完。':'已写好。'):'')
  const leave=()=>go('home')
  useLayoutEffect(()=>{if(!playing)focus.current?.focus({preventScroll:true})},[playing])
  useLayoutEffect(()=>{
@@ -208,7 +215,7 @@ export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state
       {done?<><h2>留给彼此的话</h2>
        <TwoCards state={state} role={role} field="light"/>
        <KeepReading state={state} role={role} go={go}/>
-       <div className="duo-reward"><strong>共读奖励 · 游园</strong><span>围炉、归舟、赠玉、重逢，还有一起玩和桥边抽题。</span></div>
+       <div className="duo-reward"><strong>共读奖励 · 游园</strong><span>两人到齐，掷骰决定谁来选去处。</span></div>
       </>:cards?<ReadingCards role={role} names={names} tide={phase==='tide'} sent={sent} sending={sending}
         mine={state.mine.event??text} theirs={phase==='tide'?state.peer.event:undefined} peerStatus={peerStatus}
         opened={opened} showCard={showCard} write={write} prompt={prompts.event} animate={!quiet()&&!sent}/>
@@ -224,14 +231,14 @@ export function Chapter({state,role,go,send,sending,error,newRoom,signal}:{state
         <small id="duo-note">{prompt[2]}</small>
        </>}
       </>}
-      {(!done||sent||submitted[peer])&&<div className="duo-status" hidden={phase==='event'&&both&&!sent} role="status">{status}</div>}
+      <div className={'duo-status'+(done?' duo-direction':'')} hidden={phase==='event'&&both&&!sent} role="status">{status}</div>
       <div className="actions">
-       {done?<><button className="btn primary" onClick={()=>go('visits','reward')}>去游园<ChevronRight size={18}/></button>
-        {both&&!sent&&<button className="btn" disabled={sending} onClick={()=>send(state)}>再读一次</button>}</>:
+       {done?<><button className={'btn'+(submitted[peer]?'':' primary')} disabled={sending} onClick={()=>go('visits','reward')}>去游园<ChevronRight size={18}/></button>
+        <button className={'btn'+(submitted[peer]?' primary':'')} disabled={sending||sent} onClick={()=>send(state)}>{sent?'已选另开共读':'另开共读'}</button></>:
         !sent&&(phase!=='event'||editing)&&<button className="btn primary" disabled={!both||sending||!!input&&!text.trim()} onClick={()=>send(state,input?text.trim():undefined)}>
          {sending?'正在同步…':prompt?prompt[3]:'下一步'}<ChevronRight size={18}/>
         </button>}
-       {newRoom&&(done||!both)&&<button className="btn ghost" disabled={sending} onClick={newRoom}>另开共读</button>}
+       {newRoom&&!both&&<button className="btn ghost" disabled={sending} onClick={newRoom}>{done?'更换邀请':'另开共读'}</button>}
       </div>
      </div>
     </div>

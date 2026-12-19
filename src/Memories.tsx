@@ -1,4 +1,5 @@
 import Voice from './Voice'
+import {lastTrip} from './outing'
 import {getVisits,live,putDraft} from './connected'
 import {riddles} from './visits'
 import {ChoiceDeck} from './ChoiceDeck'
@@ -57,7 +58,7 @@ function Mailbox({ role, go, id }: Props) {
   const out = id === 'sent'
   const letters = mail.filter(m => (m.from === role) === out)
   const incoming = mail.filter(m => m.from !== role && !m.opened).length
-  return <Panel title="西窗传笺" className="lym">
+  return <Panel title="西窗传笺" className="lym" back={lastTrip('letters')?()=>go('visits'):undefined}>
     <VisitScene view="letter"/>
     <div className="lym-intro">
       <div><p>写给{names[other(role)]}，等有空时再拆。</p>
@@ -211,7 +212,7 @@ function Compose({ role, go, toast, reply,id }: Props & { reply?: Letter }) {
 
 function Album({ role, go }: Props) {
   const { album } = useBook()
-  return <Panel title="拾景相册" className="lym">
+  return <Panel title="拾景相册" className="lym" back={lastTrip('album')?()=>go('visits'):undefined}>
     <VisitScene view="album"/>
     <div className="lym-intro">
       <div>

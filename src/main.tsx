@@ -249,7 +249,8 @@ function App(){
  const focus=online.garden?.focus
  useEffect(()=>{
   if(!focus||focus.from===role||focus.stamp===followed.current||learning||online.busy||online.pending)return
-  const atGate=page==='visits'&&(!id||id==='reward')
+  // A completed pair follows the new roll, never an earlier invitation.
+  const atGate=page==='visits'&&(!id||id==='reward')&&online.garden?.reading?.phase!=='done'
   const previous=online.visits.find(v=>v.id===id)
   const nextGame=page==='visits'&&previous?.kind==='game'&&previous.response&&focus.page==='visits'&&focus.id==='game~new'
   const nextDaily=page==='daily'&&focus.page==='daily'&&focus.id==='new'&&stories.some(s=>s.id===id&&s.revealed)

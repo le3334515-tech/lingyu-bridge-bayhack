@@ -301,7 +301,7 @@ test('未拆信笺可撤回，原收件人不可再打开',async t=>{
 
 test('花亭游戏不偷看答案，猜中落花，猜错可捎句话，下一局换题',async t=>{
  const a=await app(t,'visits')
- await a.tap('.garden-play button')
+ await a.go('visits/game')
  const choose=async i=>{await a.click(a.all('.guess-deck .choice-face')[i]);await a.click('选这张')}
  assert.equal(a.all('.guess-deck .choice-face').length,3)
  await a.tap('.guess-deck .choice-face')
@@ -313,7 +313,7 @@ test('花亭游戏不偷看答案，猜中落花，猜错可捎句话，下一�
  await a.click('确认并邀请')
  await a.switchUser()
  await a.go('visits')
- await a.tap('.garden-play button')
+ await a.go('visits/game')
  assert.equal(a.all('.guess-deck [aria-pressed=true],.visit-replies').length,0)
  await choose(2);await a.click('猜对方的心意')
  await choose(0);await a.click('看看两张牌')

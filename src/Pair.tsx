@@ -3,6 +3,7 @@ import {ChoiceDeck} from './ChoiceDeck'
 import {VisitScene} from './VisitScene'
 import Keepsake from './Keepsake'
 import {Excerpt} from './Excerpt'
+import {lastTrip} from './outing'
 import {gather,live} from './connected'
 import { useRef, useState, useEffect } from 'react'
 import { ArrowRight, Bookmark, Check, ChevronRight, Flame, LockKeyhole, Mail, RefreshCw, Repeat2, RotateCcw } from 'lucide-react'
@@ -116,13 +117,13 @@ export default function Pair(p:Props) {
     const incoming = list.find(item=>!item.turns[p.role].confirmed)
     if(!id && incoming) return <Daily {...p} story={incoming} inList/>
     return <Panel title="桥边抽题" sub="选同一道题，各自落笔，再一起翻牌。"
-      back={live().garden?()=>go('visits'):id?()=>go('daily'):undefined}>
+      back={live().garden||lastTrip('daily')?()=>go('visits'):id?()=>go('daily'):undefined}>
       <div className="lypair"><Question {...p}/>
         {!id && list.length>0 && <><h3 className="lyp-sep">往日同题</h3><Stories p={p} items={list}/></>}
       </div>
     </Panel>
   }
-  return <Panel title={lights?'桥灯':'桃花共读'}
+  return <Panel title={lights?'桥灯':'桃花共读'} back={lights&&lastTrip('lights')?()=>go('visits'):undefined}
     sub={lights?'每一盏灯，都留着两个人愿意收藏的原话。':'从一件小事开始，翻开两个人的不同读法。'}>
     <div className="lypair">
       {lights?<VisitScene view="lights"/>:<div className="lyp-banner" aria-hidden="true"><i/><i/></div>}
@@ -283,7 +284,7 @@ function Daily(p:Active & {inList?:boolean}){
   const me=s.turns[role], [adding,setAdding]=useState(false)
   const remaining=p.stories.filter(item=>item.kind==='daily'&&!item.closed&&item.id!==s.id)
   const show=both(s)&&!!s.revealed
-  return <Panel title="桥边抽题" sub={me.confirmed?s.title:names[s.author]+' 邀你回答一道日常题。'} back={()=>go(live().garden?'visits':p.inList?'home':'daily')}>
+  return <Panel title="桥边抽题" sub={me.confirmed?s.title:names[s.author]+' 邀你回答一道日常题。'} back={()=>go(live().garden||lastTrip('daily')?'visits':p.inList?'home':'daily')}>
     <div className="lypair">
       {me.confirmed&&<VisitScene view="daily" lit={show}/>}
       {!me.confirmed?<Question {...p}/>:!both(s)?<ShowMine {...p}/>:<Views p={p}/>}

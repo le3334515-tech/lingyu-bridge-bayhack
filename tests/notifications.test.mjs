@@ -141,8 +141,8 @@ test('公网结伴后留在首页也能收到信笺和赠玉，进出游园保�
  assert.equal(dot(b),null)
 
  await a.go('visits')
- await a.until(()=>a.q('.places'),'发起游园邀请')
- await a.tap(a.all('.places button').find(el=>el.querySelector('b')?.textContent==='赠玉'))
+ await a.until(()=>a.q('.garden-tiles'),'发起游园邀请')
+ await a.tap(a.all('.garden-tiles button').find(el=>el.querySelector('b')?.textContent==='赠玉'))
  await a.tap(a.q('.choice-face[aria-label="一束花"]'))
  await a.tap('选这张')
  await a.set('这束花只等你拆开。','.visit textarea')

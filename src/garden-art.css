@@ -1,0 +1,51 @@
+.garden-art{
+ display:block;position:relative;isolation:isolate;overflow:hidden;
+ width:100%;aspect-ratio:17/10;padding:0;pointer-events:none;
+ background:#edd8b6 var(--paint-paper) center/cover;
+}
+.garden-art>.ga-layer{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0}
+.garden-art:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 18px #50260729}
+.garden-art .ga-ember{mix-blend-mode:screen;opacity:.48}
+.garden-art .ga-water,.garden-art .ga-steam,.garden-art .ga-ring{opacity:.52}
+.garden-art .ga-petal,.garden-art .ga-flash{opacity:0}
+.garden-art .ga-ring,.garden-art .ga-water,.garden-art .ga-petal,.garden-art .ga-flash{
+ transform-origin:center;transform-box:fill-box;
+}
+.garden-art .ga-wish:last-child{transform:translateY(-29px)}
+@media(prefers-reduced-motion:no-preference){
+ .garden-art>.ga-layer{transition:transform .75s ease-out}
+ :root:not([data-motion=quiet]) button:is(:hover,:focus-visible) .garden-art>.ga-layer{transform:scale(1.045)}
+ .ga-ember{animation:ga-ember 3.7s ease-in-out infinite alternate}
+ .ga-petal{animation:ga-petal 7.3s ease-in infinite}
+ .ga-steam{animation:ga-steam 4.1s ease-out infinite}
+ .ga-steam:last-child{animation-delay:-1.8s}
+ .ga-water{animation:ga-water 2.9s infinite ease-in-out alternate}
+ .ga-ring{animation:ga-ring 4.6s infinite ease-out}
+ .ga-lot{animation:ga-lot 5.5s infinite ease-in-out}
+ .ga-flash{animation:ga-flash 6s infinite}
+ .ga-swifts{animation:ga-swifts 7s infinite ease-in-out alternate}
+ .ga-wish{animation:ga-wish 11s infinite linear}
+ .ga-wish:last-child{animation-delay:-5s}
+}
+@keyframes ga-ember{from{opacity:.21}to{opacity:.71}}
+@keyframes ga-water{from{opacity:.33;transform:scaleX(.83)}to{opacity:.8;transform:scaleX(1.18)}}
+@keyframes ga-ring{from{opacity:.89;transform:scale(.27)}to{opacity:0;transform:scale(1.85)}}
+@keyframes ga-steam{
+ 0%{opacity:0;transform:translateY(6px)}
+ 45%{opacity:.72;transform:translate(-4px,-11px)}
+ 100%{opacity:0;transform:translate(12px,-44px)}
+}
+@keyframes ga-petal{
+ 0%{transform:translate(22px,-27px) rotate(25deg)}
+ 22%{opacity:.95}
+ 58%{transform:translate(-14px,88px) rotate(163deg);opacity:.91}
+ 100%{transform:translate(-83px,188px) rotate(314deg)}
+}
+@keyframes ga-lot{0%,65%,100%{transform:none}78%,86%{transform:translateY(-25px)}}
+@keyframes ga-flash{31%,54%{opacity:0;transform:scale(.12)}43%{opacity:.95;transform:scale(1)}}
+@keyframes ga-swifts{from{transform:translate(-25px,15px)}to{transform:translate(12px,-19px)}}
+@keyframes ga-wish{
+ 0%{opacity:0;transform:translate(7px,15px)}
+ 23%,79%{opacity:.94}
+ 100%{opacity:0;transform:translate(-17px,-96px)}
+}

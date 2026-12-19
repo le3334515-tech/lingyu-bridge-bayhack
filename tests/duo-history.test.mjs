@@ -62,7 +62,7 @@ test('结灯后各自决定是否存入自卷，公网席位与本机角色相�
  await a.until(()=>a.btn('存入我的自卷'),'在另一标签页移除后同步')
  a.signal()
  await a.tap('去游园')
- await a.until(()=>a.q('.places'),'未保存仍可游园')
+ await a.until(()=>a.q('.garden-tiles'),'未保存仍可游园')
  await a.go('duo')
  await phase(a,'done')
  assert.deepEqual(entries(a),[])
